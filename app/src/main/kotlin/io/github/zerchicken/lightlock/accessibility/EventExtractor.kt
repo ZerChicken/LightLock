@@ -1,6 +1,5 @@
 package io.github.zerchicken.lightlock.accessibility
 
-import android.graphics.Rect
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -53,18 +52,17 @@ object EventExtractor {
         }
         if (source != null) {
             o.raw("src", nodeJson(source, withAncestors = true))
-            recycle(source)
+            NodeSupport.recycle(source)
         }
         return Extracted(o.toString(), typeName, atMs)
     }
 
     private fun nodeJson(node: AccessibilityNodeInfo, withAncestors: Boolean): String {
-        val bounds = Rect()
-        node.getBoundsInScreen(bounds)
+        val bounds = NodeSupport.bounds(node)
         val o = JsonObj()
             .str("id", node.viewIdResourceName)
             .str("cls", node.className?.toString())
-            .str("fl", flags(node))
+            .str("fl", NodeSupport.flags(node))
             .raw("b", "[${bounds.left},${bounds.top},${bounds.right},${bounds.bottom}]")
             .int("n", node.childCount)
 
@@ -78,36 +76,12 @@ object EventExtractor {
                         .str("cls", current.className?.toString()),
                 )
                 val next = current.parent
-                recycle(current)
+                NodeSupport.recycle(current)
                 current = next
             }
-            if (current != null) recycle(current)
+            if (current != null) NodeSupport.recycle(current)
             if (ancestors.isNotEmpty()) o.raw("anc", JsonObj.array(ancestors))
         }
         return o.toString()
-    }
-
-    /**
-     * One letter per true flag: c clickable, l long-clickable, s selected, f focused,
-     * F focusable, r scrollable, v visible-to-user, e enabled, k checked, i important.
-     */
-    private fun flags(node: AccessibilityNodeInfo): String {
-        val sb = StringBuilder()
-        if (node.isClickable) sb.append('c')
-        if (node.isLongClickable) sb.append('l')
-        if (node.isSelected) sb.append('s')
-        if (node.isFocused) sb.append('f')
-        if (node.isFocusable) sb.append('F')
-        if (node.isScrollable) sb.append('r')
-        if (node.isVisibleToUser) sb.append('v')
-        if (node.isEnabled) sb.append('e')
-        if (node.isChecked) sb.append('k')
-        if (node.isImportantForAccessibility) sb.append('i')
-        return sb.toString()
-    }
-
-    @Suppress("DEPRECATION")
-    private fun recycle(node: AccessibilityNodeInfo) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) node.recycle()
     }
 }

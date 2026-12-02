@@ -12,6 +12,12 @@ interface RecorderController {
 
     /** Writes a numbered marker line into the running session. */
     fun marker()
+
+    /**
+     * Captures the structure of the Instagram screen currently shown into the running session.
+     * Does nothing if Instagram is not in the foreground. Costly (see SnapshotCapture): explicit use only.
+     */
+    fun snapshot()
 }
 
 sealed interface RecorderState {

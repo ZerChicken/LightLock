@@ -3,10 +3,13 @@
     Restricted to Instagram: the system delivers nothing from any other app.
     No accessibilityEventTypes here on purpose: the service subscribes to events
     only while a test session is recording (see RecorderService.setRecording).
+    The key-filter capability is declared, but the flag that turns it on is set only
+    while recording (Volume down = marker, Volume up = snapshot).
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagReportViewIds"
+    android:canRequestFilterKeyEvents="true"
     android:canRetrieveWindowContent="true"
     android:description="@string/service_description"
     android:notificationTimeout="0"

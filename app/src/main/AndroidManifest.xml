@@ -2,6 +2,9 @@
 <!-- LightLock is offline by design: this manifest must never declare a network permission. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Short vibration that confirms a marker or a snapshot. Normal permission, granted at install. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Lets the recorder read Instagram's version name for the session header (no permission needed). -->
     <queries>
         <package android:name="com.instagram.android" />

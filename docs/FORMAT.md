@@ -11,6 +11,7 @@ Tous les temps sont en millisecondes depuis le démarrage de la session (horloge
 | `hdr` | En-tête, première ligne |
 | `e` | Un événement d'accessibilité |
 | `m` | Un marqueur posé par l'utilisateur |
+| `s` | Un snapshot : la structure de l'écran d'Instagram à un instant |
 | `cap` | Plafond de taille atteint : les lignes suivantes sont ignorées |
 | `end` | Résumé, dernière ligne |
 
@@ -26,12 +27,18 @@ Tous les temps sont en millisecondes depuis le démarrage de la session (horloge
 Drapeaux `fl`, une lettre par drapeau vrai : `c` cliquable, `l` clic long, `s` sélectionné, `f` focalisé, `F` focalisable, `r` défilable, `v` visible, `e` activé, `k` coché, `i` important pour l'accessibilité.
 
 ### `m`
-`t`, `n` (numéro du marqueur, à partir de 1).
+`t` (l'heure de l'appui sur la touche, pas celle du traitement), `n` (numéro du marqueur, à partir de 1). Volume bas = marqueur, ou le bouton Marqueur de l'écran.
+
+### `s`
+Pris par Volume haut, seulement si Instagram est au premier plan, au plus un par seconde.
+- `t` : début de la capture ; `ms` : coût de la capture, qui s'exécute dans le processus d'Instagram ; `n` : nombre de nœuds ; `trunc` : vrai si la capture a été coupée (plafond de 2000 nœuds ou de 1,5 s).
+- `nodes` : parcours en profondeur d'abord de la fenêtre active. Chaque nœud : `d` (profondeur), `cls`, `id` (absent si la vue n'en a pas), `fl` (mêmes lettres que pour `e`), `b` (bornes), `n` (nombre d'enfants), et `ci` (`r` lignes, `c` colonnes, `h` hiérarchique) si le nœud est une collection.
 
 ### `end`
-`t` (durée), `reason` (`user` ou `service_lost`), `events`, `markers`, `dropped` (lignes refusées après le plafond), `types` (nombre d'événements par type), `perSec` (nombre d'événements pour chaque seconde de la session).
+`t` (durée), `reason` (`user` ou `service_lost`), `events`, `markers`, `snapshots`, `dropped` (lignes refusées après le plafond), `types` (nombre d'événements par type), `perSec` (nombre d'événements pour chaque seconde de la session).
 
 ## Limites
 - Plafond de 20 Mo par session.
+- Pendant une session, le filtrage des touches est actif ; hors session, il ne l'est pas. La touche volume n'est interceptée que si Instagram est au premier plan.
 - Pendant une session, le service demande tous les types d'événements ; hors session il n'en demande aucun.
 - Extraire la source d'un événement interroge le processus d'Instagram : c'est acceptable pour un enregistreur, mais un enregistrement ralentit légèrement Instagram. Les mesures de fluidité (PER-03) se font donc sans enregistrement.

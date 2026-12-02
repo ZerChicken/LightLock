@@ -25,6 +25,7 @@ object Recorder : RecorderController {
     private const val MAX_BYTES = 20L * 1024 * 1024
     private const val UI_INTERVAL_MS = 500L
     private const val DEFAULT_CASE = "LIBRE"
+    private const val MIN_SNAPSHOT_INTERVAL_MS = 1000L
 
     private lateinit var appContext: Context
 
@@ -41,6 +42,7 @@ object Recorder : RecorderController {
     private var events = 0L
     private var markers = 0
     private var snapshots = 0
+    private var lastSnapshotAt = 0L
     private var lastUiEmit = 0L
     private var lastType: String? = null
     private val typeCounts = LinkedHashMap<String, Int>()
@@ -79,6 +81,7 @@ object Recorder : RecorderController {
         events = 0
         markers = 0
         snapshots = 0
+        lastSnapshotAt = 0
         mutableSummary.value = null
         lastType = null
         lastUiEmit = 0
@@ -95,11 +98,26 @@ object Recorder : RecorderController {
 
     override fun stop() = finish("user")
 
-    override fun marker() {
+    override fun marker() = onMarker(SystemClock.uptimeMillis())
+
+    /** [eventUptime] is when the user acted (a key event's own time), not when we got to handle it. */
+    fun onMarker(eventUptime: Long) {
         val w = writer ?: return
         markers++
-        val t = SystemClock.uptimeMillis() - startUptime
+        val t = eventUptime - startUptime
         w.append(JsonObj().str("k", "m").long("t", t).int("n", markers).toString(), forceFlush = true)
+        Haptics.confirm(appContext, pulses = 1)
+    }
+
+    override fun snapshot() {
+        val w = writer ?: return
+        val now = SystemClock.uptimeMillis()
+        if (now - lastSnapshotAt < MIN_SNAPSHOT_INTERVAL_MS) return
+        val result = RecorderService.instance?.captureSnapshot(startUptime) ?: return
+        lastSnapshotAt = now
+        snapshots++
+        w.append(result.line, forceFlush = true)
+        Haptics.confirm(appContext, pulses = 2)
     }
 
     /** Called by the service for each event while recording. [line] is already serialized. */
