@@ -41,8 +41,9 @@ object EventExtractor {
         if (event.currentItemIndex != -1) o.int("cur", event.currentItemIndex)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             if (event.windowChanges != 0) o.int("wc", event.windowChanges)
-            if (event.scrollDeltaX != 0) o.int("dx", event.scrollDeltaX)
-            if (event.scrollDeltaY != 0) o.int("dy", event.scrollDeltaY)
+            // -1 is the platform's "not set" value; a real delta of exactly -1 px is not worth keeping.
+            if (event.scrollDeltaX != 0 && event.scrollDeltaX != -1) o.int("dx", event.scrollDeltaX)
+            if (event.scrollDeltaY != 0 && event.scrollDeltaY != -1) o.int("dy", event.scrollDeltaY)
         }
 
         val source = try {
