@@ -3,6 +3,7 @@ name: Build
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -44,9 +45,8 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      # One release per build on main, newest marked "latest". Two consumers:
-      # - README button: https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk
-      # - Obtainium, which detects updates from the changing tag (build-N).
+      # One release per build on main, newest marked "latest". The install guide links to
+      # https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk
       - name: Publish build as a release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
