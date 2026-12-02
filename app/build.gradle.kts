@@ -14,8 +14,21 @@ android {
         applicationId = "io.github.zerchicken.lightlock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        // CI builds number themselves so that each one is an update of the previous one.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+    }
+
+    // Public debug key, committed on purpose: every CI build gets the same signature, so
+    // installing a new build keeps the app's data and accessibility authorization.
+    // A real release will use a private key kept out of the repository.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     compileOptions {

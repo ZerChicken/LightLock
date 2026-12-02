@@ -12,5 +12,8 @@
 *.aab
 *.keystore
 *.jks
+# The public debug key (password "android") is committed on purpose so that every CI build
+# is signed the same way and installs over the previous one. Never use it for a real release.
+!/app/debug.keystore
 # recorded sessions may be exported by hand into the repo for analysis; keep them explicit
 /sessions-local/

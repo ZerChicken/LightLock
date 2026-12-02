@@ -73,7 +73,8 @@ La phase suivante (hors v0) : expériences d'actions (clic sur un onglet par id,
 
 - CI GitHub Actions : à chaque push, JDK 17, `./gradlew assembleDebug`, contrôle du manifeste (pas d'INTERNET), contrôle de la règle sur le texte, publication de l'APK en artefact. Sur un tag `v*` : publication d'une release avec l'APK.
 - Le bac à sable de Claude n'a pas de réseau pour Gradle : la CI est la référence de build.
-- Installation sur le A23 : télécharger l'APK, l'installer. Sur Android 13 et plus, ouvrir Infos de l'appli, menu ⋮, « Autoriser les paramètres restreints », puis activer le service dans Accessibilité, Applications téléchargées. APK signé avec la clé debug pour l'instant.
+- Distribution de test : chaque push sur `main` remplace la pré-release `debug-latest`, dont l'APK `LightLock.apk` est téléchargé par le bouton vert du README (URL stable). L'APK est signé avec la clé de debug publique `app/debug.keystore` (mot de passe `android`, versionné exprès) pour que chaque build s'installe par-dessus le précédent ; `versionCode` vient de `GITHUB_RUN_NUMBER`. Cette clé ne doit jamais servir à une vraie release.
+- Installation sur le A23 : bouton du README, ou `scripts/install-android.sh` par USB. Sur Android 13 et plus, ouvrir Infos de l'appli, menu ⋮, « Autoriser les paramètres restreints » (le script le fait), puis activer le service dans Accessibilité, Applications téléchargées.
 
 ## Conventions
 
