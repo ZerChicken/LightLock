@@ -1,0 +1,189 @@
+package io.github.zerchicken.lightlock.recorder
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import io.github.zerchicken.lightlock.accessibility.RecorderService
+import java.io.File
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * In-process recorder. Everything here runs on the main thread (service callbacks and UI
+ * callbacks both arrive there); only file writes go through [SessionWriter]'s own thread.
+ */
+object Recorder : RecorderController {
+    const val INSTAGRAM_PACKAGE = "com.instagram.android"
+
+    private const val FORMAT_VERSION = 1
+    private const val MAX_BYTES = 20L * 1024 * 1024
+    private const val UI_INTERVAL_MS = 500L
+    private const val DEFAULT_CASE = "LIBRE"
+
+    private lateinit var appContext: Context
+
+    private val mutableState = MutableStateFlow<RecorderState>(RecorderState.Idle)
+    val state: StateFlow<RecorderState> = mutableState.asStateFlow()
+
+    private var writer: SessionWriter? = null
+    private var currentCase = ""
+    private var events = 0L
+    private var markers = 0
+    private var lastUiEmit = 0L
+    private var lastType: String? = null
+    private val typeCounts = LinkedHashMap<String, Int>()
+    private val perSecond = HashMap<Int, Int>()
+
+    /** Uptime (ms) at which the running session started; matches AccessibilityEvent.eventTime. */
+    var startUptime = 0L
+        private set
+
+    val isRecording: Boolean get() = writer != null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    val sessionsDir: File get() = File(appContext.filesDir, "sessions")
+
+    fun listSessions(): List<File> =
+        sessionsDir.listFiles { f -> f.extension == "jsonl" }
+            ?.sortedByDescending { it.lastModified() }
+            ?: emptyList()
+
+    override fun start(caseId: String): Boolean {
+        if (writer != null) return false
+        val service = RecorderService.instance ?: return false
+        val id = sanitize(caseId)
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
+        sessionsDir.mkdirs()
+        val w = try {
+            SessionWriter(File(sessionsDir, "${id}_$stamp.jsonl"), MAX_BYTES)
+        } catch (e: IOException) {
+            return false
+        }
+
+        currentCase = id
+        events = 0
+        markers = 0
+        lastType = null
+        lastUiEmit = 0
+        typeCounts.clear()
+        perSecond.clear()
+        startUptime = SystemClock.uptimeMillis()
+
+        service.setRecording(true)
+        w.append(header(id, service), forceFlush = true)
+        writer = w
+        mutableState.value = RecorderState.Recording(id, 0, 0, null)
+        return true
+    }
+
+    override fun stop() = finish("user")
+
+    override fun marker() {
+        val w = writer ?: return
+        markers++
+        val t = SystemClock.uptimeMillis() - startUptime
+        w.append(JsonObj().str("k", "m").long("t", t).int("n", markers).toString(), forceFlush = true)
+    }
+
+    /** Called by the service for each event while recording. [line] is already serialized. */
+    fun onEvent(line: String, typeName: String, atMs: Long) {
+        val w = writer ?: return
+        w.append(line)
+        events++
+        typeCounts[typeName] = (typeCounts[typeName] ?: 0) + 1
+        val second = (atMs / 1000).toInt()
+        perSecond[second] = (perSecond[second] ?: 0) + 1
+        lastType = typeName
+        val now = SystemClock.uptimeMillis()
+        if (now - lastUiEmit >= UI_INTERVAL_MS) {
+            lastUiEmit = now
+            mutableState.value = RecorderState.Recording(currentCase, events, w.bytesWritten, lastType)
+        }
+    }
+
+    /** Called when the service is disabled or destroyed while a session is running. */
+    fun onServiceLost() {
+        if (writer != null) finish("service_lost")
+    }
+
+    private fun finish(reason: String) {
+        val w = writer ?: return
+        RecorderService.instance?.setRecording(false)
+        val duration = SystemClock.uptimeMillis() - startUptime
+
+        val types = JsonObj()
+        for ((name, count) in typeCounts) types.int(name, count)
+        val seconds = (perSecond.keys.maxOrNull() ?: -1) + 1
+        val histogram = IntArray(seconds) { perSecond[it] ?: 0 }
+
+        val summary = JsonObj()
+            .str("k", "end")
+            .long("t", duration)
+            .str("reason", reason)
+            .long("events", events)
+            .int("markers", markers)
+            .long("dropped", w.dropped)
+            .raw("types", types.toString())
+            .ints("perSec", histogram)
+            .toString()
+
+        w.close(summary)
+        writer = null
+        mutableState.value = RecorderState.Idle
+    }
+
+    private fun sanitize(raw: String): String =
+        raw.trim()
+            .uppercase(Locale.ROOT)
+            .replace(Regex("[^A-Z0-9_-]"), "-")
+            .take(40)
+            .ifEmpty { DEFAULT_CASE }
+
+    private fun header(caseId: String, service: RecorderService): String {
+        val metrics = appContext.resources.displayMetrics
+        val config = appContext.resources.configuration
+        val o = JsonObj()
+            .str("k", "hdr")
+            .int("fmt", FORMAT_VERSION)
+            .str("case", caseId)
+            .long("wallMs", System.currentTimeMillis())
+            .str("mfr", Build.MANUFACTURER)
+            .str("model", Build.MODEL)
+            .int("sdk", Build.VERSION.SDK_INT)
+            .str("release", Build.VERSION.RELEASE)
+            .str("locale", Locale.getDefault().toLanguageTag())
+            .int("dpi", metrics.densityDpi)
+            .raw("fontScale", config.fontScale.toString())
+        instagramVersion()?.let { (name, code) ->
+            o.str("igName", name).long("igCode", code)
+        }
+        service.serviceInfo?.let { info ->
+            o.int("evMask", info.eventTypes)
+                .long("timeoutMs", info.notificationTimeout)
+                .int("flags", info.flags)
+        }
+        return o.toString()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun instagramVersion(): Pair<String?, Long>? = try {
+        val info = appContext.packageManager.getPackageInfo(INSTAGRAM_PACKAGE, 0)
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            info.versionCode.toLong()
+        }
+        info.versionName to code
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+}

@@ -1,0 +1,37 @@
+# Format des sessions (version 1)
+
+Un fichier JSON Lines par session, dans le stockage privé de l'app (`files/sessions/`), nommé `<ID-DU-CAS>_<yyyyMMdd-HHmmss>.jsonl`. Une ligne = un objet JSON. Aucune donnée textuelle d'Instagram n'est enregistrée : uniquement des identifiants de vues, des noms de classes, des drapeaux, des bornes et des compteurs.
+
+Tous les temps sont en millisecondes depuis le démarrage de la session (horloge de démarrage du téléphone, la même que `eventTime`).
+
+## Lignes
+
+| `k` | Rôle |
+|---|---|
+| `hdr` | En-tête, première ligne |
+| `e` | Un événement d'accessibilité |
+| `m` | Un marqueur posé par l'utilisateur |
+| `cap` | Plafond de taille atteint : les lignes suivantes sont ignorées |
+| `end` | Résumé, dernière ligne |
+
+### `hdr`
+`fmt` (version du format), `case`, `wallMs` (heure murale, ms depuis 1970), `mfr`, `model`, `sdk`, `release`, `locale`, `dpi`, `fontScale`, `igName` et `igCode` (version d'Instagram, absents si Instagram n'est pas visible par l'app), `evMask` (types d'événements demandés), `timeoutMs` (`notificationTimeout`), `flags` (drapeaux du service).
+
+### `e`
+- `t` : réception par LightLock ; `et` : `eventTime` donné par le système ; `lag` : `t - et`, le retard de livraison.
+- `type` : nom du type d'événement (`TYPE_VIEW_CLICKED`, `TYPE_WINDOW_STATE_CHANGED`, …) ; `cls` : classe de la source ; `pkg` ; `win` : identifiant de fenêtre.
+- Seulement s'ils sont non nuls : `ctc` (types de changement de contenu), `act` (action), `wc` (changements de fenêtre), `sx`, `sy`, `msx`, `msy` (position et maximum de défilement), `dx`, `dy` (écart de défilement), `fi`, `ti`, `ic`, `cur` (index de début et de fin, nombre d'éléments, index courant).
+- `src` (si le système fournit la source) : `id` (identifiant de la vue), `cls`, `fl` (drapeaux), `b` (`[gauche, haut, droite, bas]` en pixels), `n` (nombre d'enfants), `anc` (jusqu'à 8 ancêtres, du plus proche au plus lointain, chacun avec `id` et `cls`).
+
+Drapeaux `fl`, une lettre par drapeau vrai : `c` cliquable, `l` clic long, `s` sélectionné, `f` focalisé, `F` focalisable, `r` défilable, `v` visible, `e` activé, `k` coché, `i` important pour l'accessibilité.
+
+### `m`
+`t`, `n` (numéro du marqueur, à partir de 1).
+
+### `end`
+`t` (durée), `reason` (`user` ou `service_lost`), `events`, `markers`, `dropped` (lignes refusées après le plafond), `types` (nombre d'événements par type), `perSec` (nombre d'événements pour chaque seconde de la session).
+
+## Limites
+- Plafond de 20 Mo par session.
+- Pendant une session, le service demande tous les types d'événements ; hors session il n'en demande aucun.
+- Extraire la source d'un événement interroge le processus d'Instagram : c'est acceptable pour un enregistreur, mais un enregistrement ralentit légèrement Instagram. Les mesures de fluidité (PER-03) se font donc sans enregistrement.
