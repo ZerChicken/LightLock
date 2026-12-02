@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LightLock</string>
+    <string name="placeholder_status">Enregistreur de tests : version 0.1.0, aucune fonction pour l\'instant.</string>
+</resources>
