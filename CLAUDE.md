@@ -1,0 +1,82 @@
+# LightLock : contexte pour Claude Code
+
+LightLock est une application Android open source qui transforme Instagram en messagerie seule. Seuls Messages, Profil et Recherche restent utilisables, et les reels sont bloqués sauf un reel envoyé par un ami dans un DM (un seul, pas de défilement ensuite). L'app est entièrement hors ligne, sans télémétrie, et doit rester extrêmement légère.
+
+Le design produit (politique par écran, moteur, décisions) est dans `docs/DESIGN.md`. Ce fichier fixe les règles de travail et la spécification de la phase actuelle.
+
+## Phase actuelle : l'enregistreur de tests (v0)
+
+La seule fonctionnalité pour l'instant est un enregistreur guidé. Sur le téléphone de test (Samsung Galaxy A23, installation par APK), il collecte les signaux d'accessibilité qu'Instagram émet pendant chaque cas de test. Ces enregistrements serviront ensuite à écrire le moteur de blocage. Le mode « cas de tests » est permanent : il restera comme outil de diagnostic après la v0.
+
+Les cas viennent de `docs/cases.csv` (107 cas : DEM-01, NAV-03, REE-03, etc.), exporté du tableau « Cas à traiter » par l'utilisateur. Si le fichier est absent, demande-le avant de coder le chargeur. Colonnes : ID, Scénario, Comportement attendu, Priorité, Statut, À valider sur le A23, Catégorie, Observé sur le A23.
+
+## Contraintes non négociables
+
+1. **Aucune permission INTERNET** (ni ACCESS_NETWORK_STATE). La CI vérifie le manifeste fusionné et échoue sinon.
+2. **Aucune télémétrie**, aucune bibliothèque réseau, analytics ou rapport de plantage.
+3. **Ne jamais lire le texte des nœuds** : ni `text`, ni `contentDescription`, ni `event.text`, nulle part. Seule exception : `TabLabelCapture` (voir plus bas), désactivée par défaut. La CI échoue si ces accès apparaissent ailleurs.
+4. **Légèreté** : le service est filtré sur le paquet `com.instagram.android` (hors Instagram, zéro événement). Pas de polling, pas de minuteur de surveillance. Aucun parcours d'arbre en dehors d'un snapshot demandé explicitement par l'utilisateur, dont le coût est mesuré et journalisé.
+5. **Licence** : GPL-3.0-or-later (à confirmer par l'utilisateur au moment de la création du dépôt).
+6. **Cible** : minSdk 26, targetSdk = dernière version stable. Test principal sur Galaxy A23 (One UI) ; relever la version d'Android au premier test.
+
+Convention imposée par la CI : tout le code qui touche aux nœuds d'accessibilité vit dans un paquet nommé `accessibility` (`scripts/check-no-text-access.sh` ne contrôle que ces dossiers). Les scripts `scripts/check-*.sh` sont lancés par la CI et peuvent l'être en local.
+
+## Stack
+
+Kotlin, Jetpack Compose (Material 3), Gradle Kotlin DSL avec version catalog, kotlinx.serialization pour le JSON, coroutines. Pas de framework d'injection, pas de base de données (fichiers JSON Lines), un seul module `app`. Toute nouvelle dépendance est justifiée dans le message de commit ; aucune dépendance réseau.
+
+## Spécification de l'enregistreur v0
+
+### Écrans (minimalistes)
+
+1. **Cas** : liste des cas (asset `cases.json` généré depuis le CSV), filtres par catégorie, priorité et statut local, recherche. Chaque ligne : ID, scénario, priorité, statut local, nombre de sessions.
+2. **Détail et enregistrement** : scénario, comportement attendu, points à valider. Bouton Démarrer/Arrêter. Si le service n'est pas activé : bouton vers les réglages d'accessibilité. Consigne affichée : « Ouvre Instagram, joue le scénario ; Volume bas = marqueur, Volume haut = snapshot ». À l'arrêt : résumé (durée, événements par type, débit par seconde), statut du cas (À tester, En cours, OK, À corriger, Décision requise, Hors périmètre), note libre.
+3. **Sessions** : liste, export zip (feuille de partage Android via FileProvider, et enregistrement dans Téléchargements via MediaStore sur Android 10+), suppression.
+4. **Réglages** : état du service ; `notificationTimeout` (0, 50, 100, 200 ms) ; mode brut ou compact ; plafond de taille par session (20 Mo par défaut) ; inclure les vues non importantes (désactivé par défaut) ; `TabLabelCapture` (désactivé) ; informations sur l'appareil.
+
+### Service d'accessibilité
+
+- `packageNames="com.instagram.android"` ; capacité `canRetrieveWindowContent` ; flag `flagReportViewIds`.
+- Au repos (aucun enregistrement) : le service ne demande aucun type d'événement (ou le minimum). À vérifier sur l'appareil que cela coupe bien la réception.
+- Pendant un enregistrement : tous les types d'événements utiles (changement de fenêtre, contenu, clic, sélection, défilement, focus, début et fin d'interaction tactile).
+- Marqueurs : `canRequestFilterKeyEvents` + `FLAG_REQUEST_FILTER_KEY_EVENTS` activé seulement pendant l'enregistrement. Volume bas = marqueur, Volume haut = snapshot. La touche est consommée uniquement si Instagram est au premier plan. Courte vibration pour confirmer. Si l'interception ne fonctionne pas sous One UI, signale-le à l'utilisateur et propose une alternative (action de notification, par exemple) avant de la coder.
+- Dans la v0 le service et l'UI partagent le même processus. Passe par une interface étroite (`RecorderController` : démarrer, arrêter, marqueur, snapshot) pour pouvoir insérer plus tard une séparation en deux processus.
+
+### Format des sessions (JSON Lines, un fichier par session)
+
+Nom : `sessions/<ID-DU-CAS>_<yyyyMMdd-HHmmss>.jsonl`. Aucune donnée textuelle d'Instagram.
+
+- Ligne d'en-tête : version du format, ID du cas, horodatage, appareil (modèle, version d'Android, langue, densité, taille de police), version d'Instagram (`versionName`, `versionCode`), réglages du service (timeout, flags, types d'événements).
+- Ligne d'événement : temps depuis le début, `eventTime` de l'événement et heure de réception (leur écart donne le retard de livraison), type, classe, paquet, id de fenêtre, et pour la source : id de vue (`viewIdResourceName`), classe, drapeaux (cliquable, sélectionné, focalisé, défilable, visible), bornes à l'écran, nombre d'enfants, identifiants et classes des ancêtres. Pour les défilements : position, maximum, index de début et de fin, nombre d'éléments. Aussi `windowChanges`, `contentChangeTypes`, `action`.
+- Ligne de marqueur : temps, numéro de séquence.
+- Ligne de snapshot : temps, coût en ms, nombre de nœuds, indicateur de troncature, puis une liste de nœuds (profondeur, classe, id de vue, drapeaux, bornes, nombre d'enfants, `CollectionInfo`). Plafond de nœuds et de durée.
+- Mode compact : les événements de changement de contenu sont agrégés par seconde et par id de source (comptes), les autres restent bruts.
+- Dernière ligne : résumé (comptes par type, histogramme par seconde, événements perdus).
+
+Un snapshot s'exécute dans le processus d'Instagram et peut le ralentir : toujours journaliser son coût, et ne jamais en déclencher automatiquement à haute fréquence.
+
+### `TabLabelCapture` (désactivée par défaut)
+
+Pour le cas où les identifiants de vues seraient absents (VAR-08) : capture du `contentDescription` des seuls nœuds situés dans la zone basse de l'écran (barre d'onglets ; hauteur à régler, par exemple 12 %). Une seule fonction, dans un seul fichier. Avertissement affiché avant activation.
+
+## Ordre de travail (chaque étape finit par un commit et un APK installable)
+
+1. Projet Gradle minimal, écran vide, CI GitHub Actions qui produit l'APK debug, contrôle de l'absence d'INTERNET et règle sur l'accès au texte.
+2. Service d'accessibilité et enregistreur brut vers un fichier JSON Lines, export.
+3. Écran des cas, détail, démarrage et arrêt d'une session, résumé.
+4. Marqueurs et snapshots par touches de volume.
+5. Réglages (timeout, mode compact, vues non importantes), plafond de taille, export zip.
+
+La phase suivante (hors v0) : expériences d'actions (clic sur un onglet par id, Retour, focus de la recherche, mesure de la latence événement vers action), puis le moteur de règles décrit dans `docs/DESIGN.md`.
+
+## Build et installation
+
+- CI GitHub Actions : à chaque push, JDK 17, `./gradlew assembleDebug`, contrôle du manifeste (pas d'INTERNET), contrôle de la règle sur le texte, publication de l'APK en artefact. Sur un tag `v*` : publication d'une release avec l'APK.
+- Le bac à sable de Claude n'a pas de réseau pour Gradle : la CI est la référence de build.
+- Installation sur le A23 : télécharger l'APK, l'installer. Sur Android 13 et plus, ouvrir Infos de l'appli, menu ⋮, « Autoriser les paramètres restreints », puis activer le service dans Accessibilité, Applications téléchargées. APK signé avec la clé debug pour l'instant.
+
+## Conventions
+
+- Code, identifiants, commentaires et messages de commit en anglais. Chaînes de l'interface en français (`res/values`), traduction anglaise plus tard.
+- Petits commits. Tests unitaires pour la logique pure (formatage, agrégation, chargeur de cas) ; pas de tests instrumentés pour l'instant.
+- Réponds à l'utilisateur en français, de façon courte et concrète. Ne pose une question que si la réponse change ce que tu codes.

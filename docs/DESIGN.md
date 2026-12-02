@@ -1,0 +1,77 @@
+# LightLock : design produit
+
+Ce document décrit le comportement cible. Il n'est pas encore implémenté : la phase actuelle est l'enregistreur de tests (voir `CLAUDE.md`). Plusieurs points sont des hypothèses sur Instagram, à valider avec les enregistrements du Galaxy A23. Les identifiants de cas (NAV-03, REE-07, etc.) renvoient à `docs/cases.csv`.
+
+## Principe
+
+Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout le reste est redirigé vers Messages. L'app agit seulement sur Instagram, reste hors ligne et ne bloque ni n'affiche rien par elle-même.
+
+- **Pas d'overlay** : un masque resté affiché après un plantage serait pire qu'un flash court. Le coût du flash sera mesuré (PER-07) ; un toggle expérimental n'existera que si l'exposition est gênante.
+- **Ouvert par défaut** : un écran non reconnu ne déclenche aucune action. Un disjoncteur coupe les actions si elles bouclent.
+- **Le chargement n'est pas bloquable** : Instagram charge son accueil au démarrage. On empêche l'usage et l'affichage durable, pas les requêtes (aucun accès réseau, aucun hook).
+
+## Contraintes venant d'Instagram
+
+- Barre d'onglets variable : disposition classique (Accueil, Recherche, Créer, Reels, Profil ; messages en icône sur l'Accueil) ou nouvelle (Accueil, Reels, Messages, Recherche, Profil). Elle peut dépendre du compte (NAV-01, NAV-02, VAR-03).
+- On peut glisser horizontalement entre les onglets : désactiver les boutons ne suffit pas. La redirection est réactive.
+- Instagram ne propose pas de réglage d'onglet par défaut (hypothèse : à confirmer sur le A23). La redirection au démarrage se fait en cliquant l'onglet Messages (DEM-01, DEM-02).
+
+## Politique par écran
+
+| Écran | Règle |
+|---|---|
+| Messagerie, fils, demandes | Autorisé |
+| Accueil, onglet Reels | Redirection vers Messages |
+| Visionneuse depuis une carte de DM | Un seul reel ; au moindre changement de page, Retour |
+| Visionneuse depuis profil, recherche, Explorer, story, audio | Fermée immédiatement |
+| Reel par lien externe ou notification | Décision D4 (un seul reel par défaut) |
+| Recherche | Clic automatique sur le champ ; si Retour fait apparaître la grille Explorer, redirection vers Messages |
+| Profils | Autorisés ; toute vignette de reel ou vidéo ouvre une visionneuse fermée |
+| Stories, caméra, paramètres | Décisions D2 et D8 |
+| Blend | Bloqué (D10) |
+
+## Moteur (à construire après l'analyse)
+
+- **Classification par id de vue et classe**, jamais par texte affiché (langue variable). Recherches ciblées après un changement d'écran ; pas de parcours d'arbre complet : chaque requête s'exécute dans le processus d'Instagram.
+- **Provenance du reel** : écran stable précédent (fil de DM, profil, recherche, externe), en ignorant les états transitoires.
+- **Un seul reel** : à partir de l'ouverture depuis un DM, tout changement de page de la visionneuse déclenche Retour. Fermer puis rouvrir une carte remet le compteur à zéro (REE-13).
+- **Redirection** : clic sur l'onglet Messages (ou l'ancêtre cliquable) ; replis : Retour, puis intent. Réessai sur l'événement suivant, jamais par minuteur (DEM-07, ROB-01).
+- **Retour depuis la racine de la messagerie** (D1, NAV-03) : si Instagram repasse à l'Accueil sans interaction tactile depuis la messagerie, refaire Retour pour quitter Instagram au lieu de rediriger en boucle.
+- **Disjoncteur** : trois actions en deux secondes sans changement d'écran, puis mode neutre pendant 60 s et message bref (ROB-02).
+- **Règles en données** : JSON embarqué (identifiants, dispositions, versions), importable à la main, schéma fermé (actions autorisées : Retour, clic sur onglet, focus de la recherche ; paquet Instagram uniquement) (ROB-09).
+- **Processus** : service dans son propre processus, UI séparée, config lue depuis un petit fichier surveillé.
+
+## Décisions proposées (défauts à confirmer)
+
+| ID | Sujet | Défaut |
+|---|---|---|
+| D1 | Retour depuis la racine de la messagerie | Quitter Instagram |
+| D2 | Stories | Autorisées |
+| D3 | Reels reçus via demandes de messages | Bloqués |
+| D4 | Reel via lien externe ou notification | Un seul reel |
+| D5 | Ses propres reels depuis son profil | Bloqués |
+| D6 | Canaux de diffusion | Bloqués |
+| D7 | Meta AI | Bloquée si possible, sinon tolérée |
+| D8 | Créer (caméra, publication, story) | Autorisé |
+| D9 | Overlay anti-flash | Absent ; toggle expérimental seulement si besoin |
+| D10 | Blend | Bloqué ; règle « un seul reel » en repli |
+
+## Risques principaux
+
+1. Le balayage dans la visionneuse émet-il un événement fiable, sans fausses alertes sur un reel immobile ? (REE-03, REE-07)
+2. Latence de redirection et exposition du contenu interdit sans overlay. (NAV-04, NAV-07, PER-07)
+3. Identifiants de vues exposés ? Le clic sur l'onglet réussit-il ? (VAR-08, ROB-01)
+
+## Distribution
+
+- F-Droid et GitHub Releases d'abord.
+- Android 13 et plus : une APK installée à la main peut exiger « Autoriser les paramètres restreints » avant l'activation du service.
+- Android 17 : le mode Protection avancée révoque l'accès à l'API pour les apps qui ne sont pas des outils d'accessibilité. Ne pas déclarer `isAccessibilityTool` à tort.
+- Play Store : la politique de Google interdit les usages de l'API qui exécutent des actions de façon autonome ; la redirection d'onglet entre dans ce cas. Risque de refus.
+
+## Projets à étudier (sans copier de code hors licence)
+
+- AwayDoomscrollin' (GPL-3.0) : https://f-droid.org/packages/com.resolvecommunity.awaydoomscrollin/ — mode « Balanced » proche du besoin (un reel ouvert, le balayage suivant ramène en arrière).
+- Shorts Blocker : https://github.com/atick-faisal/Shorts-Blocker — Kotlin, Compose, pas de télémétrie.
+- FeedLock : https://github.com/caasion/FeedLock — bloque feed, reels et Explorer, garde les messages.
+- Scrolless : https://github.com/DuarteBarbosaDev/Scrolless — Kotlin, Compose, GPL-3.0.
