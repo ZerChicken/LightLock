@@ -44,19 +44,25 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      # Stable download address used by the README button:
-      # https://github.com/ZerChicken/LightLock/releases/download/debug-latest/LightLock.apk
-      - name: Publish rolling development release
+      # One release per build on main, newest marked "latest". Two consumers:
+      # - README button: https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk
+      # - Obtainium, which detects updates from the changing tag (build-N).
+      - name: Publish build as a release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk LightLock.apk
+          gh release create "build-${GITHUB_RUN_NUMBER}" LightLock.apk \
+            --target "$GITHUB_SHA" --latest \
+            --title "Build ${GITHUB_RUN_NUMBER}" \
+            --notes "APK de test (commit ${GITHUB_SHA::7}), signé avec la clé de debug publique du dépôt."
+          # Keep only the 10 most recent build releases.
+          gh release list --limit 100 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("build-"))] | .[10:] | .[].tagName' |
+            while read -r tag; do gh release delete "$tag" --cleanup-tag --yes; done
+          # Remove the former rolling release, if it is still there.
           gh release delete debug-latest --cleanup-tag --yes || true
-          gh release create debug-latest LightLock.apk \
-            --target "$GITHUB_SHA" --prerelease \
-            --title "Dernière version de développement" \
-            --notes "APK de test, mis à jour à chaque modification de la branche main (commit ${GITHUB_SHA::7}). Signé avec la clé de debug publique du dépôt."
 
       - name: Attach APK to a tagged release
         if: startsWith(github.ref, 'refs/tags/v')

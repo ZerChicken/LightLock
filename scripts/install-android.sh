@@ -12,7 +12,7 @@ set -euo pipefail
 
 PKG="io.github.zerchicken.lightlock"
 SERVICE="$PKG/$PKG.accessibility.RecorderService"
-URL="https://github.com/ZerChicken/LightLock/releases/download/debug-latest/LightLock.apk"
+URL="https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk"
 
 enable_service=0
 apk=""
