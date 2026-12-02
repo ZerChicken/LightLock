@@ -23,38 +23,69 @@ import io.github.zerchicken.lightlock.cases.CaseCatalog
 import io.github.zerchicken.lightlock.cases.SessionNames
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.RecorderState
+import io.github.zerchicken.lightlock.routes.RouteCatalog
 
-private const val TAB_CASES = 0
-private const val TAB_SESSIONS = 1
-private const val TAB_SETTINGS = 2
+private const val TAB_ROUTES = 0
+private const val TAB_CASES = 1
+private const val TAB_SESSIONS = 2
+private const val TAB_SETTINGS = 3
 
 @Composable
 fun MainScreen() {
     val context = LocalContext.current
     val cases = remember { CaseCatalog.load(context) }
+    val routes = remember { RouteCatalog.load(context) }
     val connected by RecorderService.connected.collectAsState()
     val recorderState by Recorder.state.collectAsState()
     val recording = recorderState as? RecorderState.Recording
 
-    var tab by rememberSaveable { mutableStateOf(TAB_CASES) }
+    var tab by rememberSaveable { mutableStateOf(TAB_ROUTES) }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openRouteId by rememberSaveable { mutableStateOf<String?>(null) }
     var sessions by remember { mutableStateOf(Recorder.listSessions()) }
 
     // The session file is closed before the state flips back to Idle, so the list is complete.
     LaunchedEffect(recording != null) { sessions = Recorder.listSessions() }
-    val sessionCounts = remember(sessions) { SessionNames.countByCase(sessions.map { it.name }) }
+    val sessionCounts = remember(sessions) {
+        SessionNames.countByCase(sessions.map { it.name }, routes.associate { it.id to it.caseIds })
+    }
 
     val openCase = openId?.let { id -> cases.firstOrNull { it.id == id } }
-    BackHandler(enabled = openCase != null) { openId = null }
+    val openRoute = openRouteId?.let { id -> routes.firstOrNull { it.id == id } }
+    BackHandler(enabled = openCase != null || openRoute != null) {
+        if (openCase != null) {
+            openId = null
+        } else {
+            openRouteId = null
+        }
+    }
 
+    // A case opened from a route goes back to the route; the route goes back to the list.
     if (openCase != null) {
         CaseDetailScreen(case = openCase, connected = connected, onBack = { openId = null })
+        return
+    }
+    if (openRoute != null) {
+        RouteDetailScreen(
+            route = openRoute,
+            cases = cases,
+            connected = connected,
+            onBack = { openRouteId = null },
+            onOpenCase = { openId = it },
+        )
         return
     }
 
     Scaffold(
         bottomBar = {
             NavigationBar {
+                NavigationBarItem(
+                    selected = tab == TAB_ROUTES,
+                    onClick = { tab = TAB_ROUTES },
+                    icon = {},
+                    label = { Text(stringResource(R.string.tab_routes)) },
+                    alwaysShowLabel = true,
+                )
                 NavigationBarItem(
                     selected = tab == TAB_CASES,
                     onClick = { tab = TAB_CASES },
@@ -86,17 +117,31 @@ fun MainScreen() {
                 onDeleted = { sessions = Recorder.listSessions() },
                 modifier = content,
             )
+            TAB_CASES -> CasesScreen(
+                cases = cases,
+                sessionCounts = sessionCounts,
+                connected = connected,
+                recordingCaseId = recording?.caseId,
+                onOpen = { id ->
+                    if (routes.any { it.id == id }) {
+                        openRouteId = id
+                    } else {
+                        openId = id
+                    }
+                },
+                modifier = content,
+            )
             TAB_SETTINGS -> SettingsScreen(
                 connected = connected,
                 recording = recording != null,
                 modifier = content,
             )
-            else -> CasesScreen(
-                cases = cases,
+            else -> RoutesScreen(
+                routes = routes,
                 sessionCounts = sessionCounts,
                 connected = connected,
-                recordingCaseId = recording?.caseId,
-                onOpen = { openId = it },
+                recordingId = recording?.caseId,
+                onOpen = { openRouteId = it },
                 modifier = content,
             )
         }

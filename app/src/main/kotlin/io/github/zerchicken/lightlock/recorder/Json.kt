@@ -53,6 +53,17 @@ class JsonObj {
     fun ints(name: String, values: IntArray): JsonObj =
         raw(name, values.joinToString(",", "[", "]"))
 
+    fun strings(name: String, values: List<String>): JsonObj {
+        key(name)
+        sb.append('[')
+        values.forEachIndexed { i, v ->
+            if (i > 0) sb.append(',')
+            appendQuoted(sb, v)
+        }
+        sb.append(']')
+        return this
+    }
+
     override fun toString(): String = sb.toString() + "}"
 
     companion object {

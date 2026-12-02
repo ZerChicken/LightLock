@@ -17,7 +17,7 @@ Tous les temps sont en millisecondes depuis le démarrage de la session (horloge
 | `end` | Résumé, dernière ligne |
 
 ### `hdr`
-`fmt` (version du format), `case`, `wallMs` (heure murale, ms depuis 1970), `mfr`, `model`, `sdk`, `release`, `locale`, `dpi`, `fontScale`, `igName` et `igCode` (version d'Instagram, absents si Instagram n'est pas visible par l'app), `evMask` (types d'événements demandés), `timeoutMs` (`notificationTimeout`), `flags` (drapeaux du service), `compact` (mode compact actif), `capMb` (plafond de taille en Mo).
+`fmt` (version du format), `case`, `wallMs` (heure murale, ms depuis 1970), `mfr`, `model`, `sdk`, `release`, `locale`, `dpi`, `fontScale`, `igName` et `igCode` (version d'Instagram, absents si Instagram n'est pas visible par l'app), `evMask` (types d'événements demandés), `timeoutMs` (`notificationTimeout`), `flags` (drapeaux du service), `compact` (mode compact actif), `capMb` (plafond de taille en Mo). Pour une session de parcours : `route` (identifiant du parcours, ex. `P04`) et `steps` (les identifiants des cas, dans l'ordre) ; `case` vaut alors l'identifiant du parcours.
 
 ### `e`
 - `t` : réception par LightLock ; `et` : `eventTime` donné par le système ; `lag` : `t - et`, le retard de livraison.
@@ -32,6 +32,8 @@ Remplace les événements `TYPE_WINDOW_CONTENT_CHANGED` : `t` (début de la seco
 
 ### `m`
 `t` (l'heure de l'appui sur la touche, pas celle du traitement), `n` (numéro du marqueur, à partir de 1). Volume bas = marqueur, ou le bouton Marqueur de l'écran.
+
+Dans une session de parcours, un marqueur sert à passer au cas suivant : `case` donne l'identifiant du cas qui **commence** à cet instant. Le premier (`t` ≈ 0) est écrit au démarrage ; l'appui qui suit le dernier cas écrit `done` à `true` au lieu de `case`. Les événements entre deux marqueurs appartiennent au cas du premier.
 
 ### `s`
 Pris par Volume haut, seulement si Instagram est au premier plan, au plus un par seconde.

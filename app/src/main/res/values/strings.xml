@@ -10,6 +10,7 @@
     <string name="restricted_hint">Sur Android 13 et plus, si l\'activation est grisée : infos de l\'appli LightLock, menu ⋮, « Autoriser les paramètres restreints ». Puis Accessibilité, Applications téléchargées, LightLock.</string>
     <string name="open_accessibility_settings">Ouvrir les réglages d\'accessibilité</string>
 
+    <string name="tab_routes">Parcours</string>
     <string name="tab_cases">Cas</string>
     <string name="tab_sessions">Sessions</string>
     <string name="tab_settings">Réglages</string>
@@ -42,11 +43,26 @@
     <string name="recording_status">Événements : %1$d · %2$d Ko · dernier : %3$s</string>
 
     <string name="summary_title">Résumé de la session</string>
+    <string name="summary_steps">Cas atteints : %1$d sur %2$d</string>
     <string name="summary_duration">Durée : %1$s</string>
     <string name="summary_events">Événements : %1$d (moyenne %2$.1f/s, pointe %3$d/s)</string>
     <string name="summary_markers">Marqueurs : %1$d · Snapshots : %2$d</string>
     <string name="summary_dropped">Événements perdus (plafond de taille) : %1$d</string>
     <string name="summary_file">Fichier : %1$s</string>
+
+    <string name="routes_title">Parcours</string>
+    <string name="routes_intro">Des cas liés, à enchaîner dans l\'ordre, avec une seule session enregistrée par parcours.</string>
+    <string name="route_row_meta">%1$d cas · %2$d OK · %3$d session(s)</string>
+    <string name="route_recording_now">Enregistrement en cours</string>
+    <string name="route_prep_label">Avant de démarrer</string>
+    <string name="route_hint">Appuie sur Démarrer, ouvre Instagram et joue le premier cas. Quand tu as fini un cas, appuie sur Volume bas (dans Instagram) : le cas suivant commence, une bulle l\'affiche. Volume haut = snapshot.</string>
+    <string name="next_case">Cas suivant</string>
+    <string name="route_steps_title">Cas dans l\'ordre (toucher pour le statut et la note)</string>
+    <string name="route_current_step">Cas %1$d sur %2$d : %3$s</string>
+    <string name="route_expected">Attendu : %1$s</string>
+    <string name="route_finished">Dernier cas terminé. Reviens dans LightLock et appuie sur Arrêter.</string>
+    <string name="route_toast_step">Cas %1$d/%2$d : %3$s\n%4$s</string>
+    <string name="route_toast_done">Parcours terminé. Reviens dans LightLock et appuie sur Arrêter.</string>
 
     <string name="sessions_title">Sessions enregistrées</string>
     <string name="sessions_empty">Aucune session pour l\'instant.</string>

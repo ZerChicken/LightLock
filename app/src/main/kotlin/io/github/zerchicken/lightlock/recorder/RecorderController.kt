@@ -20,13 +20,21 @@ interface RecorderController {
     fun snapshot()
 }
 
+/**
+ * Position in a route being recorded. [index] is the number of steps started (1-based, so "step 3
+ * of 17" is index 3); [caseId] is the case being played, or null once the last step is over.
+ */
+data class RouteProgress(val index: Int, val count: Int, val caseId: String?)
+
 sealed interface RecorderState {
     data object Idle : RecorderState
 
+    /** [caseId] is the case id, or the route id when a route is being recorded. */
     data class Recording(
         val caseId: String,
         val events: Long,
         val bytes: Long,
         val lastType: String?,
+        val route: RouteProgress? = null,
     ) : RecorderState
 }

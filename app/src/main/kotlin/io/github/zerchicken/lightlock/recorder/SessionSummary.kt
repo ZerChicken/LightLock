@@ -12,6 +12,9 @@ data class SessionSummary(
     val types: Map<String, Int>,
     /** Events received during each second of the session, index 0 = first second. */
     val perSecond: List<Int>,
+    /** For a route session: steps started and total steps; 0 and 0 for a single-case session. */
+    val stepsReached: Int = 0,
+    val stepsTotal: Int = 0,
 ) {
     val averagePerSecond: Double
         get() = if (durationMs <= 0) 0.0 else events * 1000.0 / durationMs

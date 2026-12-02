@@ -2,7 +2,13 @@ package io.github.zerchicken.lightlock.recorder
 
 import android.content.Context
 import android.os.SystemClock
+import android.widget.Toast
+import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.RecorderService
+import io.github.zerchicken.lightlock.cases.CaseCatalog
+import io.github.zerchicken.lightlock.cases.CaseStore
+import io.github.zerchicken.lightlock.routes.Route
+import io.github.zerchicken.lightlock.routes.RouteRun
 import io.github.zerchicken.lightlock.settings.RecorderSettings
 import io.github.zerchicken.lightlock.settings.SettingsStore
 import java.io.File
@@ -43,6 +49,7 @@ object Recorder : RecorderController {
     private var snapshots = 0
     private var lastSnapshotAt = 0L
     private var aggregator: ContentChangeAggregator? = null
+    private var routeRun: RouteRun? = null
     private var lastUiEmit = 0L
     private var lastType: String? = null
     private val typeCounts = LinkedHashMap<String, Int>()
@@ -65,7 +72,15 @@ object Recorder : RecorderController {
             ?.sortedByDescending { it.lastModified() }
             ?: emptyList()
 
-    override fun start(caseId: String): Boolean {
+    override fun start(caseId: String): Boolean = begin(caseId, null)
+
+    /**
+     * Starts one session for a whole route: its first case begins now, each Volume-down press (or
+     * the "next case" button) begins the following one. See docs/FORMAT.md for the marker lines.
+     */
+    fun startRoute(route: Route): Boolean = begin(route.id, route)
+
+    private fun begin(caseId: String, route: Route?): Boolean {
         if (writer != null) return false
         val service = RecorderService.instance ?: return false
         val id = sanitize(caseId)
@@ -89,12 +104,17 @@ object Recorder : RecorderController {
         typeCounts.clear()
         perSecond.clear()
         startUptime = SystemClock.uptimeMillis()
+        routeRun = route?.let { RouteRun(it) }
 
         service.setRecording(true)
-        w.append(header(id, service, settings), forceFlush = true)
+        w.append(header(id, service, settings, route), forceFlush = true)
         writer = w
         aggregator = if (settings.compact) ContentChangeAggregator { line -> w.append(line) } else null
-        mutableState.value = RecorderState.Recording(id, 0, 0, null)
+        routeRun?.let { r ->
+            writeStepMarker(w, r, 0)
+            toastStep(r)
+        }
+        mutableState.value = RecorderState.Recording(id, 0, 0, null, progress())
         return true
     }
 
@@ -105,6 +125,16 @@ object Recorder : RecorderController {
     /** [eventUptime] is when the user acted (a key event's own time), not when we got to handle it. */
     fun onMarker(eventUptime: Long) {
         val w = writer ?: return
+        val r = routeRun
+        if (r != null) {
+            // In a route a "marker" means: the next case starts now (or, after the last one, the end).
+            if (!r.advance()) return
+            writeStepMarker(w, r, eventUptime - startUptime)
+            toastStep(r)
+            Haptics.confirm(appContext, pulses = if (r.finished) 3 else 1)
+            mutableState.value = RecorderState.Recording(currentCase, events, w.bytesWritten, lastType, progress())
+            return
+        }
         markers++
         val t = eventUptime - startUptime
         w.append(JsonObj().str("k", "m").long("t", t).int("n", markers).toString(), forceFlush = true)
@@ -137,8 +167,31 @@ object Recorder : RecorderController {
         val now = SystemClock.uptimeMillis()
         if (now - lastUiEmit >= UI_INTERVAL_MS) {
             lastUiEmit = now
-            mutableState.value = RecorderState.Recording(currentCase, events, w.bytesWritten, lastType)
+            mutableState.value = RecorderState.Recording(currentCase, events, w.bytesWritten, lastType, progress())
         }
+    }
+
+    private fun progress(): RouteProgress? =
+        routeRun?.let { RouteProgress(it.reached, it.route.steps.size, it.currentCaseId) }
+
+    private fun writeStepMarker(w: SessionWriter, r: RouteRun, t: Long) {
+        markers++
+        val o = JsonObj().str("k", "m").long("t", t).int("n", markers)
+        val caseId = r.currentCaseId
+        if (caseId != null) o.str("case", caseId) else o.bool("done", true)
+        w.append(o.toString(), forceFlush = true)
+    }
+
+    /** The user is in Instagram, not looking at LightLock: a toast says which case comes next. */
+    private fun toastStep(r: RouteRun) {
+        val caseId = r.currentCaseId
+        val text = if (caseId == null) {
+            appContext.getString(R.string.route_toast_done)
+        } else {
+            val scenario = CaseCatalog.load(appContext).firstOrNull { it.id == caseId }?.scenario.orEmpty()
+            appContext.getString(R.string.route_toast_step, r.reached, r.route.steps.size, caseId, scenario)
+        }
+        Toast.makeText(appContext, text, Toast.LENGTH_LONG).show()
     }
 
     /** Called when the service is disabled or destroyed while a session is running. */
@@ -172,6 +225,9 @@ object Recorder : RecorderController {
         aggregator = null
         w.close(summary)
         writer = null
+        val finishedRun = routeRun
+        routeRun = null
+        finishedRun?.let { CaseStore.markStarted(it.route.caseIds.take(it.reached)) }
         mutableSummary.value = SessionSummary(
             caseId = currentCase,
             fileName = w.file.name,
@@ -182,6 +238,8 @@ object Recorder : RecorderController {
             dropped = w.dropped,
             types = LinkedHashMap(typeCounts),
             perSecond = histogram.toList(),
+            stepsReached = finishedRun?.reached ?: 0,
+            stepsTotal = finishedRun?.route?.steps?.size ?: 0,
         )
         mutableState.value = RecorderState.Idle
     }
@@ -193,7 +251,7 @@ object Recorder : RecorderController {
             .take(40)
             .ifEmpty { DEFAULT_CASE }
 
-    private fun header(caseId: String, service: RecorderService, settings: RecorderSettings): String {
+    private fun header(caseId: String, service: RecorderService, settings: RecorderSettings, route: Route?): String {
         val device = DeviceInfo.collect(appContext)
         val o = JsonObj()
             .str("k", "hdr")
@@ -207,6 +265,7 @@ object Recorder : RecorderController {
             .str("locale", device.locale)
             .int("dpi", device.dpi)
             .raw("fontScale", device.fontScale.toString())
+        route?.let { o.str("route", it.id).strings("steps", it.caseIds) }
         device.instagramCode?.let { code -> o.str("igName", device.instagramName).long("igCode", code) }
         service.serviceInfo?.let { info ->
             o.int("evMask", info.eventTypes)

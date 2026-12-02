@@ -1,0 +1,424 @@
+[
+ {
+  "id": "P01",
+  "title": "Démarrage et reprise",
+  "prep": "Avant de démarrer l'enregistrement, force l'arrêt d'Instagram (Infos de l'appli, Forcer l'arrêt). Lance Instagram seulement après avoir appuyé sur Démarrer.",
+  "steps": [
+   {
+    "case": "DEM-01",
+    "hint": "Lance Instagram (démarrage à froid) et laisse l'écran s'afficher."
+   },
+   {
+    "case": "DEM-07",
+    "hint": "Force l'arrêt, relance, et touche l'onglet Messages le plus vite possible."
+   },
+   {
+    "case": "DEM-02",
+    "hint": "Seulement si ton compte ouvre Instagram directement sur Reels ; sinon passe au suivant."
+   },
+   {
+    "case": "DEM-03",
+    "hint": "Va sur l'écran d'accueil d'Android, attends 10 s, reviens par les applications récentes."
+   }
+  ]
+ },
+ {
+  "id": "P02",
+  "title": "Navigation et onglets",
+  "prep": "Instagram ouvert sur l'onglet Messages.",
+  "steps": [
+   {
+    "case": "NAV-06",
+    "hint": "Touche l'onglet Accueil."
+   },
+   {
+    "case": "NAV-07",
+    "hint": "Touche l'onglet Reels."
+   },
+   {
+    "case": "NAV-08",
+    "hint": "Re-touche l'onglet déjà actif (Reels)."
+   },
+   {
+    "case": "NAV-02",
+    "hint": "Touche l'onglet Messages."
+   },
+   {
+    "case": "NAV-04",
+    "hint": "Depuis les Messages, glisse horizontalement vers Reels."
+   },
+   {
+    "case": "NAV-05",
+    "hint": "Reviens sur les Messages, puis glisse horizontalement vers la Recherche."
+   },
+   {
+    "case": "NAV-09",
+    "hint": "Ouvre le clavier (écris dans un fil ou dans la recherche) : la barre d'onglets disparaît."
+   },
+   {
+    "case": "NAV-03",
+    "hint": "Reviens à la racine des Messages, puis Retour système : Instagram repasse sur l'Accueil."
+   }
+  ]
+ },
+ {
+  "id": "P03",
+  "title": "Messagerie (tout autorisé)",
+  "prep": "Instagram ouvert sur l'onglet Messages.",
+  "steps": [
+   {
+    "case": "MSG-01",
+    "hint": "Fais défiler la liste, regarde les Notes, utilise la recherche de conversation."
+   },
+   {
+    "case": "MSG-04",
+    "hint": "Ouvre les demandes de messages."
+   },
+   {
+    "case": "MSG-05",
+    "hint": "Ouvre les demandes masquées ou filtrées."
+   },
+   {
+    "case": "MSG-15",
+    "hint": "Seulement si la carte des amis existe."
+   },
+   {
+    "case": "MSG-14",
+    "hint": "Seulement si Meta AI apparaît dans la messagerie."
+   },
+   {
+    "case": "MSG-13",
+    "hint": "Seulement si tu as des canaux de diffusion."
+   },
+   {
+    "case": "MSG-02",
+    "hint": "Ouvre un fil individuel : texte, photo, message vocal."
+   },
+   {
+    "case": "MSG-03",
+    "hint": "Ouvre un fil de groupe."
+   },
+   {
+    "case": "MSG-07",
+    "hint": "Ouvre une photo ou un carrousel partagé."
+   },
+   {
+    "case": "MSG-09",
+    "hint": "Ouvre une story partagée ou réponds à une story."
+   },
+   {
+    "case": "MSG-12",
+    "hint": "Appel, position partagée ou message éphémère, au choix."
+   },
+   {
+    "case": "MSG-11",
+    "hint": "Laisse un aperçu animé de reel jouer dans le fil, sans l'ouvrir."
+   }
+  ]
+ },
+ {
+  "id": "P04",
+  "title": "Reels reçus en message",
+  "prep": "Il te faut un fil avec plusieurs reels envoyés par un ami, un fil de groupe avec un reel, une vidéo partagée comme publication, et un Blend si tu en as un.",
+  "steps": [
+   {
+    "case": "MSG-06",
+    "hint": "Repère la carte d'un reel dans un fil individuel (sans l'ouvrir)."
+   },
+   {
+    "case": "REE-01",
+    "hint": "Ouvre ce reel."
+   },
+   {
+    "case": "REE-04",
+    "hint": "Balaie vers le bas depuis ce premier reel."
+   },
+   {
+    "case": "REE-07",
+    "hint": "Laisse le reel immobile 60 s."
+   },
+   {
+    "case": "REE-08",
+    "hint": "Ouvre les commentaires, puis ferme-les."
+   },
+   {
+    "case": "REE-12",
+    "hint": "Réagis, réponds ou enregistre le reel."
+   },
+   {
+    "case": "MSG-16",
+    "hint": "Partage ce reel à un ami depuis la visionneuse."
+   },
+   {
+    "case": "REE-10",
+    "hint": "Touche l'audio, un hashtag, un lieu ou un effet, puis Retour."
+   },
+   {
+    "case": "REE-09",
+    "hint": "Touche l'auteur, puis Retour : tu dois revenir sur le même reel."
+   },
+   {
+    "case": "REE-11",
+    "hint": "Regarde s'il y a des reels suggérés sous le reel (sans les ouvrir)."
+   },
+   {
+    "case": "REE-05",
+    "hint": "Balaie horizontalement dans la visionneuse, puis reviens sur le reel."
+   },
+   {
+    "case": "REE-03",
+    "hint": "Balaie vers le haut : reel suivant."
+   },
+   {
+    "case": "REE-13",
+    "hint": "Reviens dans le fil et rouvre la même carte."
+   },
+   {
+    "case": "REE-06",
+    "hint": "Laisse le reel finir (si l'avance automatique existe)."
+   },
+   {
+    "case": "REE-02",
+    "hint": "Ouvre un reel depuis un fil de groupe."
+   },
+   {
+    "case": "MSG-08",
+    "hint": "Ouvre une vidéo partagée comme publication."
+   },
+   {
+    "case": "MSG-10",
+    "hint": "Ouvre un Blend, s'il y en a un."
+   }
+  ]
+ },
+ {
+  "id": "P05",
+  "title": "Profils et reels qui doivent être fermés",
+  "prep": "Instagram ouvert. Il te faut un autre compte à visiter (avec des reels et des vidéos), et si possible une story qui republie un reel.",
+  "steps": [
+   {
+    "case": "PRO-01",
+    "hint": "Ouvre ton profil : publications, onglet Reels."
+   },
+   {
+    "case": "REE-21",
+    "hint": "Ouvre l'un de tes propres reels."
+   },
+   {
+    "case": "PRO-06",
+    "hint": "Ouvre le menu du profil (paramètres, activité, enregistrés, archive)."
+   },
+   {
+    "case": "REE-17",
+    "hint": "Depuis Enregistrés, Archive ou Votre activité, tente d'ouvrir un reel."
+   },
+   {
+    "case": "PRO-02",
+    "hint": "Ouvre le profil d'un autre compte."
+   },
+   {
+    "case": "REE-14",
+    "hint": "Touche une vignette de l'onglet Reels de ce profil."
+   },
+   {
+    "case": "REE-16",
+    "hint": "Ouvre une publication vidéo de ce profil."
+   },
+   {
+    "case": "PRO-03",
+    "hint": "Ouvre une publication photo : liste de publications défilante."
+   },
+   {
+    "case": "PRO-05",
+    "hint": "Regarde les comptes suggérés sur le profil."
+   },
+   {
+    "case": "PRO-04",
+    "hint": "Ouvre un cercle de story ou un Highlight."
+   },
+   {
+    "case": "REE-18",
+    "hint": "Seulement si tu as une story qui republie un reel : touche le bouton pour le regarder."
+   },
+   {
+    "case": "PRO-08",
+    "hint": "Touche le bouton Message d'un profil."
+   },
+   {
+    "case": "PRO-09",
+    "hint": "Touche Créer (publication, story ou caméra), puis reviens."
+   },
+   {
+    "case": "PRO-07",
+    "hint": "Seulement si tu as un second compte : appui long sur Profil et change de compte."
+   }
+  ]
+ },
+ {
+  "id": "P06",
+  "title": "Recherche",
+  "prep": "Instagram ouvert sur l'onglet Messages.",
+  "steps": [
+   {
+    "case": "REC-01",
+    "hint": "Touche l'onglet Recherche : le champ doit se focaliser et le clavier s'ouvrir."
+   },
+   {
+    "case": "REC-06",
+    "hint": "Regarde les recherches récentes et les comptes suggérés."
+   },
+   {
+    "case": "REC-03",
+    "hint": "Tape une recherche et parcours les onglets de résultats (dont Reels)."
+   },
+   {
+    "case": "REC-04",
+    "hint": "Ouvre un profil depuis un résultat, puis Retour."
+   },
+   {
+    "case": "REC-05",
+    "hint": "Efface le texte, puis ferme le clavier."
+   },
+   {
+    "case": "REC-08",
+    "hint": "Seulement si Meta AI apparaît dans la barre de recherche."
+   },
+   {
+    "case": "REC-07",
+    "hint": "Re-touche l'onglet Recherche déjà actif."
+   },
+   {
+    "case": "REC-09",
+    "hint": "Ouvre la page d'un hashtag ou d'un audio, touche une vignette."
+   },
+   {
+    "case": "REC-02",
+    "hint": "Dans le champ de recherche actif, fais Retour système : la grille Explorer apparaît."
+   },
+   {
+    "case": "REE-15",
+    "hint": "Depuis cette grille Explorer, touche une vignette de reel."
+   }
+  ]
+ },
+ {
+  "id": "P07",
+  "title": "Liens, partages et notifications",
+  "prep": "Prépare un lien de reel et un lien de profil (dans une autre app), et demande à un ami de t'envoyer un message, de mettre un j'aime et de commenter l'un de tes reels. Appuie sur Volume bas dans Instagram, en terminant chaque cas.",
+  "steps": [
+   {
+    "case": "EXT-01",
+    "hint": "Ouvre le lien d'un reel depuis une autre app."
+   },
+   {
+    "case": "REE-19",
+    "hint": "Même cas, décision D4 : note ce que tu vois."
+   },
+   {
+    "case": "EXT-02",
+    "hint": "Ouvre un lien de profil, puis un lien de publication."
+   },
+   {
+    "case": "EXT-03",
+    "hint": "Ouvre un lien envoyé dans un message : navigateur intégré d'Instagram."
+   },
+   {
+    "case": "EXT-04",
+    "hint": "Partage une photo depuis une autre app vers Instagram Direct."
+   },
+   {
+    "case": "EXT-05",
+    "hint": "Appui long sur l'icône Instagram : touche un raccourci."
+   },
+   {
+    "case": "DEM-05",
+    "hint": "Touche la notification d'un message : le fil doit s'ouvrir."
+   },
+   {
+    "case": "DEM-06",
+    "hint": "Touche une notification de j'aime, de commentaire ou d'abonné."
+   },
+   {
+    "case": "REE-20",
+    "hint": "Touche la notification d'un commentaire ou d'une mention sur un reel."
+   }
+  ]
+ },
+ {
+  "id": "P08",
+  "title": "Variantes et réglages du téléphone",
+  "prep": "Les réglages changés ici (gestes, taille de police, langue) sont à remettre à la fin.",
+  "steps": [
+   {
+    "case": "NAV-01",
+    "hint": "Seulement si ton compte a l'ancienne disposition d'onglets ; sinon passe."
+   },
+   {
+    "case": "VAR-03",
+    "hint": "Note la disposition d'onglets de ton compte."
+   },
+   {
+    "case": "NAV-10",
+    "hint": "Fais Retour par gestes, puis par boutons système."
+   },
+   {
+    "case": "VAR-04",
+    "hint": "Passe en orientation paysage et navigue un peu."
+   },
+   {
+    "case": "VAR-05",
+    "hint": "Augmente la taille de police et d'affichage, puis active le mode sombre."
+   },
+   {
+    "case": "VAR-06",
+    "hint": "Ouvre Instagram en multi-fenêtre ou en vue flottante Samsung."
+   },
+   {
+    "case": "VAR-01",
+    "hint": "Passe Instagram en anglais (ou l'inverse), puis navigue entre les onglets."
+   }
+  ]
+ },
+ {
+  "id": "P09",
+  "title": "Robustesse",
+  "prep": "Instagram ouvert. Certains cas (arrêt du processus) sont difficiles à provoquer : passe si tu n'y arrives pas.",
+  "steps": [
+   {
+    "case": "ROB-03",
+    "hint": "Ouvre un écran inhabituel (paramètres, Votre activité, Créer)."
+   },
+   {
+    "case": "ROB-05",
+    "hint": "Fais des doubles appuis et des glissements enchaînés entre les onglets."
+   },
+   {
+    "case": "ROB-06",
+    "hint": "Change d'écran très vite, plusieurs fois de suite."
+   },
+   {
+    "case": "ROB-07",
+    "hint": "Force l'arrêt d'Instagram en plein usage, puis relance-le."
+   },
+   {
+    "case": "DEM-04",
+    "hint": "Si possible, fais tuer le processus d'Instagram par Android (beaucoup d'apps ouvertes), puis reviens."
+   }
+  ]
+ },
+ {
+  "id": "P10",
+  "title": "Débit et hors Instagram",
+  "prep": "Fais PER-02 deux fois si tu peux : une fois avec délai 0 ms, une fois avec 100 ms (Réglages).",
+  "steps": [
+   {
+    "case": "PER-01",
+    "hint": "Utilise une autre app une minute entière, puis ouvre Instagram."
+   },
+   {
+    "case": "PER-02",
+    "hint": "Dans Instagram : défile la messagerie, écris un message, regarde une vidéo."
+   }
+  ]
+ }
+]

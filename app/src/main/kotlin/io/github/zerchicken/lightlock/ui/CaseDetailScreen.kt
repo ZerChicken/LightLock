@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +36,6 @@ import io.github.zerchicken.lightlock.cases.CaseStatus
 import io.github.zerchicken.lightlock.cases.CaseStore
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.RecorderState
-import io.github.zerchicken.lightlock.recorder.SessionSummary
 import io.github.zerchicken.lightlock.recorder.SummaryFormat
 import kotlinx.coroutines.delay
 
@@ -159,36 +157,6 @@ private fun Field(labelRes: Int, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text = stringResource(labelRes), style = MaterialTheme.typography.labelLarge)
         Text(text = value, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun SummaryCard(summary: SessionSummary) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = stringResource(R.string.summary_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.summary_duration, SummaryFormat.duration(summary.durationMs)))
-            Text(
-                stringResource(
-                    R.string.summary_events,
-                    summary.events,
-                    summary.averagePerSecond,
-                    summary.peakPerSecond,
-                ),
-            )
-            Text(stringResource(R.string.summary_markers, summary.markers, summary.snapshots))
-            if (summary.dropped > 0) Text(stringResource(R.string.summary_dropped, summary.dropped))
-            for ((type, count) in summary.typesByCount) {
-                Text(
-                    text = "$count × ${SummaryFormat.typeLabel(type)}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Text(
-                text = stringResource(R.string.summary_file, summary.fileName),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
     }
 }
 

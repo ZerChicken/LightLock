@@ -6,7 +6,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 
-/** Short vibration confirming a marker (one pulse) or a snapshot (two pulses). */
+/** Short vibration: one pulse for a marker or a next case, two for a snapshot, three for a finished route. */
 object Haptics {
     private const val PULSE_MS = 35L
     private const val GAP_MS = 70L
@@ -20,11 +20,8 @@ object Haptics {
                 context.getSystemService(Vibrator::class.java)
             }
             if (vibrator == null) return
-            val timings = if (pulses <= 1) {
-                longArrayOf(0, PULSE_MS)
-            } else {
-                longArrayOf(0, PULSE_MS, GAP_MS, PULSE_MS)
-            }
+            val timings = LongArray(1 + 2 * pulses.coerceAtLeast(1) - 1)
+            for (i in 1 until timings.size) timings[i] = if (i % 2 == 1) PULSE_MS else GAP_MS
             vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
         } catch (e: SecurityException) {
             // Vibration is a nicety; never let it break a recording.

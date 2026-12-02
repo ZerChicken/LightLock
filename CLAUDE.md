@@ -29,6 +29,7 @@ Kotlin, Jetpack Compose (Material 3), Gradle Kotlin DSL avec version catalog, ko
 
 ### Écrans (minimalistes)
 
+0. **Parcours** (écran d'accueil) : 10 enchaînements de cas liés, dans un ordre fixé (`app/src/main/assets/routes.json`, validé par un test : chaque cas apparaît au plus une fois). Une seule session par parcours ; Volume bas passe au cas suivant (marqueur avec `case`, bulle qui affiche le cas), et le détail du parcours montre le cas en cours. Les cas atteints passent à « En cours ». Les cas non enregistrables pour l'instant (moteur, mesures hors enregistreur) restent dans l'écran Cas, hors parcours.
 1. **Cas** : liste des cas (asset `cases.json` généré depuis le CSV), filtres par catégorie, priorité et statut local, recherche. Chaque ligne : ID, scénario, priorité, statut local, nombre de sessions.
 2. **Détail et enregistrement** : scénario, comportement attendu, points à valider. Bouton Démarrer/Arrêter. Si le service n'est pas activé : bouton vers les réglages d'accessibilité. Consigne affichée : « Ouvre Instagram, joue le scénario ; Volume bas = marqueur, Volume haut = snapshot ». À l'arrêt : résumé (durée, événements par type, débit par seconde), statut du cas (À tester, En cours, OK, À corriger, Décision requise, Hors périmètre), note libre.
 3. **Sessions** : liste, export zip (feuille de partage Android via FileProvider, et enregistrement dans Téléchargements via MediaStore sur Android 10+), suppression.

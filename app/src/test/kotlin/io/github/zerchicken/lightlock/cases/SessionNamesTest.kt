@@ -22,4 +22,14 @@ class SessionNamesTest {
         )
         assertEquals(mapOf("DEM-01" to 2, "LIBRE" to 1), counts)
     }
+
+    @Test
+    fun routeSessionsCountForEachCaseOfTheRoute() {
+        val counts = SessionNames.countByCase(
+            listOf("P01_20261202-205208.jsonl", "P01_20261203-100000.jsonl", "DEM-01_20261204-100000.jsonl"),
+            routes = mapOf("P01" to listOf("DEM-01", "DEM-02")),
+        )
+        assertEquals(3, counts["DEM-01"])
+        assertEquals(2, counts["DEM-02"])
+    }
 }

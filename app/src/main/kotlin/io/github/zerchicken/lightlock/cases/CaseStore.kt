@@ -26,6 +26,18 @@ object CaseStore {
         save(next)
     }
 
+    /** Marks every listed case still "to test" as "in progress", with a single write. */
+    fun markStarted(ids: List<String>) {
+        var next = mutableStates.value
+        for (id in ids) {
+            val state = next[id] ?: CaseState()
+            if (state.status == CaseStatus.TO_TEST) next = next + (id to state.copy(status = CaseStatus.IN_PROGRESS))
+        }
+        if (next === mutableStates.value) return
+        mutableStates.value = next
+        save(next)
+    }
+
     private fun save(states: Map<String, CaseState>) {
         val tmp = File(file.parentFile, file.name + ".tmp")
         try {
