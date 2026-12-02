@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
+    // Pure-Kotlin JSON tree parsing only (cases.json, local case state); no compiler plugin, no network.
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
 }

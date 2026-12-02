@@ -1,0 +1,178 @@
+package io.github.zerchicken.lightlock.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.zerchicken.lightlock.R
+import io.github.zerchicken.lightlock.cases.Case
+import io.github.zerchicken.lightlock.cases.CaseFilter
+import io.github.zerchicken.lightlock.cases.CaseState
+import io.github.zerchicken.lightlock.cases.CaseStatus
+import io.github.zerchicken.lightlock.cases.CaseStore
+import io.github.zerchicken.lightlock.cases.filtered
+
+@Composable
+fun CasesScreen(
+    cases: List<Case>,
+    sessionCounts: Map<String, Int>,
+    connected: Boolean,
+    recordingCaseId: String?,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val states by CaseStore.states.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    var priority by rememberSaveable { mutableStateOf<String?>(null) }
+    var statusKey by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val categories = remember(cases) { cases.map { it.category }.filter { it.isNotEmpty() }.distinct() }
+    val priorities = remember(cases) { cases.map { it.priority }.filter { it.isNotEmpty() }.distinct().sorted() }
+    val filter = CaseFilter(category, priority, statusKey?.let { CaseStatus.fromKey(it) }, query)
+    val shown = remember(cases, states, category, priority, statusKey, query) {
+        cases.filtered(filter) { id -> (states[id] ?: CaseState()).status }
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        item {
+            Column {
+                Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                ServiceBanner(connected, Modifier.padding(top = 4.dp))
+            }
+        }
+        if (recordingCaseId != null) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable { onOpen(recordingCaseId) },
+                ) {
+                    Text(
+                        text = stringResource(R.string.recording_in_progress, recordingCaseId),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
+        }
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it.take(60) },
+                singleLine = true,
+                label = { Text(stringResource(R.string.search_label)) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+        }
+        item { ChipRow(stringResource(R.string.filter_all), categories, category) { category = it } }
+        item { ChipRow(stringResource(R.string.filter_all), priorities, priority) { priority = it } }
+        item {
+            val statuses = CaseStatus.entries
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = statusKey == null,
+                        onClick = { statusKey = null },
+                        label = { Text(stringResource(R.string.filter_all)) },
+                    )
+                }
+                items(statuses) { s ->
+                    FilterChip(
+                        selected = statusKey == s.key,
+                        onClick = { statusKey = s.key },
+                        label = { Text(stringResource(s.labelRes())) },
+                    )
+                }
+            }
+        }
+        item {
+            Text(
+                text = stringResource(R.string.cases_count, shown.size, cases.size),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (shown.isEmpty()) {
+            item { Text(stringResource(R.string.cases_empty)) }
+        }
+        items(shown, key = { it.id }) { case ->
+            CaseRow(
+                case = case,
+                status = (states[case.id] ?: CaseState()).status,
+                sessions = sessionCounts[case.id] ?: 0,
+                onClick = { onOpen(case.id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChipRow(
+    allLabel: String,
+    values: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(allLabel) })
+        }
+        items(values) { value ->
+            FilterChip(selected = selected == value, onClick = { onSelect(value) }, label = { Text(value) })
+        }
+    }
+}
+
+@Composable
+private fun CaseRow(case: Case, status: CaseStatus, sessions: Int, onClick: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
+        Row {
+            Text(text = case.id, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            if (case.priority.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                Text(text = case.priority, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Text(
+            text = case.scenario,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = stringResource(R.string.case_row_meta, stringResource(status.labelRes()), sessions),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+    }
+}

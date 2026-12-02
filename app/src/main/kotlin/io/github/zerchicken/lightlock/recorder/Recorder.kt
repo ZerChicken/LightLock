@@ -31,10 +31,16 @@ object Recorder : RecorderController {
     private val mutableState = MutableStateFlow<RecorderState>(RecorderState.Idle)
     val state: StateFlow<RecorderState> = mutableState.asStateFlow()
 
+    private val mutableSummary = MutableStateFlow<SessionSummary?>(null)
+
+    /** Summary of the session that ended last; null until one ends, cleared when the next starts. */
+    val lastSummary: StateFlow<SessionSummary?> = mutableSummary.asStateFlow()
+
     private var writer: SessionWriter? = null
     private var currentCase = ""
     private var events = 0L
     private var markers = 0
+    private var snapshots = 0
     private var lastUiEmit = 0L
     private var lastType: String? = null
     private val typeCounts = LinkedHashMap<String, Int>()
@@ -72,6 +78,8 @@ object Recorder : RecorderController {
         currentCase = id
         events = 0
         markers = 0
+        snapshots = 0
+        mutableSummary.value = null
         lastType = null
         lastUiEmit = 0
         typeCounts.clear()
@@ -131,6 +139,7 @@ object Recorder : RecorderController {
             .str("reason", reason)
             .long("events", events)
             .int("markers", markers)
+            .int("snapshots", snapshots)
             .long("dropped", w.dropped)
             .raw("types", types.toString())
             .ints("perSec", histogram)
@@ -138,6 +147,17 @@ object Recorder : RecorderController {
 
         w.close(summary)
         writer = null
+        mutableSummary.value = SessionSummary(
+            caseId = currentCase,
+            fileName = w.file.name,
+            durationMs = duration,
+            events = events,
+            markers = markers,
+            snapshots = snapshots,
+            dropped = w.dropped,
+            types = LinkedHashMap(typeCounts),
+            perSecond = histogram.toList(),
+        )
         mutableState.value = RecorderState.Idle
     }
 

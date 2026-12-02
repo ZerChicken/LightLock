@@ -10,15 +10,48 @@
     <string name="restricted_hint">Sur Android 13 et plus, si l\'activation est grisée : infos de l\'appli LightLock, menu ⋮, « Autoriser les paramètres restreints ». Puis Accessibilité, Applications téléchargées, LightLock.</string>
     <string name="open_accessibility_settings">Ouvrir les réglages d\'accessibilité</string>
 
-    <string name="case_id_label">Cas de test (ex. REE-03)</string>
+    <string name="tab_cases">Cas</string>
+    <string name="tab_sessions">Sessions</string>
+
+    <string name="search_label">Rechercher (ID ou scénario)</string>
+    <string name="filter_all">Tous</string>
+    <string name="cases_count">%1$d cas affichés sur %2$d</string>
+    <string name="cases_empty">Aucun cas ne correspond.</string>
+    <string name="case_row_meta">%1$s · %2$d session(s)</string>
+    <string name="recording_in_progress">Enregistrement en cours : %1$s (toucher pour ouvrir)</string>
+
+    <string name="status_todo">À tester</string>
+    <string name="status_doing">En cours</string>
+    <string name="status_ok">OK</string>
+    <string name="status_fix">À corriger</string>
+    <string name="status_decision">Décision requise</string>
+    <string name="status_out">Hors périmètre</string>
+
+    <string name="back">← Retour</string>
+    <string name="expected_label">Comportement attendu</string>
+    <string name="to_validate_label">À valider sur le A23</string>
+    <string name="observed_label">Observé</string>
+    <string name="record_hint">Ouvre Instagram, joue le scénario ; Volume bas = marqueur, Volume haut = snapshot.</string>
+    <string name="status_label">Statut</string>
+    <string name="note_label">Note</string>
+
     <string name="start">Démarrer</string>
     <string name="stop">Arrêter</string>
     <string name="marker">Marqueur</string>
     <string name="recording_status">Événements : %1$d · %2$d Ko · dernier : %3$s</string>
+
+    <string name="summary_title">Résumé de la session</string>
+    <string name="summary_duration">Durée : %1$s</string>
+    <string name="summary_events">Événements : %1$d (moyenne %2$.1f/s, pointe %3$d/s)</string>
+    <string name="summary_markers">Marqueurs : %1$d · Snapshots : %2$d</string>
+    <string name="summary_dropped">Événements perdus (plafond de taille) : %1$d</string>
+    <string name="summary_file">Fichier : %1$s</string>
 
     <string name="sessions_title">Sessions enregistrées</string>
     <string name="sessions_empty">Aucune session pour l\'instant.</string>
     <string name="session_size">%1$d Ko</string>
     <string name="share">Partager</string>
     <string name="delete">Supprimer</string>
+    <string name="delete_title">Supprimer cette session ?</string>
+    <string name="cancel">Annuler</string>
 </resources>

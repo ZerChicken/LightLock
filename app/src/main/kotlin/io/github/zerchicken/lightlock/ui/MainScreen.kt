@@ -1,24 +1,11 @@
 package io.github.zerchicken.lightlock.ui
 
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,143 +17,75 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.RecorderService
+import io.github.zerchicken.lightlock.cases.CaseCatalog
+import io.github.zerchicken.lightlock.cases.SessionNames
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.RecorderState
-import java.io.File
+
+private const val TAB_CASES = 0
+private const val TAB_SESSIONS = 1
 
 @Composable
 fun MainScreen() {
     val context = LocalContext.current
-    val state by Recorder.state.collectAsState()
+    val cases = remember { CaseCatalog.load(context) }
     val connected by RecorderService.connected.collectAsState()
-    var caseId by rememberSaveable { mutableStateOf("LIBRE") }
+    val recorderState by Recorder.state.collectAsState()
+    val recording = recorderState as? RecorderState.Recording
+
+    var tab by rememberSaveable { mutableStateOf(TAB_CASES) }
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var sessions by remember { mutableStateOf(Recorder.listSessions()) }
-    val recording = state as? RecorderState.Recording
 
     // The session file is closed before the state flips back to Idle, so the list is complete.
     LaunchedEffect(recording != null) { sessions = Recorder.listSessions() }
+    val sessionCounts = remember(sessions) { SessionNames.countByCase(sessions.map { it.name }) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().systemBarsPadding(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(
-                        if (connected) R.string.service_active else R.string.service_inactive,
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
+    val openCase = openId?.let { id -> cases.firstOrNull { it.id == id } }
+    BackHandler(enabled = openCase != null) { openId = null }
+
+    if (openCase != null) {
+        CaseDetailScreen(case = openCase, connected = connected, onBack = { openId = null })
+        return
+    }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = tab == TAB_CASES,
+                    onClick = { tab = TAB_CASES },
+                    icon = {},
+                    label = { Text(stringResource(R.string.tab_cases)) },
+                    alwaysShowLabel = true,
                 )
-                if (!connected) {
-                    Text(
-                        text = stringResource(R.string.restricted_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    OutlinedButton(onClick = { openAccessibilitySettings(context) }) {
-                        Text(stringResource(R.string.open_accessibility_settings))
-                    }
-                }
-            }
-        }
-        item {
-            OutlinedTextField(
-                value = caseId,
-                onValueChange = { caseId = it.take(40) },
-                enabled = recording == null,
-                singleLine = true,
-                label = { Text(stringResource(R.string.case_id_label)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (recording == null) {
-                    Button(onClick = { Recorder.start(caseId) }, enabled = connected) {
-                        Text(stringResource(R.string.start))
-                    }
-                } else {
-                    Button(onClick = { Recorder.stop() }) {
-                        Text(stringResource(R.string.stop))
-                    }
-                }
-                OutlinedButton(onClick = { Recorder.marker() }, enabled = recording != null) {
-                    Text(stringResource(R.string.marker))
-                }
-            }
-        }
-        if (recording != null) {
-            item {
-                Text(
-                    text = stringResource(
-                        R.string.recording_status,
-                        recording.events,
-                        recording.bytes / 1024,
-                        recording.lastType ?: "-",
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
+                NavigationBarItem(
+                    selected = tab == TAB_SESSIONS,
+                    onClick = { tab = TAB_SESSIONS },
+                    icon = {},
+                    label = { Text(stringResource(R.string.tab_sessions)) },
+                    alwaysShowLabel = true,
                 )
             }
-        }
-        item {
-            HorizontalDivider()
-            Text(
-                text = stringResource(R.string.sessions_title),
-                style = MaterialTheme.typography.titleMedium,
+        },
+    ) { padding ->
+        val content = Modifier.padding(padding)
+        when (tab) {
+            TAB_SESSIONS -> SessionsScreen(
+                sessions = sessions,
+                onDeleted = { sessions = Recorder.listSessions() },
+                modifier = content,
             )
-        }
-        if (sessions.isEmpty()) {
-            item { Text(stringResource(R.string.sessions_empty)) }
-        }
-        items(sessions, key = { it.name }) { file ->
-            SessionRow(
-                file = file,
-                onShare = { shareSession(context, file) },
-                onDelete = {
-                    file.delete()
-                    sessions = Recorder.listSessions()
-                },
+            else -> CasesScreen(
+                cases = cases,
+                sessionCounts = sessionCounts,
+                connected = connected,
+                recordingCaseId = recording?.caseId,
+                onOpen = { openId = it },
+                modifier = content,
             )
         }
     }
-}
-
-@Composable
-private fun SessionRow(file: File, onShare: () -> Unit, onDelete: () -> Unit) {
-    Column {
-        Text(text = file.name, style = MaterialTheme.typography.bodyMedium)
-        Text(
-            text = stringResource(R.string.session_size, file.length() / 1024),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onShare) { Text(stringResource(R.string.share)) }
-            TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
-        }
-    }
-}
-
-private fun openAccessibilitySettings(context: Context) {
-    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-}
-
-private fun shareSession(context: Context, file: File) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    context.startActivity(Intent.createChooser(intent, null))
 }

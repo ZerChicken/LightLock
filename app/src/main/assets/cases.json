@@ -1,0 +1,965 @@
+[
+ {
+  "id": "DEM-01",
+  "scenario": "Démarrage à froid sur l'Accueil",
+  "expected": "Cliquer une fois l'onglet Messages, sans overlay",
+  "priority": "P0",
+  "toValidate": "Délai avant que la barre d'onglets soit cliquable ; ACTION_CLICK réussit-il sur l'onglet ?",
+  "category": "Démarrage",
+  "observed": ""
+ },
+ {
+  "id": "DEM-02",
+  "scenario": "Démarrage à froid directement sur Reels (test « Reels d'abord » selon pays ou compte)",
+  "expected": "Redirection vers Messages",
+  "priority": "P0",
+  "toValidate": "Cet écran existe-t-il sur ton compte ? Quel signal distingue la visionneuse plein écran de l'onglet ?",
+  "category": "Démarrage",
+  "observed": ""
+ },
+ {
+  "id": "DEM-03",
+  "scenario": "Reprise à chaud : retour dans Instagram depuis une autre app ou les applications récentes",
+  "expected": "Appliquer la politique de l'écran restauré",
+  "priority": "P1",
+  "toValidate": "Quels écrans Instagram restaure-t-il, et après quel délai d'absence ?",
+  "category": "Démarrage",
+  "observed": ""
+ },
+ {
+  "id": "DEM-04",
+  "scenario": "Reprise après arrêt du processus Instagram par Android (restauration d'état)",
+  "expected": "Redirection si Accueil ou Reels",
+  "priority": "P1",
+  "toValidate": "Même question que DEM-03 ; un événement est-il émis à la restauration ?",
+  "category": "Démarrage",
+  "observed": ""
+ },
+ {
+  "id": "DEM-05",
+  "scenario": "Lancement par notification de message : le fil s'ouvre directement",
+  "expected": "Ne rien faire : ne pas ramener vers l'inbox",
+  "priority": "P0",
+  "toValidate": "Le fil s'ouvre-t-il par-dessus l'Accueil ? Que fait Retour depuis ce fil ? (voir NAV-03)",
+  "category": "Démarrage",
+  "observed": ""
+ },
+ {
+  "id": "DEM-06",
+  "scenario": "Lancement par notification qui n'est pas un message (j'aime, commentaire, abonné)",
+  "expected": "Selon l'écran de destination (profil, publication, reel)",
+  "priority": "P1",
+  "toValidate": "Destination par type de notification ; provenance « notification » pour les reels",
+  "category": "Démarrage",
+  "observed": ""
+ },
+ {
+  "id": "DEM-07",
+  "scenario": "Clic tenté avant que la barre d'onglets existe",
+  "expected": "Réessayer au prochain événement (pas de minuteur), avec un plafond de tentatives",
+  "priority": "P1",
+  "toValidate": "Combien d'événements avant que la barre soit prête ?",
+  "category": "Démarrage",
+  "observed": ""
+ },
+ {
+  "id": "NAV-01",
+  "scenario": "Disposition classique : Accueil, Recherche, Créer, Reels, Profil ; messages = icône en haut de l'Accueil",
+  "expected": "Passer par l'Accueil puis cliquer l'icône des messages",
+  "priority": "P0",
+  "toValidate": "Quelle disposition a ton compte ? Elle peut varier par compte (test A/B)",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-02",
+  "scenario": "Nouvelle disposition : Accueil, Reels, Messages, Recherche, Profil",
+  "expected": "Cliquer l'onglet Messages",
+  "priority": "P0",
+  "toValidate": "Identifiant de l'onglet ; l'état « sélectionné » est-il exposé ?",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-03",
+  "scenario": "Retour système depuis la racine de la messagerie : Instagram repasse sur l'Accueil",
+  "expected": "Ne pas piéger l'utilisateur : détecter « Accueil atteint sans interaction tactile depuis la messagerie », puis refaire Retour pour quitter (décision D1)",
+  "priority": "P0",
+  "toValidate": "Instagram revient-il bien à l'Accueil ? Les événements d'interaction tactile distinguent-ils un retour d'un clic ?",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-04",
+  "scenario": "Glisser horizontalement depuis la messagerie vers Reels",
+  "expected": "Redirection vers Messages",
+  "priority": "P0",
+  "toValidate": "Événement émis pendant le glissement ? Latence, durée d'exposition du reel, son audible ?",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-05",
+  "scenario": "Glisser horizontalement vers la Recherche",
+  "expected": "Appliquer la politique de recherche (REC-01)",
+  "priority": "P1",
+  "toValidate": "Même question que NAV-04",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-06",
+  "scenario": "Taper l'onglet Accueil",
+  "expected": "Redirection vers Messages",
+  "priority": "P0",
+  "toValidate": "Latence et exposition du fil d'accueil",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-07",
+  "scenario": "Taper l'onglet Reels",
+  "expected": "Redirection vers Messages",
+  "priority": "P0",
+  "toValidate": "Latence, lecture automatique du premier reel, son",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-08",
+  "scenario": "Re-taper l'onglet déjà actif",
+  "expected": "Aucune boucle ni action parasite",
+  "priority": "P2",
+  "toValidate": "Un événement est-il émis ?",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-09",
+  "scenario": "Clavier ouvert : la barre d'onglets disparaît",
+  "expected": "Ne rien faire, pas de fausse alerte",
+  "priority": "P1",
+  "toValidate": "Les identifiants disparaissent-ils de l'arbre ?",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "NAV-10",
+  "scenario": "Navigation par gestes ou par boutons système",
+  "expected": "Même comportement",
+  "priority": "P1",
+  "toValidate": "Le geste Retour émet-il les mêmes événements que le bouton ?",
+  "category": "Navigation",
+  "observed": ""
+ },
+ {
+  "id": "MSG-01",
+  "scenario": "Messagerie : liste des conversations, Notes, recherche de conversation, défilement",
+  "expected": "Autorisé, aucune action",
+  "priority": "P0",
+  "toValidate": "Aucune fausse redirection pendant le défilement et la saisie",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-02",
+  "scenario": "Fil de conversation individuel : texte, photos, messages vocaux",
+  "expected": "Autorisé",
+  "priority": "P0",
+  "toValidate": "Écran et événements de base",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-03",
+  "scenario": "Fil de groupe",
+  "expected": "Autorisé",
+  "priority": "P1",
+  "toValidate": "Mêmes signaux que le fil individuel ?",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-04",
+  "scenario": "Demandes de messages (inconnus)",
+  "expected": "Autorisé ; reels reçus de non-amis : décision D3",
+  "priority": "P1",
+  "toValidate": "Écran distinct de l'inbox ? Provenance détectable ?",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-05",
+  "scenario": "Demandes masquées ou filtrées",
+  "expected": "Comme MSG-04",
+  "priority": "P2",
+  "toValidate": "Existence et identification de l'écran",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-06",
+  "scenario": "Reel partagé par un ami : carte dans le fil",
+  "expected": "Ouverture autorisée une seule fois (voir REE-01)",
+  "priority": "P0",
+  "toValidate": "Quel nœud est cliqué ? Quel est l'écran précédent ?",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-07",
+  "scenario": "Photo ou carrousel partagé",
+  "expected": "Autorisé",
+  "priority": "P1",
+  "toValidate": "L'ouverture n'utilise pas la visionneuse de reels",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-08",
+  "scenario": "Vidéo partagée comme publication (côté Instagram, une vidéo est un reel)",
+  "expected": "Traitée comme un reel",
+  "priority": "P0",
+  "toValidate": "Quelle visionneuse s'ouvre ?",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-09",
+  "scenario": "Story partagée ou réponse à une story",
+  "expected": "Selon la décision D2 (stories)",
+  "priority": "P1",
+  "toValidate": "Écran de la story ; sortie par Retour",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-10",
+  "scenario": "Blend : fil de reels qui défile dans la conversation",
+  "expected": "Bloqué (décision D10), ou règle « un seul reel » en repli",
+  "priority": "P0",
+  "toValidate": "Écran ou icône propre ? Défilement dans la fenêtre de chat ou visionneuse dédiée ?",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-11",
+  "scenario": "Lecture automatique ou aperçu animé d'un reel dans le fil",
+  "expected": "Toléré",
+  "priority": "P2",
+  "toValidate": "Une lecture démarre-t-elle sans appui ?",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-12",
+  "scenario": "Appels audio ou vidéo, position partagée, messages éphémères",
+  "expected": "Autorisé",
+  "priority": "P2",
+  "toValidate": "Activités distinctes ? Retour correct vers la messagerie",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-13",
+  "scenario": "Canaux de diffusion (contenu de créateurs)",
+  "expected": "Bloqué (décision D6)",
+  "priority": "P1",
+  "toValidate": "Existent-ils sur ton compte ? Provenance d'un reel venu d'un canal",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-14",
+  "scenario": "Meta AI dans la messagerie",
+  "expected": "Selon la décision D7",
+  "priority": "P2",
+  "toValidate": "Existe-t-elle sur ton compte ?",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-15",
+  "scenario": "Carte des amis (si présente)",
+  "expected": "À décider selon ce qui est observé",
+  "priority": "P2",
+  "toValidate": "Existe-t-elle sur ton compte ? Contient-elle des reels ?",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "MSG-16",
+  "scenario": "Partager un reel depuis la visionneuse vers un ami",
+  "expected": "Autorisé",
+  "priority": "P2",
+  "toValidate": "La feuille de partage ne provoque pas de faux changement de page",
+  "category": "Messagerie",
+  "observed": ""
+ },
+ {
+  "id": "REE-01",
+  "scenario": "Ouverture d'un reel depuis une carte de DM individuel",
+  "expected": "Affichage autorisé ; provenance = DM",
+  "priority": "P0",
+  "toValidate": "Écran précédent ; états transitoires entre le fil et la visionneuse",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-02",
+  "scenario": "Ouverture depuis un fil de groupe",
+  "expected": "Comme REE-01",
+  "priority": "P1",
+  "toValidate": "Mêmes signaux que REE-01 ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-03",
+  "scenario": "Balayer vers le haut (reel suivant)",
+  "expected": "Retour arrière vers le fil",
+  "priority": "P0",
+  "toValidate": "Quel événement signale le changement de page ? Quel délai ? Le 2e reel est-il visible ou audible avant le retour ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-04",
+  "scenario": "Balayer vers le bas depuis le premier reel",
+  "expected": "Aucun effet",
+  "priority": "P1",
+  "toValidate": "Aucune fausse détection",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-05",
+  "scenario": "Balayages horizontaux dans la visionneuse",
+  "expected": "Selon la destination ouverte",
+  "priority": "P1",
+  "toValidate": "Que se passe-t-il à gauche et à droite (profil, caméra) ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-06",
+  "scenario": "Avance automatique à la fin du reel (si l'option existe)",
+  "expected": "Retour arrière, comme REE-03",
+  "priority": "P1",
+  "toValidate": "L'option existe-t-elle ? Un événement est-il émis sans toucher l'écran ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-07",
+  "scenario": "Faux positifs : un reel laissé immobile 60 s (boucle, chargement, commentaires)",
+  "expected": "Aucune fermeture",
+  "priority": "P0",
+  "toValidate": "Compter les événements de page sur 60 s ; lesquels ressemblent à un changement de reel ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-08",
+  "scenario": "Ouvrir les commentaires",
+  "expected": "Autorisé",
+  "priority": "P1",
+  "toValidate": "La feuille ne produit pas de faux changement de page",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-09",
+  "scenario": "Taper l'auteur : profil, puis Retour",
+  "expected": "Autorisé ; retour sur le même reel sans nouvelle comptabilisation",
+  "priority": "P1",
+  "toValidate": "Le reel est-il rechargé au retour ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-10",
+  "scenario": "Taper l'audio, un hashtag, un lieu ou un effet : page de résultats",
+  "expected": "Page non exploitable : toute vignette ouvre une visionneuse fermée",
+  "priority": "P1",
+  "toValidate": "Quel écran s'ouvre ? La provenance est-elle détectée ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-11",
+  "scenario": "Reels suggérés intégrés sous le reel",
+  "expected": "Ne pas laisser ouvrir",
+  "priority": "P2",
+  "toValidate": "Existent-ils dans la visionneuse ouverte depuis un DM ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-12",
+  "scenario": "Réagir, répondre ou enregistrer le reel",
+  "expected": "Autorisé",
+  "priority": "P2",
+  "toValidate": "Aucune interférence",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-13",
+  "scenario": "Fermer puis rouvrir la même carte",
+  "expected": "Nouveau reel autorisé (compteur remis à zéro)",
+  "priority": "P1",
+  "toValidate": "La remise à zéro est-elle fiable ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-14",
+  "scenario": "Visionneuse ouverte depuis une vignette de profil",
+  "expected": "Fermée immédiatement",
+  "priority": "P0",
+  "toValidate": "Délai de fermeture ; flash visible ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-15",
+  "scenario": "Visionneuse ouverte depuis Explorer ou un résultat de recherche",
+  "expected": "Fermée immédiatement",
+  "priority": "P0",
+  "toValidate": "Mêmes mesures que REE-14",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-16",
+  "scenario": "Publication vidéo d'un profil (une vidéo = un reel)",
+  "expected": "Fermée immédiatement",
+  "priority": "P0",
+  "toValidate": "Quelle visionneuse s'ouvre depuis le profil ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-17",
+  "scenario": "Depuis Enregistrés, Archive ou Votre activité",
+  "expected": "Fermée (toggle)",
+  "priority": "P2",
+  "toValidate": "Chemins d'accès existants",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-18",
+  "scenario": "Depuis une story (reel republié, bouton pour le regarder)",
+  "expected": "Fermée",
+  "priority": "P2",
+  "toValidate": "Provenance « story »",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-19",
+  "scenario": "Depuis un lien externe (autre app, navigateur)",
+  "expected": "Selon la décision D4 (défaut : un seul reel)",
+  "priority": "P0",
+  "toValidate": "L'app démarre-t-elle directement dans la visionneuse ? Aucun écran précédent n'existe",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-20",
+  "scenario": "Depuis une notification (commentaire ou mention sur un reel)",
+  "expected": "Selon la décision D4",
+  "priority": "P1",
+  "toValidate": "Provenance « notification »",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REE-21",
+  "scenario": "Son propre reel ouvert depuis son profil",
+  "expected": "Selon la décision D5 (défaut : fermé)",
+  "priority": "P2",
+  "toValidate": "Même écran que REE-14 ?",
+  "category": "Visionneuse de reels",
+  "observed": ""
+ },
+ {
+  "id": "REC-01",
+  "scenario": "Ouvrir l'onglet Recherche",
+  "expected": "Cliquer automatiquement le champ de recherche ; clavier ouvert",
+  "priority": "P0",
+  "toValidate": "Nœud à cliquer ; flash de la grille ; Meta AI intercepte-t-elle le clic ?",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "REC-02",
+  "scenario": "Retour système depuis le champ actif : la grille Explorer apparaît",
+  "expected": "Redirection vers Messages",
+  "priority": "P0",
+  "toValidate": "Signal « grille visible » ou « champ actif » ; latence",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "REC-03",
+  "scenario": "Saisie et résultats (Top, Comptes, Audio, Tags, Lieux, Reels)",
+  "expected": "Résultats autorisés ; toute vignette de reel ouvre une visionneuse fermée",
+  "priority": "P0",
+  "toValidate": "Quels onglets de résultats existent ? Les vignettes sont-elles cliquables ?",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "REC-04",
+  "scenario": "Ouvrir un profil depuis un résultat, puis Retour",
+  "expected": "Retour aux résultats, pas à la grille",
+  "priority": "P1",
+  "toValidate": "Où atterrit Retour ?",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "REC-05",
+  "scenario": "Effacer le texte ou fermer le clavier",
+  "expected": "Pas de grille visible",
+  "priority": "P1",
+  "toValidate": "Quel écran apparaît ?",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "REC-06",
+  "scenario": "Recherches récentes et comptes suggérés",
+  "expected": "Autorisé",
+  "priority": "P2",
+  "toValidate": "Contenu algorithmique ou non ?",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "REC-07",
+  "scenario": "Re-taper l'onglet Recherche déjà actif",
+  "expected": "Refocaliser le champ",
+  "priority": "P2",
+  "toValidate": "Un événement est-il émis ?",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "REC-08",
+  "scenario": "Meta AI dans la barre de recherche",
+  "expected": "Selon la décision D7",
+  "priority": "P1",
+  "toValidate": "Le champ ouvre-t-il Meta AI ou la recherche ?",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "REC-09",
+  "scenario": "Page d'un hashtag ou d'un audio (grille de reels)",
+  "expected": "Grille non exploitable : toute vignette ouvre une visionneuse fermée",
+  "priority": "P2",
+  "toValidate": "Cet écran est-il atteignable depuis les résultats ?",
+  "category": "Recherche",
+  "observed": ""
+ },
+ {
+  "id": "PRO-01",
+  "scenario": "Profil personnel : publications, onglet Reels, identifié",
+  "expected": "Autorisé",
+  "priority": "P0",
+  "toValidate": "Écran et identifiants ; aucune redirection",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "PRO-02",
+  "scenario": "Profil d'un autre compte (depuis un fil ou la recherche)",
+  "expected": "Autorisé",
+  "priority": "P0",
+  "toValidate": "Mêmes signaux que PRO-01",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "PRO-03",
+  "scenario": "Publication photo : ouverture de la liste de publications défilante",
+  "expected": "Autorisé",
+  "priority": "P1",
+  "toValidate": "Des vidéos jouent-elles en ligne dans cette liste ?",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "PRO-04",
+  "scenario": "Cercle de story ou Highlights",
+  "expected": "Selon la décision D2",
+  "priority": "P1",
+  "toValidate": "La visionneuse de story est-elle reconnaissable ?",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "PRO-05",
+  "scenario": "Comptes suggérés sur un profil",
+  "expected": "Autorisé",
+  "priority": "P2",
+  "toValidate": "Contenu algorithmique : à tolérer ?",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "PRO-06",
+  "scenario": "Menu du profil : paramètres, activité, enregistrés, archive",
+  "expected": "Autorisé",
+  "priority": "P1",
+  "toValidate": "Chemins menant à des reels : voir REE-17",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "PRO-07",
+  "scenario": "Changement de compte (appui long sur Profil)",
+  "expected": "Redémarrage à froid : repasser par DEM-01",
+  "priority": "P1",
+  "toValidate": "Instagram relance-t-il l'activité ? La disposition diffère-t-elle selon le compte ?",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "PRO-08",
+  "scenario": "Bouton Message depuis un profil",
+  "expected": "Autorisé",
+  "priority": "P2",
+  "toValidate": "Ouvre le bon fil",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "PRO-09",
+  "scenario": "Créer (publication, story, caméra)",
+  "expected": "Selon la décision D8",
+  "priority": "P2",
+  "toValidate": "Accès depuis le profil ou le coin supérieur",
+  "category": "Profils",
+  "observed": ""
+ },
+ {
+  "id": "EXT-01",
+  "scenario": "Lien instagram.com/reel/... ouvert depuis une autre app",
+  "expected": "Voir REE-19",
+  "priority": "P0",
+  "toValidate": "Intent externe ; app froide ou déjà ouverte",
+  "category": "Entrées externes",
+  "observed": ""
+ },
+ {
+  "id": "EXT-02",
+  "scenario": "Lien de profil ou de publication",
+  "expected": "Autorisé",
+  "priority": "P1",
+  "toValidate": "Destination correcte",
+  "category": "Entrées externes",
+  "observed": ""
+ },
+ {
+  "id": "EXT-03",
+  "scenario": "Navigateur intégré d'Instagram (lien dans un message)",
+  "expected": "Autorisé",
+  "priority": "P2",
+  "toValidate": "Activité distincte ?",
+  "category": "Entrées externes",
+  "observed": ""
+ },
+ {
+  "id": "EXT-04",
+  "scenario": "Partage depuis une autre app vers Instagram Direct (feuille de partage Android)",
+  "expected": "Autorisé",
+  "priority": "P2",
+  "toValidate": "Écrans traversés",
+  "category": "Entrées externes",
+  "observed": ""
+ },
+ {
+  "id": "EXT-05",
+  "scenario": "Raccourcis d'app (appui long sur l'icône Instagram)",
+  "expected": "Politique selon la destination",
+  "priority": "P2",
+  "toValidate": "Quels raccourcis existent encore ?",
+  "category": "Entrées externes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-01",
+  "scenario": "Instagram en français puis en anglais",
+  "expected": "Aucune dépendance au texte affiché",
+  "priority": "P0",
+  "toValidate": "Les identifiants sont-ils identiques entre les langues ?",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-02",
+  "scenario": "Plusieurs versions d'Instagram (courante, plus ancienne, bêta)",
+  "expected": "Règles par plage de versions ; version inconnue : mode dégradé",
+  "priority": "P1",
+  "toValidate": "Quels écarts d'identifiants entre versions ?",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-03",
+  "scenario": "Tests A/B par compte",
+  "expected": "Détecter la disposition à l'exécution",
+  "priority": "P1",
+  "toValidate": "Deux comptes ont-ils la même disposition ?",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-04",
+  "scenario": "Orientation paysage",
+  "expected": "Aucune action erronée",
+  "priority": "P2",
+  "toValidate": "Instagram pivote-t-il ?",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-05",
+  "scenario": "Taille de police et d'affichage augmentées, mode sombre",
+  "expected": "Identifiants inchangés",
+  "priority": "P2",
+  "toValidate": "Aucun effet sur la détection",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-06",
+  "scenario": "Multi-fenêtre ou vue flottante Samsung",
+  "expected": "Politique identique",
+  "priority": "P2",
+  "toValidate": "Événements reçus normalement ?",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-07",
+  "scenario": "Dossier sécurisé, Dual Messenger, profil de travail",
+  "expected": "Hors périmètre : à documenter",
+  "priority": "P2",
+  "toValidate": "Le service s'applique-t-il hors de l'utilisateur principal ?",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-08",
+  "scenario": "Identifiants de vues absents ou masqués",
+  "expected": "Repli : classes et hiérarchie ; en dernier recours, libellé des seuls onglets",
+  "priority": "P0",
+  "toValidate": "Les identifiants sont-ils exposés ? Le drapeau flagReportViewIds suffit-il ?",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "VAR-09",
+  "scenario": "Autres paquets (Instagram Lite, clones)",
+  "expected": "Hors périmètre au départ",
+  "priority": "P2",
+  "toValidate": "Paquets présents sur ton téléphone",
+  "category": "Variantes",
+  "observed": ""
+ },
+ {
+  "id": "ROB-01",
+  "scenario": "ACTION_CLICK sur l'onglet échoue (nœud non cliquable)",
+  "expected": "Cliquer l'ancêtre cliquable ; sinon repli (retour arrière ou intent)",
+  "priority": "P0",
+  "toValidate": "Quel nœud est cliquable ? Que renvoie l'action : réussite ou échec ?",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "ROB-02",
+  "scenario": "Boucle de redirection",
+  "expected": "Disjoncteur : trois actions en deux secondes sans changement d'écran, puis mode neutre pendant 60 s",
+  "priority": "P0",
+  "toValidate": "Reproduire la boucle volontairement",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "ROB-03",
+  "scenario": "Écran inconnu (non classé)",
+  "expected": "Ne rien faire (ouvert par défaut)",
+  "priority": "P0",
+  "toValidate": "Fréquence des écrans inconnus en usage normal",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "ROB-04",
+  "scenario": "Faux positifs sur une zone autorisée",
+  "expected": "Journal local du disjoncteur",
+  "priority": "P1",
+  "toValidate": "Cas observés pendant l'usage réel",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "ROB-05",
+  "scenario": "Actions rapides : double appui, glissements enchaînés",
+  "expected": "Aucune action en double",
+  "priority": "P1",
+  "toValidate": "Idempotence des redirections",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "ROB-06",
+  "scenario": "Événement tardif arrivant après un changement d'écran",
+  "expected": "Revérifier l'état avant d'agir",
+  "priority": "P1",
+  "toValidate": "Délai moyen entre l'événement et l'action",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "ROB-07",
+  "scenario": "Instagram plante ou redémarre pendant une redirection",
+  "expected": "Aucun état bloqué",
+  "priority": "P2",
+  "toValidate": "Fermeture forcée pendant une action",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "ROB-08",
+  "scenario": "Service désactivé par le système ou par l'utilisateur",
+  "expected": "L'interface LightLock affiche l'état à l'ouverture",
+  "priority": "P1",
+  "toValidate": "Détection via AccessibilityManager",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "ROB-09",
+  "scenario": "Fichier de règles importé invalide ou malveillant",
+  "expected": "Rejet strict : schéma fermé, actions limitées (retour, clic onglet, focus recherche), paquet Instagram uniquement",
+  "priority": "P1",
+  "toValidate": "Tester des fichiers corrompus et hors schéma",
+  "category": "Robustesse",
+  "observed": ""
+ },
+ {
+  "id": "PER-01",
+  "scenario": "Hors Instagram : aucun événement reçu par le service",
+  "expected": "Zéro travail du service",
+  "priority": "P0",
+  "toValidate": "Compter les événements pendant 10 min dans une autre app",
+  "category": "Performance",
+  "observed": ""
+ },
+ {
+  "id": "PER-02",
+  "scenario": "Débit d'événements dans Instagram (défilement de la messagerie, saisie, vidéo)",
+  "expected": "Débit borné par notificationTimeout",
+  "priority": "P0",
+  "toValidate": "Nombre d'événements par seconde pour chaque scénario",
+  "category": "Performance",
+  "observed": ""
+ },
+ {
+  "id": "PER-03",
+  "scenario": "Fluidité d'Instagram avec et sans le service",
+  "expected": "Écart imperceptible",
+  "priority": "P0",
+  "toValidate": "dumpsys gfxinfo com.instagram.android framestats, sur le même parcours des deux côtés",
+  "category": "Performance",
+  "observed": ""
+ },
+ {
+  "id": "PER-04",
+  "scenario": "Mémoire du processus du service",
+  "expected": "À mesurer ; viser le plus petit possible",
+  "priority": "P1",
+  "toValidate": "dumpsys meminfo du processus du service",
+  "category": "Performance",
+  "observed": ""
+ },
+ {
+  "id": "PER-05",
+  "scenario": "CPU et batterie sur 24 h",
+  "expected": "Négligeables",
+  "priority": "P1",
+  "toValidate": "dumpsys batterystats, avec et sans le service",
+  "category": "Performance",
+  "observed": ""
+ },
+ {
+  "id": "PER-06",
+  "scenario": "Survie : redémarrage, veille profonde, optimisation batterie Samsung, mise en veille des apps inutilisées, arrêt forcé",
+  "expected": "Service actif, ou état clairement signalé dans l'interface",
+  "priority": "P0",
+  "toValidate": "Tester chaque cas ; documenter les réglages à désactiver",
+  "category": "Performance",
+  "observed": ""
+ },
+ {
+  "id": "PER-07",
+  "scenario": "Latence de redirection et durée d'exposition du contenu interdit",
+  "expected": "Mesurées, sans overlay",
+  "priority": "P0",
+  "toValidate": "Filmer à 60 images par seconde ou utiliser Perfetto ; décider si un overlay optionnel est nécessaire (décision D9)",
+  "category": "Performance",
+  "observed": ""
+ },
+ {
+  "id": "PER-08",
+  "scenario": "Démarrage du service après redémarrage du téléphone",
+  "expected": "Actif sans ouvrir l'app",
+  "priority": "P1",
+  "toValidate": "Délai avant le premier événement traité",
+  "category": "Performance",
+  "observed": ""
+ },
+ {
+  "id": "PRI-01",
+  "scenario": "Manifeste fusionné sans permission INTERNET",
+  "expected": "Vérification automatique en CI",
+  "priority": "P0",
+  "toValidate": "Aucune dépendance ne la réintroduit",
+  "category": "Confiance",
+  "observed": ""
+ },
+ {
+  "id": "PRI-02",
+  "scenario": "Aucune lecture de texte de message ; libellé lu uniquement via une fonction unique, limitée aux onglets",
+  "expected": "Règle de lint dans la CI",
+  "priority": "P0",
+  "toValidate": "Lister les nœuds dont le libellé est lu",
+  "category": "Confiance",
+  "observed": ""
+ },
+ {
+  "id": "PRI-03",
+  "scenario": "Diagnostic exportable",
+  "expected": "Uniquement des identifiants et noms de classes, jamais de texte ; export manuel",
+  "priority": "P1",
+  "toValidate": "Relire un export complet",
+  "category": "Confiance",
+  "observed": ""
+ },
+ {
+  "id": "PRI-04",
+  "scenario": "Aucun service ni récepteur inutile (démarrage, réseau, notifications)",
+  "expected": "Manifeste minimal",
+  "priority": "P1",
+  "toValidate": "Revue du manifeste",
+  "category": "Confiance",
+  "observed": ""
+ }
+]
