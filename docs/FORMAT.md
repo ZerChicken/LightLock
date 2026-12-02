@@ -10,13 +10,14 @@ Tous les temps sont en millisecondes depuis le démarrage de la session (horloge
 |---|---|
 | `hdr` | En-tête, première ligne |
 | `e` | Un événement d'accessibilité |
+| `cc` | Mode compact : changements de contenu comptés par seconde et par vue |
 | `m` | Un marqueur posé par l'utilisateur |
 | `s` | Un snapshot : la structure de l'écran d'Instagram à un instant |
 | `cap` | Plafond de taille atteint : les lignes suivantes sont ignorées |
 | `end` | Résumé, dernière ligne |
 
 ### `hdr`
-`fmt` (version du format), `case`, `wallMs` (heure murale, ms depuis 1970), `mfr`, `model`, `sdk`, `release`, `locale`, `dpi`, `fontScale`, `igName` et `igCode` (version d'Instagram, absents si Instagram n'est pas visible par l'app), `evMask` (types d'événements demandés), `timeoutMs` (`notificationTimeout`), `flags` (drapeaux du service).
+`fmt` (version du format), `case`, `wallMs` (heure murale, ms depuis 1970), `mfr`, `model`, `sdk`, `release`, `locale`, `dpi`, `fontScale`, `igName` et `igCode` (version d'Instagram, absents si Instagram n'est pas visible par l'app), `evMask` (types d'événements demandés), `timeoutMs` (`notificationTimeout`), `flags` (drapeaux du service), `compact` (mode compact actif), `capMb` (plafond de taille en Mo).
 
 ### `e`
 - `t` : réception par LightLock ; `et` : `eventTime` donné par le système ; `lag` : `t - et`, le retard de livraison.
@@ -25,6 +26,9 @@ Tous les temps sont en millisecondes depuis le démarrage de la session (horloge
 - `src` (si le système fournit la source) : `id` (identifiant de la vue), `cls`, `fl` (drapeaux), `b` (`[gauche, haut, droite, bas]` en pixels), `n` (nombre d'enfants), `anc` (jusqu'à 8 ancêtres, du plus proche au plus lointain, chacun avec `id` et `cls`).
 
 Drapeaux `fl`, une lettre par drapeau vrai : `c` cliquable, `l` clic long, `s` sélectionné, `f` focalisé, `F` focalisable, `r` défilable, `v` visible, `e` activé, `k` coché, `i` important pour l'accessibilité.
+
+### `cc` (mode compact seulement)
+Remplace les événements `TYPE_WINDOW_CONTENT_CHANGED` : `t` (début de la seconde), `id` (identifiant de la vue source, absent si elle n'en a pas), `c` (nombre d'événements). Les lignes d'une seconde sont écrites à l'arrivée du premier événement de la seconde suivante : elles peuvent donc apparaître légèrement après des lignes `e` de leur seconde. Tous les autres événements restent des lignes `e`. Les compteurs de `end` incluent les événements agrégés.
 
 ### `m`
 `t` (l'heure de l'appui sur la touche, pas celle du traitement), `n` (numéro du marqueur, à partir de 1). Volume bas = marqueur, ou le bouton Marqueur de l'écran.
@@ -38,7 +42,7 @@ Pris par Volume haut, seulement si Instagram est au premier plan, au plus un par
 `t` (durée), `reason` (`user` ou `service_lost`), `events`, `markers`, `snapshots`, `dropped` (lignes refusées après le plafond), `types` (nombre d'événements par type), `perSec` (nombre d'événements pour chaque seconde de la session).
 
 ## Limites
-- Plafond de 20 Mo par session.
+- Plafond de taille par session : 20 Mo par défaut, réglable (5, 10, 20, 50 Mo).
 - Pendant une session, le filtrage des touches est actif ; hors session, il ne l'est pas. La touche volume n'est interceptée que si Instagram est au premier plan.
 - Pendant une session, le service demande tous les types d'événements ; hors session il n'en demande aucun.
 - Extraire la source d'un événement interroge le processus d'Instagram : c'est acceptable pour un enregistreur, mais un enregistrement ralentit légèrement Instagram. Les mesures de fluidité (PER-03) se font donc sans enregistrement.

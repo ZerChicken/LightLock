@@ -11,13 +11,28 @@ import io.github.zerchicken.lightlock.recorder.JsonObj
  * The CI fails the build if text-bearing properties are touched in this package.
  */
 object EventExtractor {
-    class Extracted(val line: String, val typeName: String, val atMs: Long)
+    /**
+     * [line] is null when compact mode folds a content-change event into a per-second count; then
+     * [sourceId] is the view id to count it under.
+     */
+    class Extracted(val line: String?, val typeName: String, val atMs: Long, val sourceId: String? = null)
 
     private const val MAX_ANCESTORS = 8
 
-    fun extract(event: AccessibilityEvent, startUptime: Long, now: Long): Extracted {
+    fun extract(event: AccessibilityEvent, startUptime: Long, now: Long, compact: Boolean = false): Extracted {
         val typeName = AccessibilityEvent.eventTypeToString(event.eventType)
         val atMs = now - startUptime
+        if (compact && event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            // Only the source's view id is needed: skips the ancestor walk (one IPC call per ancestor).
+            val source = try {
+                event.source
+            } catch (e: RuntimeException) {
+                null
+            }
+            val id = source?.viewIdResourceName
+            if (source != null) NodeSupport.recycle(source)
+            return Extracted(null, typeName, atMs, id)
+        }
         val o = JsonObj()
             .str("k", "e")
             .long("t", atMs)

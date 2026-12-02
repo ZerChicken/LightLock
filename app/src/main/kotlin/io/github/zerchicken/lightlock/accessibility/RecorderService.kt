@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityEvent
 import io.github.zerchicken.lightlock.recorder.KeyCommand
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.VolumeKeyMapper
+import io.github.zerchicken.lightlock.settings.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,8 +33,13 @@ class RecorderService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || !Recorder.isRecording) return
-        val extracted = EventExtractor.extract(event, Recorder.startUptime, SystemClock.uptimeMillis())
-        Recorder.onEvent(extracted.line, extracted.typeName, extracted.atMs)
+        val extracted = EventExtractor.extract(
+            event,
+            Recorder.startUptime,
+            SystemClock.uptimeMillis(),
+            compact = SettingsStore.current.compact,
+        )
+        Recorder.onEvent(extracted.line, extracted.typeName, extracted.atMs, extracted.sourceId)
     }
 
     /**
@@ -91,12 +97,21 @@ class RecorderService : AccessibilityService() {
     private fun applyInfo(recording: Boolean) {
         val info = serviceInfo ?: return
         info.eventTypes = if (recording) AccessibilityEvent.TYPES_ALL_MASK else 0
-        info.notificationTimeout = 0L
-        val keyFilter = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
-        info.flags = if (recording) info.flags or keyFilter else info.flags and keyFilter.inv()
+        val settings = SettingsStore.current
+        info.notificationTimeout = if (recording) settings.timeoutMs else 0L
+        var flags = info.flags
+        flags = setFlag(flags, AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS, recording)
+        flags = setFlag(
+            flags,
+            AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS,
+            recording && settings.includeNotImportant,
+        )
+        info.flags = flags
         keys.reset()
         serviceInfo = info
     }
+
+    private fun setFlag(flags: Int, flag: Int, on: Boolean): Int = if (on) flags or flag else flags and flag.inv()
 
     private fun release() {
         handler.removeCallbacksAndMessages(null)

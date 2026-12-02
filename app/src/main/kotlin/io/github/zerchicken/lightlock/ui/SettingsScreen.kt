@@ -1,0 +1,146 @@
+package io.github.zerchicken.lightlock.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.zerchicken.lightlock.R
+import io.github.zerchicken.lightlock.recorder.DeviceInfo
+import io.github.zerchicken.lightlock.settings.RecorderSettings
+import io.github.zerchicken.lightlock.settings.SettingsStore
+
+@Composable
+fun SettingsScreen(connected: Boolean, recording: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val settings by SettingsStore.settings.collectAsState()
+    val device = remember { DeviceInfo.collect(context) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item { Text(text = stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium) }
+        item { ServiceBanner(connected) }
+        item { HorizontalDivider() }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(text = stringResource(R.string.settings_capture_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(if (recording) R.string.settings_locked else R.string.settings_applies_next),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        item {
+            ChoiceRow(
+                label = stringResource(R.string.timeout_label),
+                choices = RecorderSettings.TIMEOUTS_MS,
+                selected = settings.timeoutMs,
+                text = { stringResource(R.string.timeout_value, it.toInt()) },
+                enabled = !recording,
+                onSelect = { v -> SettingsStore.update { it.copy(timeoutMs = v) } },
+            )
+        }
+        item {
+            SwitchRow(
+                label = stringResource(R.string.compact_label),
+                hint = stringResource(R.string.compact_hint),
+                checked = settings.compact,
+                enabled = !recording,
+                onChange = { v -> SettingsStore.update { it.copy(compact = v) } },
+            )
+        }
+        item {
+            SwitchRow(
+                label = stringResource(R.string.non_important_label),
+                hint = stringResource(R.string.non_important_hint),
+                checked = settings.includeNotImportant,
+                enabled = !recording,
+                onChange = { v -> SettingsStore.update { it.copy(includeNotImportant = v) } },
+            )
+        }
+        item {
+            ChoiceRow(
+                label = stringResource(R.string.cap_label),
+                choices = RecorderSettings.MAX_MB_CHOICES,
+                selected = settings.maxMb,
+                text = { stringResource(R.string.cap_value, it) },
+                enabled = !recording,
+                onSelect = { v -> SettingsStore.update { it.copy(maxMb = v) } },
+            )
+        }
+        item { HorizontalDivider() }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(text = stringResource(R.string.device_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.device_model, device.manufacturer, device.model))
+                Text(stringResource(R.string.device_android, device.release, device.sdk))
+                Text(stringResource(R.string.device_locale, device.locale))
+                Text(stringResource(R.string.device_display, device.dpi, device.fontScale))
+                val code = device.instagramCode
+                Text(
+                    if (code != null) {
+                        stringResource(R.string.device_instagram, device.instagramName ?: "?", code)
+                    } else {
+                        stringResource(R.string.device_instagram_missing)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> ChoiceRow(
+    label: String,
+    choices: List<T>,
+    selected: T,
+    text: @Composable (T) -> String,
+    enabled: Boolean,
+    onSelect: (T) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = label, style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (choice in choices) {
+                FilterChip(
+                    selected = choice == selected,
+                    onClick = { onSelect(choice) },
+                    enabled = enabled,
+                    label = { Text(text(choice)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, hint: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = label, style = MaterialTheme.typography.titleSmall)
+            Text(text = hint, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+    }
+}

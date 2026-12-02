@@ -32,7 +32,7 @@ Kotlin, Jetpack Compose (Material 3), Gradle Kotlin DSL avec version catalog, ko
 1. **Cas** : liste des cas (asset `cases.json` généré depuis le CSV), filtres par catégorie, priorité et statut local, recherche. Chaque ligne : ID, scénario, priorité, statut local, nombre de sessions.
 2. **Détail et enregistrement** : scénario, comportement attendu, points à valider. Bouton Démarrer/Arrêter. Si le service n'est pas activé : bouton vers les réglages d'accessibilité. Consigne affichée : « Ouvre Instagram, joue le scénario ; Volume bas = marqueur, Volume haut = snapshot ». À l'arrêt : résumé (durée, événements par type, débit par seconde), statut du cas (À tester, En cours, OK, À corriger, Décision requise, Hors périmètre), note libre.
 3. **Sessions** : liste, export zip (feuille de partage Android via FileProvider, et enregistrement dans Téléchargements via MediaStore sur Android 10+), suppression.
-4. **Réglages** : état du service ; `notificationTimeout` (0, 50, 100, 200 ms) ; mode brut ou compact ; plafond de taille par session (20 Mo par défaut) ; inclure les vues non importantes (désactivé par défaut) ; `TabLabelCapture` (désactivé) ; informations sur l'appareil.
+4. **Réglages** : état du service ; `notificationTimeout` (0, 50, 100, 200 ms) ; mode brut ou compact ; plafond de taille par session (20 Mo par défaut) ; inclure les vues non importantes (désactivé par défaut) ; informations sur l'appareil (`TabLabelCapture` : non codée, voir plus bas).
 
 ### Service d'accessibilité
 
@@ -59,6 +59,8 @@ Un snapshot s'exécute dans le processus d'Instagram et peut le ralentir : toujo
 
 Pour le cas où les identifiants de vues seraient absents (VAR-08) : capture du `contentDescription` des seuls nœuds situés dans la zone basse de l'écran (barre d'onglets ; hauteur à régler, par exemple 12 %). Une seule fonction, dans un seul fichier. Avertissement affiché avant activation.
 
+**État : non codée, ni son réglage.** VAR-08 est résolu sur le A23 (Instagram 457.0.0.55.73, Android 14) : les identifiants de vues sont exposés (`feed_tab`, `clips_tab`, `direct_tab`, `search_tab`, `profile_tab`), donc aucun texte n'est nécessaire. À écrire seulement si une autre version d'Instagram ou un autre appareil perd ces identifiants.
+
 ## Ordre de travail (chaque étape finit par un commit et un APK installable)
 
 1. Projet Gradle minimal, écran vide, CI GitHub Actions qui produit l'APK debug, contrôle de l'absence d'INTERNET et règle sur l'accès au texte.
@@ -66,6 +68,8 @@ Pour le cas où les identifiants de vues seraient absents (VAR-08) : capture du 
 3. Écran des cas, détail, démarrage et arrêt d'une session, résumé.
 4. Marqueurs et snapshots par touches de volume.
 5. Réglages (timeout, mode compact, vues non importantes), plafond de taille, export zip.
+
+État : les étapes 1 à 5 sont faites (la v0 est complète) ; elles attendent les tests sur le A23.
 
 La phase suivante (hors v0) : expériences d'actions (clic sur un onglet par id, Retour, focus de la recherche, mesure de la latence événement vers action), puis le moteur de règles décrit dans `docs/DESIGN.md`.
 

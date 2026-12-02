@@ -12,6 +12,7 @@
 
     <string name="tab_cases">Cas</string>
     <string name="tab_sessions">Sessions</string>
+    <string name="tab_settings">Réglages</string>
 
     <string name="search_label">Rechercher (ID ou scénario)</string>
     <string name="filter_all">Tous</string>
@@ -54,4 +55,29 @@
     <string name="delete">Supprimer</string>
     <string name="delete_title">Supprimer cette session ?</string>
     <string name="cancel">Annuler</string>
+    <string name="export_all">Exporter tout (zip)</string>
+    <string name="export_downloads">Enregistrer dans Téléchargements</string>
+    <string name="export_working">Création du zip…</string>
+    <string name="export_saved">Enregistré dans Téléchargements : %1$s</string>
+    <string name="export_failed">Échec de l\'export.</string>
+
+    <string name="settings_title">Réglages</string>
+    <string name="settings_capture_title">Enregistrement</string>
+    <string name="settings_applies_next">Appliqué au prochain enregistrement.</string>
+    <string name="settings_locked">Verrouillé pendant un enregistrement.</string>
+    <string name="timeout_label">Délai de notification</string>
+    <string name="timeout_value">%1$d ms</string>
+    <string name="compact_label">Mode compact</string>
+    <string name="compact_hint">Les changements de contenu sont comptés par seconde et par vue ; les autres événements restent bruts.</string>
+    <string name="non_important_label">Inclure les vues non importantes</string>
+    <string name="non_important_hint">Plus de nœuds visibles, mais plus de bruit et de charge dans Instagram.</string>
+    <string name="cap_label">Plafond de taille par session</string>
+    <string name="cap_value">%1$d Mo</string>
+    <string name="device_title">Appareil</string>
+    <string name="device_model">Modèle : %1$s %2$s</string>
+    <string name="device_android">Android %1$s (API %2$d)</string>
+    <string name="device_locale">Langue : %1$s</string>
+    <string name="device_display">Densité : %1$d dpi · police ×%2$.2f</string>
+    <string name="device_instagram">Instagram : %1$s (%2$d)</string>
+    <string name="device_instagram_missing">Instagram : introuvable</string>
 </resources>

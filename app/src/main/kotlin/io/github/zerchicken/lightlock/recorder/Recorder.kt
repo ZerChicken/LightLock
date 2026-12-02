@@ -1,10 +1,10 @@
 package io.github.zerchicken.lightlock.recorder
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.SystemClock
 import io.github.zerchicken.lightlock.accessibility.RecorderService
+import io.github.zerchicken.lightlock.settings.RecorderSettings
+import io.github.zerchicken.lightlock.settings.SettingsStore
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -22,7 +22,6 @@ object Recorder : RecorderController {
     const val INSTAGRAM_PACKAGE = "com.instagram.android"
 
     private const val FORMAT_VERSION = 1
-    private const val MAX_BYTES = 20L * 1024 * 1024
     private const val UI_INTERVAL_MS = 500L
     private const val DEFAULT_CASE = "LIBRE"
     private const val MIN_SNAPSHOT_INTERVAL_MS = 1000L
@@ -43,6 +42,7 @@ object Recorder : RecorderController {
     private var markers = 0
     private var snapshots = 0
     private var lastSnapshotAt = 0L
+    private var aggregator: ContentChangeAggregator? = null
     private var lastUiEmit = 0L
     private var lastType: String? = null
     private val typeCounts = LinkedHashMap<String, Int>()
@@ -69,10 +69,11 @@ object Recorder : RecorderController {
         if (writer != null) return false
         val service = RecorderService.instance ?: return false
         val id = sanitize(caseId)
+        val settings = SettingsStore.current
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         sessionsDir.mkdirs()
         val w = try {
-            SessionWriter(File(sessionsDir, "${id}_$stamp.jsonl"), MAX_BYTES)
+            SessionWriter(File(sessionsDir, "${id}_$stamp.jsonl"), settings.maxBytes)
         } catch (e: IOException) {
             return false
         }
@@ -90,8 +91,9 @@ object Recorder : RecorderController {
         startUptime = SystemClock.uptimeMillis()
 
         service.setRecording(true)
-        w.append(header(id, service), forceFlush = true)
+        w.append(header(id, service, settings), forceFlush = true)
         writer = w
+        aggregator = if (settings.compact) ContentChangeAggregator { line -> w.append(line) } else null
         mutableState.value = RecorderState.Recording(id, 0, 0, null)
         return true
     }
@@ -120,10 +122,13 @@ object Recorder : RecorderController {
         Haptics.confirm(appContext, pulses = 2)
     }
 
-    /** Called by the service for each event while recording. [line] is already serialized. */
-    fun onEvent(line: String, typeName: String, atMs: Long) {
+    /**
+     * Called by the service for each event while recording. [line] is already serialized, or null
+     * when compact mode folds this content-change event into [aggregateId]'s per-second count.
+     */
+    fun onEvent(line: String?, typeName: String, atMs: Long, aggregateId: String? = null) {
         val w = writer ?: return
-        w.append(line)
+        if (line != null) w.append(line) else aggregator?.add(atMs, aggregateId)
         events++
         typeCounts[typeName] = (typeCounts[typeName] ?: 0) + 1
         val second = (atMs / 1000).toInt()
@@ -163,6 +168,8 @@ object Recorder : RecorderController {
             .ints("perSec", histogram)
             .toString()
 
+        aggregator?.flush()
+        aggregator = null
         w.close(summary)
         writer = null
         mutableSummary.value = SessionSummary(
@@ -186,42 +193,26 @@ object Recorder : RecorderController {
             .take(40)
             .ifEmpty { DEFAULT_CASE }
 
-    private fun header(caseId: String, service: RecorderService): String {
-        val metrics = appContext.resources.displayMetrics
-        val config = appContext.resources.configuration
+    private fun header(caseId: String, service: RecorderService, settings: RecorderSettings): String {
+        val device = DeviceInfo.collect(appContext)
         val o = JsonObj()
             .str("k", "hdr")
             .int("fmt", FORMAT_VERSION)
             .str("case", caseId)
             .long("wallMs", System.currentTimeMillis())
-            .str("mfr", Build.MANUFACTURER)
-            .str("model", Build.MODEL)
-            .int("sdk", Build.VERSION.SDK_INT)
-            .str("release", Build.VERSION.RELEASE)
-            .str("locale", Locale.getDefault().toLanguageTag())
-            .int("dpi", metrics.densityDpi)
-            .raw("fontScale", config.fontScale.toString())
-        instagramVersion()?.let { (name, code) ->
-            o.str("igName", name).long("igCode", code)
-        }
+            .str("mfr", device.manufacturer)
+            .str("model", device.model)
+            .int("sdk", device.sdk)
+            .str("release", device.release)
+            .str("locale", device.locale)
+            .int("dpi", device.dpi)
+            .raw("fontScale", device.fontScale.toString())
+        device.instagramCode?.let { code -> o.str("igName", device.instagramName).long("igCode", code) }
         service.serviceInfo?.let { info ->
             o.int("evMask", info.eventTypes)
                 .long("timeoutMs", info.notificationTimeout)
                 .int("flags", info.flags)
         }
-        return o.toString()
-    }
-
-    @Suppress("DEPRECATION")
-    private fun instagramVersion(): Pair<String?, Long>? = try {
-        val info = appContext.packageManager.getPackageInfo(INSTAGRAM_PACKAGE, 0)
-        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            info.longVersionCode
-        } else {
-            info.versionCode.toLong()
-        }
-        info.versionName to code
-    } catch (e: PackageManager.NameNotFoundException) {
-        null
+        return o.bool("compact", settings.compact).int("capMb", settings.maxMb).toString()
     }
 }

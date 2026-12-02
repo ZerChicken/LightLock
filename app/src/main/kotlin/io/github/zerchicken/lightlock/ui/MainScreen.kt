@@ -26,6 +26,7 @@ import io.github.zerchicken.lightlock.recorder.RecorderState
 
 private const val TAB_CASES = 0
 private const val TAB_SESSIONS = 1
+private const val TAB_SETTINGS = 2
 
 @Composable
 fun MainScreen() {
@@ -68,6 +69,13 @@ fun MainScreen() {
                     label = { Text(stringResource(R.string.tab_sessions)) },
                     alwaysShowLabel = true,
                 )
+                NavigationBarItem(
+                    selected = tab == TAB_SETTINGS,
+                    onClick = { tab = TAB_SETTINGS },
+                    icon = {},
+                    label = { Text(stringResource(R.string.tab_settings)) },
+                    alwaysShowLabel = true,
+                )
             }
         },
     ) { padding ->
@@ -76,6 +84,11 @@ fun MainScreen() {
             TAB_SESSIONS -> SessionsScreen(
                 sessions = sessions,
                 onDeleted = { sessions = Recorder.listSessions() },
+                modifier = content,
+            )
+            TAB_SETTINGS -> SettingsScreen(
+                connected = connected,
+                recording = recording != null,
                 modifier = content,
             )
             else -> CasesScreen(
