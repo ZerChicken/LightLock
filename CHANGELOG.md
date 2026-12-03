@@ -15,3 +15,4 @@ Première version : l'enregistreur de tests (v0).
 - La version s'affiche dans l'app et dans chaque session.
 - Deux éditions : **développement** (`LightLock-dev.apk`, version « 0.1-dev » : tout l'outillage de test, même identifiant et même service qu'avant) et **normale** (`LightLock.apk` : l'app réelle, pour l'instant une coque avec l'état du service ; identifiant `…lightlock.normal`, installable à côté).
 - Tests automatiques : le champ de recherche est cliqué par son vrai identifiant (`action_bar_search_edit_text`) ; `search_row` appartenait à la boîte de réception. Premières observations du A23 dans `docs/OBSERVATIONS.md`.
+- Tests automatiques : plafond de capture porté à 2,5 s et attentes plus longues avant les trois snapshots qui étaient tronqués ; durée estimée plus juste (environ 4 min).

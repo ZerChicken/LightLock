@@ -89,7 +89,7 @@
     "actions": [
      "toMain",
      "click:direct_tab",
-     "wait:2000",
+     "wait:3500",
      "snapshot",
      "swipe:up",
      "wait:1000",
@@ -282,7 +282,7 @@
      "click:direct_tab",
      "wait:300",
      "click:direct_tab",
-     "wait:2000",
+     "wait:3500",
      "snapshot"
     ]
    },
@@ -339,7 +339,7 @@
     "actions": [
      "toMain",
      "click:clips_tab",
-     "wait:3000",
+     "wait:4500",
      "snapshot",
      "swipe:up",
      "wait:2500",

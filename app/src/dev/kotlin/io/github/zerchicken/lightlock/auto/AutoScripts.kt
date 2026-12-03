@@ -84,9 +84,9 @@ object AutoScripts {
         }
     }
 
-    /** Rough run time: the waits plus about a second of overhead per action. */
+    /** Rough run time: the waits plus about 0.4 s of overhead per action (measured on the A23). */
     fun estimatedMs(steps: List<AutoStep>): Long =
-        steps.sumOf { step -> step.actions.sumOf { (it as? AutoAction.Wait)?.ms ?: 0L } + step.actions.size * 1000L }
+        steps.sumOf { step -> step.actions.sumOf { (it as? AutoAction.Wait)?.ms ?: 0L } + step.actions.size * 400L }
 
     private fun JsonObject.string(key: String): String = get(key)?.jsonPrimitive?.contentOrNull.orEmpty()
 }

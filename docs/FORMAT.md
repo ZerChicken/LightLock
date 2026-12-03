@@ -43,7 +43,7 @@ Dans une session automatique, le marqueur `m` de début de cas n'a pas de vibrat
 
 ### `s`
 Pris par Volume haut (ou par l'action `snapshot` d'un test automatique), seulement si Instagram est au premier plan, au plus un par seconde.
-- `t` : début de la capture ; `ms` : coût de la capture, qui s'exécute dans le processus d'Instagram ; `n` : nombre de nœuds ; `trunc` : vrai si la capture a été coupée (plafond de 2000 nœuds ou de 1,5 s).
+- `t` : début de la capture ; `ms` : coût de la capture, qui s'exécute dans le processus d'Instagram ; `n` : nombre de nœuds ; `trunc` : vrai si la capture a été coupée (plafond de 2000 nœuds ou de 2,5 s).
 - `nodes` : parcours en profondeur d'abord de la fenêtre active. Chaque nœud : `d` (profondeur), `cls`, `id` (absent si la vue n'en a pas), `fl` (mêmes lettres que pour `e`), `b` (bornes), `n` (nombre d'enfants), et `ci` (`r` lignes, `c` colonnes, `h` hiérarchique) si le nœud est une collection.
 
 ### `end`

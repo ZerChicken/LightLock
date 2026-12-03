@@ -13,7 +13,7 @@ import io.github.zerchicken.lightlock.recorder.SnapshotNode
  */
 object SnapshotCapture {
     const val MAX_NODES = 2000
-    const val MAX_MS = 1500L
+    const val MAX_MS = 2500L
 
     class Result(val line: String, val costMs: Long)
 
