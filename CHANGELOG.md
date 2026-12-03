@@ -13,3 +13,4 @@ Première version : l'enregistreur de tests (v0).
 - Réglages (délai de notification, mode compact, vues non importantes, plafond de taille), export zip.
 - Interface sobre : noir et blanc, service sur une ligne, filtres des cas repliés.
 - La version s'affiche dans l'app et dans chaque session.
+- Deux éditions : **développement** (`LightLock-dev.apk`, version « 0.1-dev » : tout l'outillage de test, même identifiant et même service qu'avant) et **normale** (`LightLock.apk` : l'app réelle, pour l'instant une coque avec l'état du service ; identifiant `…lightlock.normal`, installable à côté).

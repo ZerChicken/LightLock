@@ -4,7 +4,7 @@
 # except in the single audited file TabLabelCapture.kt.
 set -euo pipefail
 
-root="${1:-app/src/main}"
+root="${1:-app/src}"
 allowed='TabLabelCapture.kt'
 
 # Text-bearing accessibility properties (Kotlin property and Java getter forms).

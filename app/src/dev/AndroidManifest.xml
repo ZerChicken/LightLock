@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev edition: the test recorder. Never declare a network permission here. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Short vibration that confirms a marker or a snapshot. Normal permission, granted at install. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Keeps the screen on during the automatic test run (the phone is not touched for a few minutes). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Lets the recorder read Instagram's version name for the session header (no permission needed). -->
+    <queries>
+        <package android:name="com.instagram.android" />
+    </queries>
+
+    <application>
+
+        <service
+            android:name=".accessibility.RecorderService"
+            android:exported="true"
+            android:label="@string/service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+
+</manifest>

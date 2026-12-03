@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Converts docs/cases.csv into the app asset app/src/main/assets/cases.json.
+"""Converts docs/cases.csv into the app asset app/src/dev/assets/cases.json.
 
 Usage: python3 -I scripts/cases-csv-to-json.py [csv] [json]
 The CI runs scripts/check-cases-json.sh, which fails if the committed asset is stale.
@@ -36,7 +36,7 @@ def convert(csv_path: str) -> str:
 
 if __name__ == "__main__":
     src = sys.argv[1] if len(sys.argv) > 1 else "docs/cases.csv"
-    dst = sys.argv[2] if len(sys.argv) > 2 else "app/src/main/assets/cases.json"
+    dst = sys.argv[2] if len(sys.argv) > 2 else "app/src/dev/assets/cases.json"
     text = convert(src)
     with open(dst, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)

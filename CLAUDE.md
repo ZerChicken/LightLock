@@ -4,11 +4,24 @@ LightLock est une application Android open source qui transforme Instagram en me
 
 Le design produit (politique par écran, moteur, décisions) est dans `docs/DESIGN.md`. Ce fichier fixe les règles de travail et la spécification de la phase actuelle.
 
+## Deux éditions : développement et normale
+
+L'app existe en deux éditions (product flavors Gradle `dev` et `normal`, dimension `edition`) :
+
+- **dev** (`LightLock-dev.apk`, `versionName` « 0.1-dev », identifiant `io.github.zerchicken.lightlock`) : tout ce qui est décrit plus bas, l'enregistreur de tests, les cas, les parcours, les tests automatiques, les sessions et leurs réglages. Elle garde l'identifiant et le service `RecorderService` d'origine : une mise à jour conserve les sessions, les notes des cas et l'autorisation d'accessibilité.
+- **normale** (`LightLock.apk`, identifiant `io.github.zerchicken.lightlock.normal`, installable à côté de la dev) : l'application réelle, avec **seulement ses vraies fonctionnalités**. Pour l'instant une coque (écran d'accueil, état du service, `LightLockService` qui n'écoute aucun événement) car le moteur de blocage n'est pas écrit.
+
+Répartition des sources : `app/src/main` = ce que les deux éditions partagent (activité, thème, composants d'écran, `ServiceBanner`, `AppVersion`) ; `app/src/dev` = tout l'outillage de test (code, assets, ressources, manifeste, service de l'enregistreur) ; `app/src/normal` = la coque de l'app réelle (son manifeste, son service, son écran). Les deux éditions définissent chacune `LightLockApp` et `ui.MainScreen`. Les tests unitaires de l'outillage sont dans `app/src/testDev`. Règles :
+
+- Rien de ce qui sert uniquement aux tests ne doit entrer dans la normale : la CI le vérifie (`scripts/check-normal-edition.sh` : pas d'assets de test, pas de classes de l'enregistreur, pas de permission `VIBRATE`/`WAKE_LOCK`, pas de capacité de touches ni de gestes).
+- Le futur moteur de blocage ira dans `src/main` (partagé), pour que la dev puisse le tester avec l'outillage ; seule l'interface propre à chaque édition reste dans son dossier. Quand le moteur existera, les deux services se rejoindront.
+- Les chemins cités plus bas (`assets/…`, écrans, enregistreur) sont ceux de l'édition dev, dans `app/src/dev`.
+
 ## Phase actuelle : l'enregistreur de tests (v0)
 
 La seule fonctionnalité pour l'instant est un enregistreur guidé. Sur le téléphone de test (Samsung Galaxy A23, installation par APK), il collecte les signaux d'accessibilité qu'Instagram émet pendant chaque cas de test. Ces enregistrements serviront ensuite à écrire le moteur de blocage. Le mode « cas de tests » est permanent : il restera comme outil de diagnostic après la v0.
 
-Les cas viennent de `docs/cases.csv` (107 cas : DEM-01, NAV-03, REE-03, etc.), exporté du tableau « Cas à traiter » par l'utilisateur. Si le fichier est absent, demande-le avant de coder le chargeur. Colonnes : ID, Scénario, Comportement attendu, Priorité, Statut, À valider sur le A23, Catégorie, Observé sur le A23.
+Les cas viennent de `docs/cases.csv` (107 cas : DEM-01, NAV-03, REE-03, etc. ; converti en `app/src/dev/assets/cases.json` par `scripts/cases-csv-to-json.py`), exporté du tableau « Cas à traiter » par l'utilisateur. Si le fichier est absent, demande-le avant de coder le chargeur. Colonnes : ID, Scénario, Comportement attendu, Priorité, Statut, À valider sur le A23, Catégorie, Observé sur le A23.
 
 ## Contraintes non négociables
 
@@ -29,7 +42,7 @@ Kotlin, Jetpack Compose (Material 3), Gradle Kotlin DSL avec version catalog, ko
 
 ### Écrans (minimalistes)
 
-0. **Parcours** (écran d'accueil) : 10 enchaînements de cas liés, dans un ordre fixé (`app/src/main/assets/routes.json`, validé par un test : chaque cas apparaît au plus une fois). Une seule session par parcours ; Volume bas passe au cas suivant (marqueur avec `case`, bulle qui affiche le cas), et le détail du parcours montre le cas en cours. Les cas atteints passent à « En cours ». Les cas non enregistrables pour l'instant (moteur, mesures hors enregistreur) restent dans l'écran Cas, hors parcours.
+0. **Parcours** (écran d'accueil) : 10 enchaînements de cas liés, dans un ordre fixé (`app/src/dev/assets/routes.json`, validé par un test : chaque cas apparaît au plus une fois). Une seule session par parcours ; Volume bas passe au cas suivant (marqueur avec `case`, bulle qui affiche le cas), et le détail du parcours montre le cas en cours. Les cas atteints passent à « En cours ». Les cas non enregistrables pour l'instant (moteur, mesures hors enregistreur) restent dans l'écran Cas, hors parcours.
    En tête de l'écran, la carte **Tests automatiques** : un seul bouton, « Lancer les tests automatiques », ouvre Instagram et joue seul les scénarios scriptés dans `assets/auto.json` (4 parcours `AUTO-…`, une session par parcours, lignes `a` pour chaque action, voir `docs/FORMAT.md`), puis crée le zip dans Téléchargements. Seules des actions dans Instagram, sur des identifiants de vues connus, sont automatisables ; tout ce qui demande un autre appareil, une autre appli ou un réglage Android reste manuel. Les étapes `SCAN-…` servent à découvrir les identifiants manquants (snapshots).
 1. **Cas** : liste des cas (asset `cases.json` généré depuis le CSV), filtres par catégorie, priorité et statut local, recherche. Chaque ligne : ID, scénario, priorité, statut local, nombre de sessions.
 2. **Détail et enregistrement** : scénario, comportement attendu, points à valider. Bouton Démarrer/Arrêter. Si le service n'est pas activé : bouton vers les réglages d'accessibilité. Consigne affichée : « Ouvre Instagram, joue le scénario ; Volume bas = marqueur, Volume haut = snapshot ». À l'arrêt : résumé (durée, événements par type, débit par seconde), statut du cas (À tester, En cours, OK, À corriger, Décision requise, Hors périmètre), note libre.
@@ -84,14 +97,14 @@ La phase suivante (hors v0) : expériences d'actions (clic sur un onglet par id,
 
 ## Version
 
-Numérotation `MAJEUR.MINEUR`, à partir de **0.1** : `versionName` dans `app/build.gradle.kts` (changé à la main), affiché en tête de l'écran Parcours (« v0.1 ») et dans Réglages > À propos avec le numéro de build (`versionCode` = numéro de run de la CI), et écrit dans l'en-tête de chaque session (`app`, `appCode`). Chaque changement notable est noté dans `CHANGELOG.md`. Une version stabilisée reçoit un tag `vX.Y` (la CI publie alors une préversion avec l'APK) ; les builds de test restent les releases `build-<run>`.
+Numérotation `MAJEUR.MINEUR`, à partir de **0.1** : `versionName` dans `app/build.gradle.kts` (changé à la main ; l'édition dev ajoute le suffixe `-dev`), affiché en tête de l'écran d'accueil (« v0.1 », « v0.1-dev ») et dans Réglages > À propos avec le numéro de build (`versionCode` = numéro de run de la CI), et écrit dans l'en-tête de chaque session (`app`, `appCode`). Chaque changement notable est noté dans `CHANGELOG.md`. Une version stabilisée reçoit un tag `vX.Y` (la CI publie alors une préversion avec l'APK) ; les builds de test restent les releases `build-<run>`.
 
 ## Build et installation
 
 - CI GitHub Actions : à chaque push, JDK 17, `./gradlew assembleDebug`, contrôle du manifeste (pas d'INTERNET), contrôle de la règle sur le texte, publication de l'APK en artefact. Sur un tag `v*` : publication d'une release avec l'APK.
 - Le bac à sable de Claude n'a pas de réseau pour Gradle : la CI est la référence de build.
-- Distribution de test : chaque push sur `main` crée une release `build-<numéro de run>` marquée « latest » (les 10 plus récentes sont gardées) avec l'APK `LightLock.apk`. Le bouton du README mène à `INSTALL_ANDROID.md` (guide en 4 étapes, à garder très court), qui pointe vers `releases/latest/download/LightLock.apk`. L'utilisateur ne veut dépendre d'aucun outil tiers (pas d'Obtainium ni de F-Droid) pour installer. Un push qui ne touche que des `.md` ne déclenche pas de build. Google Play Protect bloque l'installation d'un APK à service d'accessibilité venu d'un navigateur ou d'un gestionnaire de fichiers : ne jamais masquer le service ni déclarer `isAccessibilityTool` pour y échapper. L'APK est signé avec la clé de debug publique `app/debug.keystore` (mot de passe `android`, versionné exprès) pour que chaque build s'installe par-dessus le précédent ; `versionCode` vient de `GITHUB_RUN_NUMBER`. Cette clé ne doit jamais servir à une vraie release.
-- Installation sur le A23 : `INSTALL_ANDROID.md`, ou `scripts/install-android.sh` par USB. Sur Android 13 et plus, ouvrir Infos de l'appli, menu ⋮, « Autoriser les paramètres restreints » (le script le fait), puis activer le service dans Accessibilité, Applications téléchargées.
+- Distribution de test : chaque push sur `main` crée une release `build-<numéro de run>` marquée « latest » (les 10 plus récentes sont gardées) avec deux APK : `LightLock.apk` (normale) et `LightLock-dev.apk` (développement). Le bouton du README mène à `INSTALL_ANDROID.md` (guide en 4 étapes, à garder très court), qui pointe vers `releases/latest/download/LightLock.apk` et `…/LightLock-dev.apk`. L'utilisateur ne veut dépendre d'aucun outil tiers (pas d'Obtainium ni de F-Droid) pour installer. Un push qui ne touche que des `.md` ne déclenche pas de build. Google Play Protect bloque l'installation d'un APK à service d'accessibilité venu d'un navigateur ou d'un gestionnaire de fichiers : ne jamais masquer le service ni déclarer `isAccessibilityTool` pour y échapper. L'APK est signé avec la clé de debug publique `app/debug.keystore` (mot de passe `android`, versionné exprès) pour que chaque build s'installe par-dessus le précédent ; `versionCode` vient de `GITHUB_RUN_NUMBER`. Cette clé ne doit jamais servir à une vraie release.
+- Installation sur le A23 : `INSTALL_ANDROID.md`, ou `scripts/install-android.sh` par USB (édition dev par défaut, `--normal` pour la normale). Sur Android 13 et plus, ouvrir Infos de l'appli, menu ⋮, « Autoriser les paramètres restreints » (le script le fait), puis activer le service dans Accessibilité, Applications téléchargées.
 
 ## Conventions
 

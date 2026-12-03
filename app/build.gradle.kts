@@ -40,6 +40,23 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Two editions of the same app (src/main is shared by both):
+    //  - normal: the real app, only what users get. It has its own application id, so it can sit next to dev.
+    //  - dev: everything in normal plus the test tooling (recorder, cases, routes, automatic run).
+    //    It keeps the original application id and service name, so a phone that already runs the
+    //    test build updates in place and keeps its sessions, case notes and accessibility authorization.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("normal") {
+            dimension = "edition"
+            applicationIdSuffix = ".normal"
+        }
+        create("dev") {
+            dimension = "edition"
+            versionNameSuffix = "-dev"
+        }
+    }
 }
 
 kotlin {
@@ -59,8 +76,9 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
-    // Pure-Kotlin JSON tree parsing only (cases.json, local case state); no compiler plugin, no network.
-    implementation(libs.kotlinx.serialization.json)
+    // Dev edition only. Pure-Kotlin JSON tree parsing (cases.json, auto.json, local case state);
+    // no compiler plugin, no network.
+    "devImplementation"(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
 }

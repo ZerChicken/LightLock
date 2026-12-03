@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LightLock</string>
+    <string name="service_label">LightLock</string>
+    <string name="service_description">Surveille Instagram sur ce téléphone pour n\'en garder que la messagerie, le profil et la recherche. Aucune donnée ne quitte le téléphone et aucun texte affiché n\'est lu.</string>
+    <string name="home_intro">Instagram ne gardera que les messages, le profil et la recherche. Les reels seront bloqués, sauf un reel envoyé par un ami en message.</string>
+    <string name="home_notice">Le blocage n\'est pas encore actif dans cette version.</string>
+</resources>

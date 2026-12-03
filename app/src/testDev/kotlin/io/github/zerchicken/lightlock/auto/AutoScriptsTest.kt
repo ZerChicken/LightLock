@@ -81,8 +81,8 @@ class AutoScriptsTest {
 
     @Test
     fun shippedScriptsAreValidAndSafe() {
-        val routes = AutoScripts.parse(File("src/main/assets/auto.json").readText(Charsets.UTF_8))
-        val caseIds = CaseLoader.parse(File("src/main/assets/cases.json").readText(Charsets.UTF_8)).map { it.id }.toSet()
+        val routes = AutoScripts.parse(File("src/dev/assets/auto.json").readText(Charsets.UTF_8))
+        val caseIds = CaseLoader.parse(File("src/dev/assets/cases.json").readText(Charsets.UTF_8)).map { it.id }.toSet()
         assertEquals(routes.size, routes.map { it.id }.toSet().size)
         assertTrue("auto route ids must not collide with case ids", routes.none { it.id in caseIds })
 

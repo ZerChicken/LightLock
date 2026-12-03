@@ -1,28 +1,40 @@
 #!/usr/bin/env bash
 # Installs LightLock on a phone connected over USB (USB debugging enabled).
 #
-# Usage: scripts/install-android.sh [--enable-service] [path/to/LightLock.apk]
+# Usage: scripts/install-android.sh [--normal] [--enable-service] [path/to/LightLock.apk]
 #
-# Without an APK path, downloads the latest development build from GitHub.
+# Two editions: the development one (default, with the test tooling) and, with --normal, the
+# real app. Without an APK path, downloads the latest build of the chosen edition from GitHub.
 # - installs (or updates) the app with `adb install -r`;
 # - allows "restricted settings" for it (Android 13+), so the accessibility switch is usable;
 # - with --enable-service, also switches the accessibility service on, keeping the services
 #   that are already enabled.
 set -euo pipefail
 
-PKG="io.github.zerchicken.lightlock"
-SERVICE="$PKG/$PKG.accessibility.RecorderService"
-URL="https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk"
+NS="io.github.zerchicken.lightlock"
+BASE="https://github.com/ZerChicken/LightLock/releases/latest/download"
 
 enable_service=0
+normal=0
 apk=""
 for arg in "$@"; do
   case "$arg" in
     --enable-service) enable_service=1 ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    --normal) normal=1 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) apk="$arg" ;;
   esac
 done
+
+if [ "$normal" -eq 1 ]; then
+  PKG="$NS.normal"
+  SERVICE="$PKG/$NS.accessibility.LightLockService"
+  URL="$BASE/LightLock.apk"
+else
+  PKG="$NS"
+  SERVICE="$PKG/$NS.accessibility.RecorderService"
+  URL="$BASE/LightLock-dev.apk"
+fi
 
 command -v adb >/dev/null || { echo "adb not found. Install Android platform-tools first." >&2; exit 1; }
 
@@ -56,7 +68,7 @@ if [ "$enable_service" -eq 1 ]; then
   adb shell settings put secure accessibility_enabled 1
   echo "Accessibility service enabled."
 else
-  echo "Next: Settings > Accessibility > Downloaded apps > LightLock, then switch it on."
+  echo "Next: Settings > Accessibility > Downloaded apps > LightLock (enregistreur), then switch it on."
 fi
 
 echo "Done."

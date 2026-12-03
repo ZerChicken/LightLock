@@ -27,8 +27,8 @@ class RouteTest {
 
     @Test
     fun shippedRoutesReferenceRealCasesExactlyOnce() {
-        val cases = CaseLoader.parse(File("src/main/assets/cases.json").readText(Charsets.UTF_8))
-        val routes = RouteLoader.parse(File("src/main/assets/routes.json").readText(Charsets.UTF_8))
+        val cases = CaseLoader.parse(File("src/dev/assets/cases.json").readText(Charsets.UTF_8))
+        val routes = RouteLoader.parse(File("src/dev/assets/routes.json").readText(Charsets.UTF_8))
         val caseIds = cases.map { it.id }.toSet()
         assertEquals(routes.size, routes.map { it.id }.toSet().size)
         assertTrue(routes.all { it.title.isNotEmpty() && it.steps.isNotEmpty() })

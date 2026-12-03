@@ -35,31 +35,43 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
-      - name: Build debug APK
+      # Two editions: normal (the real app) and dev (with the test tooling).
+      - name: Build debug APKs (normal and dev)
         run: ./gradlew --no-daemon assembleDebug
 
-      - name: Policy check, APK (no network permission)
-        run: bash scripts/check-no-network-permission.sh app/build/outputs/apk/debug/app-debug.apk
+      - name: Collect APKs
+        run: |
+          mkdir dist
+          cp app/build/outputs/apk/normal/debug/app-normal-debug.apk dist/LightLock.apk
+          cp app/build/outputs/apk/dev/debug/app-dev-debug.apk dist/LightLock-dev.apk
 
-      - name: Upload APK
+      - name: Policy check, APKs (no network permission)
+        run: |
+          bash scripts/check-no-network-permission.sh dist/LightLock.apk
+          bash scripts/check-no-network-permission.sh dist/LightLock-dev.apk
+
+      - name: Policy check, normal APK (no test tooling)
+        run: bash scripts/check-normal-edition.sh dist/LightLock.apk
+
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: lightlock-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: lightlock-debug-apks
+          path: dist/*.apk
           if-no-files-found: error
 
       # One release per build on main, newest marked "latest". The install guide links to
-      # https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk
+      # https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk (normal)
+      # and .../LightLock-dev.apk (development, with the test tooling).
       - name: Publish build as a release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk LightLock.apk
-          gh release create "build-${GITHUB_RUN_NUMBER}" LightLock.apk \
+          gh release create "build-${GITHUB_RUN_NUMBER}" dist/LightLock.apk dist/LightLock-dev.apk \
             --target "$GITHUB_SHA" --latest \
             --title "Build ${GITHUB_RUN_NUMBER}" \
-            --notes "APK de test (commit ${GITHUB_SHA::7}), signé avec la clé de debug publique du dépôt."
+            --notes "Commit ${GITHUB_SHA::7}. LightLock-dev.apk : version de développement (outils de test). LightLock.apk : version normale. Signés avec la clé de debug publique du dépôt."
           # Keep only the 10 most recent build releases.
           gh release list --limit 100 --json tagName \
             --jq '[.[] | select(.tagName | startswith("build-"))] | .[10:] | .[].tagName' |
@@ -72,6 +84,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "LightLock-${GITHUB_REF_NAME}.apk"
-          gh release create "$GITHUB_REF_NAME" "LightLock-${GITHUB_REF_NAME}.apk" \
+          cp dist/LightLock.apk "LightLock-${GITHUB_REF_NAME}.apk"
+          cp dist/LightLock-dev.apk "LightLock-dev-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "LightLock-${GITHUB_REF_NAME}.apk" "LightLock-dev-${GITHUB_REF_NAME}.apk" \
             --title "$GITHUB_REF_NAME" --generate-notes --prerelease
