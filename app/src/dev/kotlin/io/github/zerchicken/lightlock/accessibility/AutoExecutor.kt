@@ -183,7 +183,7 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
 
     /**
      * First visible node with this view id. An id without ':' is tried as an Instagram resource
-     * id first, then as is (Compose screens expose bare ids such as `search_row`).
+     * id first, then as is (Compose screens expose bare ids without a package prefix).
      */
     private fun find(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? {
         val candidates = if (id.contains(':')) listOf(id) else listOf("$PACKAGE:id/$id", id)

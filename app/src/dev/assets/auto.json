@@ -73,7 +73,7 @@
      "toMain",
      "click:search_tab",
      "wait:1500",
-     "click:search_row",
+     "click:action_bar_search_edit_text",
      "wait:2000",
      "snapshot"
     ]
@@ -175,7 +175,7 @@
      "toMain",
      "click:search_tab",
      "wait:1500",
-     "click:search_row",
+     "click:action_bar_search_edit_text",
      "wait:2000",
      "snapshot"
     ]
@@ -186,7 +186,7 @@
      "toMain",
      "click:search_tab",
      "wait:1500",
-     "click:search_row",
+     "click:action_bar_search_edit_text",
      "wait:1500",
      "setText:action_bar_search_edit_text=a",
      "wait:3000",
@@ -202,7 +202,7 @@
      "toMain",
      "click:search_tab",
      "wait:1500",
-     "click:search_row",
+     "click:action_bar_search_edit_text",
      "wait:1500",
      "setText:action_bar_search_edit_text=a",
      "wait:2000",
@@ -230,7 +230,7 @@
      "toMain",
      "click:search_tab",
      "wait:1500",
-     "click:search_row",
+     "click:action_bar_search_edit_text",
      "wait:2000",
      "back",
      "wait:2500",
