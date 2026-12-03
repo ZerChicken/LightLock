@@ -1,0 +1,15 @@
+# Changelog
+
+Numérotation `MAJEUR.MINEUR`. La version est `versionName` dans `app/build.gradle.kts` ; chaque build de la CI a en plus son numéro (`versionCode`).
+
+## 0.1
+
+Première version : l'enregistreur de tests (v0).
+
+- Service d'accessibilité limité à Instagram, silencieux hors enregistrement, sans permission réseau et sans lecture de texte.
+- Enregistrement de sessions JSON Lines (événements, marqueurs, snapshots), format décrit dans `docs/FORMAT.md`.
+- 107 cas, 10 parcours manuels (Volume bas = cas suivant, Volume haut = snapshot).
+- Tests automatiques : un bouton joue seul 20 cas dans Instagram (4 parcours `AUTO-…`) et crée le zip dans Téléchargements.
+- Réglages (délai de notification, mode compact, vues non importantes, plafond de taille), export zip.
+- Interface sobre : noir et blanc, service sur une ligne, filtres des cas repliés.
+- La version s'affiche dans l'app et dans chaque session.

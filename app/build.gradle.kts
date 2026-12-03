@@ -16,7 +16,8 @@ android {
         targetSdk = 36
         // CI builds number themselves so that each one is an update of the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.1.0"
+        // Shown in the app and written in every session header. Bumped by hand, see CHANGELOG.md.
+        versionName = "0.1"
     }
 
     // Public debug key, committed on purpose: every CI build gets the same signature, so

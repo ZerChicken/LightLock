@@ -82,6 +82,10 @@ Pour le cas où les identifiants de vues seraient absents (VAR-08) : capture du 
 
 La phase suivante (hors v0) : expériences d'actions (clic sur un onglet par id, Retour, focus de la recherche, mesure de la latence événement vers action), puis le moteur de règles décrit dans `docs/DESIGN.md`.
 
+## Version
+
+Numérotation `MAJEUR.MINEUR`, à partir de **0.1** : `versionName` dans `app/build.gradle.kts` (changé à la main), affiché en tête de l'écran Parcours (« v0.1 ») et dans Réglages > À propos avec le numéro de build (`versionCode` = numéro de run de la CI), et écrit dans l'en-tête de chaque session (`app`, `appCode`). Chaque changement notable est noté dans `CHANGELOG.md`. Une version stabilisée reçoit un tag `vX.Y` (la CI publie alors une préversion avec l'APK) ; les builds de test restent les releases `build-<run>`.
+
 ## Build et installation
 
 - CI GitHub Actions : à chaque push, JDK 17, `./gradlew assembleDebug`, contrôle du manifeste (pas d'INTERNET), contrôle de la règle sur le texte, publication de l'APK en artefact. Sur un tag `v*` : publication d'une release avec l'APK.

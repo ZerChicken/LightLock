@@ -17,12 +17,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import io.github.zerchicken.lightlock.AppVersion
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.RecorderService
 import io.github.zerchicken.lightlock.auto.AutoCatalog
 import io.github.zerchicken.lightlock.auto.AutoRun
 import io.github.zerchicken.lightlock.cases.CaseCatalog
 import io.github.zerchicken.lightlock.cases.SessionNames
+import io.github.zerchicken.lightlock.recorder.DeviceInfo
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.RecorderState
 import io.github.zerchicken.lightlock.routes.RouteCatalog
@@ -39,6 +41,7 @@ fun MainScreen() {
     val routes = remember { RouteCatalog.load(context) }
     val autoRoutes = remember { AutoCatalog.load(context) }
     val autoState by AutoRun.state.collectAsState()
+    val version = remember { AppVersion.short(DeviceInfo.collect(context).appVersionName) }
     val connected by RecorderService.connected.collectAsState()
     val recorderState by Recorder.state.collectAsState()
     val recording = recorderState as? RecorderState.Recording
@@ -127,7 +130,6 @@ fun MainScreen() {
             TAB_CASES -> CasesScreen(
                 cases = cases,
                 sessionCounts = sessionCounts,
-                connected = connected,
                 recordingCaseId = recording?.caseId,
                 onOpen = { id ->
                     if (routes.any { it.id == id }) {
@@ -149,6 +151,7 @@ fun MainScreen() {
                 sessionCounts = sessionCounts,
                 connected = connected,
                 recordingId = recording?.caseId,
+                version = version,
                 onOpen = { openRouteId = it },
                 modifier = content,
             )

@@ -18,7 +18,7 @@ Tous les temps sont en millisecondes depuis le démarrage de la session (horloge
 | `end` | Résumé, dernière ligne |
 
 ### `hdr`
-`fmt` (version du format), `case`, `wallMs` (heure murale, ms depuis 1970), `mfr`, `model`, `sdk`, `release`, `locale`, `dpi`, `fontScale`, `igName` et `igCode` (version d'Instagram, absents si Instagram n'est pas visible par l'app), `evMask` (types d'événements demandés), `timeoutMs` (`notificationTimeout`), `flags` (drapeaux du service), `compact` (mode compact actif), `capMb` (plafond de taille en Mo). Pour une session de test automatique : `auto` vaut `true` (le nom de fichier commence par `AUTO-`). Pour une session de parcours : `route` (identifiant du parcours, ex. `P04`) et `steps` (les identifiants des cas, dans l'ordre) ; `case` vaut alors l'identifiant du parcours.
+`fmt` (version du format), `case`, `wallMs` (heure murale, ms depuis 1970), `mfr`, `model`, `sdk`, `release`, `locale`, `dpi`, `fontScale`, `app` et `appCode` (version de LightLock : `versionName`, puis numéro de build de la CI), `igName` et `igCode` (version d'Instagram, absents si Instagram n'est pas visible par l'app), `evMask` (types d'événements demandés), `timeoutMs` (`notificationTimeout`), `flags` (drapeaux du service), `compact` (mode compact actif), `capMb` (plafond de taille en Mo). Pour une session de test automatique : `auto` vaut `true` (le nom de fichier commence par `AUTO-`). Pour une session de parcours : `route` (identifiant du parcours, ex. `P04`) et `steps` (les identifiants des cas, dans l'ordre) ; `case` vaut alors l'identifiant du parcours.
 
 ### `e`
 - `t` : réception par LightLock ; `et` : `eventTime` donné par le système ; `lag` : `t - et`, le retard de livraison.

@@ -5,8 +5,9 @@
     <string name="service_label">LightLock (enregistreur)</string>
     <string name="service_description">Enregistre localement, pendant un test seulement, les événements d\'accessibilité émis par Instagram. Aucune donnée ne quitte le téléphone et aucun texte affiché n\'est lu.</string>
 
-    <string name="service_active">Service d\'accessibilité : actif</string>
-    <string name="service_inactive">Service d\'accessibilité : inactif</string>
+    <string name="service_active">Service actif</string>
+    <string name="service_inactive">Service inactif</string>
+    <string name="service_enable">Activer</string>
     <string name="restricted_hint">Sur Android 13 et plus, si l\'activation est grisée : infos de l\'appli LightLock, menu ⋮, « Autoriser les paramètres restreints ». Puis Accessibilité, Applications téléchargées, LightLock.</string>
     <string name="open_accessibility_settings">Ouvrir les réglages d\'accessibilité</string>
 
@@ -15,9 +16,14 @@
     <string name="tab_sessions">Sessions</string>
     <string name="tab_settings">Réglages</string>
 
-    <string name="search_label">Rechercher (ID ou scénario)</string>
+    <string name="search_label">Rechercher un cas</string>
+    <string name="filters">Filtres</string>
+    <string name="filters_active">Filtres (%1$d)</string>
+    <string name="filter_category">Catégorie</string>
+    <string name="filter_priority">Priorité</string>
+    <string name="filter_status">Statut</string>
     <string name="filter_all">Tous</string>
-    <string name="cases_count">%1$d cas affichés sur %2$d</string>
+    <string name="cases_count">%1$d sur %2$d</string>
     <string name="cases_empty">Aucun cas ne correspond.</string>
     <string name="case_row_meta">%1$s · %2$d session(s)</string>
     <string name="recording_in_progress">Enregistrement en cours : %1$s (toucher pour ouvrir)</string>
@@ -51,7 +57,7 @@
     <string name="summary_file">Fichier : %1$s</string>
 
     <string name="routes_title">Parcours</string>
-    <string name="routes_intro">Des cas liés, à enchaîner dans l\'ordre, avec une seule session enregistrée par parcours.</string>
+    <string name="routes_manual">Parcours manuels</string>
     <string name="route_row_meta">%1$d cas · %2$d OK · %3$d session(s)</string>
     <string name="route_recording_now">Enregistrement en cours</string>
     <string name="route_prep_label">Avant de démarrer</string>
@@ -65,9 +71,9 @@
     <string name="route_toast_done">Parcours terminé. Reviens dans LightLock et appuie sur Arrêter.</string>
 
     <string name="auto_title">Tests automatiques</string>
-    <string name="auto_intro">LightLock ouvre Instagram et joue seul les scénarios faisables sans autre personne : onglets, messagerie, recherche, profil. Rien n\'est envoyé, aimé ni publié.</string>
+    <string name="auto_intro">Joue seul, dans Instagram, les scénarios qui ne demandent personne d\'autre. Rien n\'est envoyé ni publié.</string>
     <string name="auto_meta">%1$d cas · %2$d parcours · environ %3$d min</string>
-    <string name="auto_hint">Une fois lancé, ne touche plus au téléphone : l\'écran reste allumé et LightLock enregistre une session par parcours, puis crée l\'archive.</string>
+    <string name="auto_hint">Ensuite, ne touche plus au téléphone.</string>
     <string name="auto_start">Lancer les tests automatiques</string>
     <string name="auto_need_service">Active d\'abord le service d\'accessibilité.</string>
     <string name="auto_need_gestures">Cette version demande une autorisation de plus (gestes). Désactive puis réactive le service LightLock dans Accessibilité.</string>
@@ -117,7 +123,8 @@
     <string name="non_important_hint">Plus de nœuds visibles, mais plus de bruit et de charge dans Instagram.</string>
     <string name="cap_label">Plafond de taille par session</string>
     <string name="cap_value">%1$d Mo</string>
-    <string name="device_title">Appareil</string>
+    <string name="about_title">À propos</string>
+    <string name="about_version">LightLock %1$s</string>
     <string name="device_model">Modèle : %1$s %2$s</string>
     <string name="device_android">Android %1$s (API %2$d)</string>
     <string name="device_locale">Langue : %1$s</string>

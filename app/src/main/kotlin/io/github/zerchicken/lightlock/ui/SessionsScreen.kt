@@ -75,9 +75,9 @@ fun SessionsScreen(sessions: List<File>, onDeleted: () -> Unit, modifier: Modifi
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Text(text = stringResource(R.string.sessions_title), style = MaterialTheme.typography.headlineMedium) }
+        item { ScreenHeader(title = stringResource(R.string.sessions_title)) }
         if (sessions.isEmpty()) {
-            item { Text(stringResource(R.string.sessions_empty)) }
+            item { Muted(text = stringResource(R.string.sessions_empty), style = MaterialTheme.typography.bodyMedium) }
         } else {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,10 +99,7 @@ fun SessionsScreen(sessions: List<File>, onDeleted: () -> Unit, modifier: Modifi
         items(sessions, key = { it.name }) { file ->
             Column {
                 Text(text = file.name, style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    text = stringResource(R.string.session_size, file.length() / 1024),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Muted(text = stringResource(R.string.session_size, file.length() / 1024))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { shareSession(context, file) }) { Text(stringResource(R.string.share)) }
                     TextButton(onClick = { toDelete = file }) { Text(stringResource(R.string.delete)) }

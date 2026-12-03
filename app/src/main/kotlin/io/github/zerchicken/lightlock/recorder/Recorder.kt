@@ -303,6 +303,7 @@ object Recorder : RecorderController {
             .raw("fontScale", device.fontScale.toString())
         route?.let { o.str("route", it.id).strings("steps", it.caseIds) }
         if (auto) o.bool("auto", true)
+        o.str("app", device.appVersionName).long("appCode", device.appVersionCode)
         device.instagramCode?.let { code -> o.str("igName", device.instagramName).long("igCode", code) }
         service.serviceInfo?.let { info ->
             o.int("evMask", info.eventTypes)

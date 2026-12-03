@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.zerchicken.lightlock.AppVersion
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.recorder.DeviceInfo
 import io.github.zerchicken.lightlock.settings.RecorderSettings
@@ -36,16 +37,13 @@ fun SettingsScreen(connected: Boolean, recording: Boolean, modifier: Modifier = 
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Text(text = stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium) }
+        item { ScreenHeader(title = stringResource(R.string.settings_title)) }
         item { ServiceBanner(connected) }
         item { HorizontalDivider() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = stringResource(R.string.settings_capture_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = stringResource(if (recording) R.string.settings_locked else R.string.settings_applies_next),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Muted(text = stringResource(if (recording) R.string.settings_locked else R.string.settings_applies_next))
             }
         }
         item {
@@ -88,15 +86,22 @@ fun SettingsScreen(connected: Boolean, recording: Boolean, modifier: Modifier = 
         }
         item { HorizontalDivider() }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = stringResource(R.string.device_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.device_model, device.manufacturer, device.model))
-                Text(stringResource(R.string.device_android, device.release, device.sdk))
-                Text(stringResource(R.string.device_locale, device.locale))
-                Text(stringResource(R.string.device_display, device.dpi, device.fontScale))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(text = stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
+                Muted(
+                    text = stringResource(
+                        R.string.about_version,
+                        AppVersion.full(device.appVersionName, device.appVersionCode),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Muted(text = stringResource(R.string.device_model, device.manufacturer, device.model))
+                Muted(text = stringResource(R.string.device_android, device.release, device.sdk))
+                Muted(text = stringResource(R.string.device_locale, device.locale))
+                Muted(text = stringResource(R.string.device_display, device.dpi, device.fontScale))
                 val code = device.instagramCode
-                Text(
-                    if (code != null) {
+                Muted(
+                    text = if (code != null) {
                         stringResource(R.string.device_instagram, device.instagramName ?: "?", code)
                     } else {
                         stringResource(R.string.device_instagram_missing)

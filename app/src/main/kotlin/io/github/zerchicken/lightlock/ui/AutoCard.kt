@@ -45,7 +45,7 @@ fun AutoCard(
             Text(
                 text = stringResource(R.string.auto_title),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
             val current = state
             when (current) {
@@ -64,15 +64,12 @@ private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingI
     val cases = autoRoutes.sumOf { route -> route.steps.count { !it.caseId.startsWith("SCAN-") } }
     val minutes = (AutoScripts.estimatedMs(autoRoutes.flatMap { it.steps }) / 60_000.0).toInt().coerceAtLeast(1)
 
-    Text(text = stringResource(R.string.auto_intro), style = MaterialTheme.typography.bodySmall)
-    Text(
-        text = stringResource(R.string.auto_meta, cases, autoRoutes.size, minutes),
-        style = MaterialTheme.typography.labelLarge,
-    )
+    Muted(text = stringResource(R.string.auto_intro))
+    Muted(text = stringResource(R.string.auto_meta, cases, autoRoutes.size, minutes))
     if (!connected) {
-        Text(text = stringResource(R.string.auto_need_service), style = MaterialTheme.typography.bodySmall)
+        Muted(text = stringResource(R.string.auto_need_service))
     } else if (!canGestures) {
-        Text(text = stringResource(R.string.auto_need_gestures), style = MaterialTheme.typography.bodySmall)
+        Muted(text = stringResource(R.string.auto_need_gestures))
         OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
             Text(stringResource(R.string.open_accessibility_settings))
         }
@@ -84,7 +81,7 @@ private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingI
     ) {
         Text(stringResource(R.string.auto_start))
     }
-    Text(text = stringResource(R.string.auto_hint), style = MaterialTheme.typography.bodySmall)
+    Muted(text = stringResource(R.string.auto_hint))
 }
 
 @Composable

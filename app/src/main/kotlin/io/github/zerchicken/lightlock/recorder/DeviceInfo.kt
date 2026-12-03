@@ -14,13 +14,17 @@ data class DeviceInfo(
     val locale: String,
     val dpi: Int,
     val fontScale: Float,
+    /** LightLock's own version (versionName, versionCode = CI run number). */
+    val appVersionName: String?,
+    val appVersionCode: Long,
     val instagramName: String?,
     val instagramCode: Long?,
 ) {
     companion object {
         fun collect(context: Context): DeviceInfo {
             val resources = context.resources
-            val instagram = instagramVersion(context)
+            val instagram = versionOf(context, Recorder.INSTAGRAM_PACKAGE)
+            val own = versionOf(context, context.packageName)
             return DeviceInfo(
                 manufacturer = Build.MANUFACTURER,
                 model = Build.MODEL,
@@ -29,14 +33,16 @@ data class DeviceInfo(
                 locale = Locale.getDefault().toLanguageTag(),
                 dpi = resources.displayMetrics.densityDpi,
                 fontScale = resources.configuration.fontScale,
+                appVersionName = own?.first,
+                appVersionCode = own?.second ?: 0L,
                 instagramName = instagram?.first,
                 instagramCode = instagram?.second,
             )
         }
 
         @Suppress("DEPRECATION")
-        private fun instagramVersion(context: Context): Pair<String?, Long>? = try {
-            val info = context.packageManager.getPackageInfo(Recorder.INSTAGRAM_PACKAGE, 0)
+        private fun versionOf(context: Context, packageName: String): Pair<String?, Long>? = try {
+            val info = context.packageManager.getPackageInfo(packageName, 0)
             val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 info.longVersionCode
             } else {
