@@ -21,7 +21,7 @@ for arg in "$@"; do
   case "$arg" in
     --enable-service) enable_service=1 ;;
     --normal) normal=1 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) apk="$arg" ;;
   esac
 done

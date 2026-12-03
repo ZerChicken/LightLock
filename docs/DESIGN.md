@@ -1,6 +1,6 @@
 # LightLock : design produit
 
-Ce document décrit le comportement cible. Il n'est pas encore implémenté : la phase actuelle est l'enregistreur de tests (voir `CLAUDE.md`). Plusieurs points sont des hypothèses sur Instagram, à valider avec les enregistrements du Galaxy A23. Les identifiants de cas (NAV-03, REE-07, etc.) renvoient à `docs/cases.csv`.
+Ce document décrit le comportement cible. Il n'est pas encore implémenté : la phase actuelle est l'enregistreur de tests (voir `CLAUDE.md`). Plusieurs points sont des hypothèses sur Instagram, à valider avec les enregistrements du Galaxy A23 ; ce qui est déjà mesuré est dans `docs/OBSERVATIONS.md`. Les identifiants de cas (NAV-03, REE-07, etc.) renvoient à `docs/cases.csv`.
 
 ## Principe
 
@@ -12,8 +12,8 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 
 ## Contraintes venant d'Instagram
 
-- Barre d'onglets variable : disposition classique (Accueil, Recherche, Créer, Reels, Profil ; messages en icône sur l'Accueil) ou nouvelle (Accueil, Reels, Messages, Recherche, Profil). Elle peut dépendre du compte (NAV-01, NAV-02, VAR-03).
-- On peut glisser horizontalement entre les onglets : désactiver les boutons ne suffit pas. La redirection est réactive.
+- Barre d'onglets variable : disposition classique (Accueil, Recherche, Créer, Reels, Profil ; messages en icône sur l'Accueil) ou nouvelle (Accueil, Reels, Messages, Recherche, Profil). Elle peut dépendre du compte (NAV-01, NAV-02, VAR-03). **Mesuré sur le A23 (Instagram 457.0.0.55.73) : la nouvelle disposition**, avec `feed_tab`, `clips_tab`, `direct_tab`, `search_tab`, `profile_tab` ; la classique reste non vue.
+- On peut glisser horizontalement entre les onglets : désactiver les boutons ne suffit pas. La redirection est réactive. **Confirmé** : un glissement change d'onglet sans clic (NAV-04, NAV-05), mais il émet le même `TYPE_VIEW_SELECTED` qu'un clic, avec l'onglet d'arrivée pour source.
 - Instagram ne propose pas de réglage d'onglet par défaut (hypothèse : à confirmer sur le A23). La redirection au démarrage se fait en cliquant l'onglet Messages (DEM-01, DEM-02).
 
 ## Politique par écran
@@ -33,6 +33,8 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 ## Moteur (à construire après l'analyse)
 
 - **Classification par id de vue et classe**, jamais par texte affiché (langue variable). Recherches ciblées après un changement d'écran ; pas de parcours d'arbre complet : chaque requête s'exécute dans le processus d'Instagram.
+- **Signaux mesurés** (détail dans `docs/OBSERVATIONS.md`) : le changement d'onglet se lit dans `TYPE_VIEW_SELECTED` dont la source est `*_tab` (émis deux fois à 30 ms d'écart : dédoublonner) ; les conversations et les visionneuses ouvertes depuis l'Explorer sont des activités distinctes (`TYPE_WINDOW_STATE_CHANGED` : `ModalActivity`, `LongformVideoActivity`), alors qu'un changement d'onglet n'en produit aucun ; hors des onglets (champ de recherche actif, conversation), la barre d'onglets n'est plus visible. Le moteur peut donc n'écouter que `TYPE_VIEW_SELECTED` et `TYPE_WINDOW_STATE_CHANGED` au repos.
+- **Budget de réaction** (A23, délai de notification 0, pendant un enregistrement complet) : la bascule d'onglet suit le clic de 30 à 90 ms, l'événement arrive 15 ms (glissement) à 150 ms (clic) plus tard en médiane, 400 ms à 1,4 s au pire sous forte charge, et `performAction(ACTION_CLICK)` rend la main en 30 à 230 ms. Un onglet interdit reste donc affiché environ 0,2 à 0,5 s avant d'être remplacé, 1,5 s au pire : acceptable sans overlay (D9) mais à remesurer avec le vrai moteur, qui écoutera moins de types d'événements.
 - **Provenance du reel** : écran stable précédent (fil de DM, profil, recherche, externe), en ignorant les états transitoires.
 - **Un seul reel** : à partir de l'ouverture depuis un DM, tout changement de page de la visionneuse déclenche Retour. Fermer puis rouvrir une carte remet le compteur à zéro (REE-13).
 - **Redirection** : clic sur l'onglet Messages (ou l'ancêtre cliquable) ; replis : Retour, puis intent. Réessai sur l'événement suivant, jamais par minuteur (DEM-07, ROB-01).
@@ -58,9 +60,10 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 
 ## Risques principaux
 
-1. Le balayage dans la visionneuse émet-il un événement fiable, sans fausses alertes sur un reel immobile ? (REE-03, REE-07)
-2. Latence de redirection et exposition du contenu interdit sans overlay. (NAV-04, NAV-07, PER-07)
-3. Identifiants de vues exposés ? Le clic sur l'onglet réussit-il ? (VAR-08, ROB-01)
+1. **Ouvert.** Le balayage dans la visionneuse émet-il un événement fiable, sans fausses alertes sur un reel immobile ? (REE-03, REE-07) Aucune visionneuse de reel reçu en message n'a encore été enregistrée : il faut le parcours P04.
+2. **Estimé, à remesurer.** Latence de redirection et exposition du contenu interdit sans overlay (NAV-04, NAV-07, PER-07) : 0,2 à 0,5 s en médiane, voir le budget de réaction plus haut.
+3. **Levé sur le A23.** Les identifiants de vues sont exposés et le clic sur l'onglet par identifiant réussit (VAR-08, ROB-01).
+4. **Ouvert.** Le Retour depuis la racine des Messages ramène à l'Accueil sans autre signal que `TYPE_VIEW_SELECTED(feed_tab)` : distinguer ce cas d'un appui de l'utilisateur sur l'onglet Accueil demande de savoir si les `TYPE_TOUCH_INTERACTION_*` arrivent pour de vrais doigts (aucun n'est arrivé avec les gestes du test automatique). À regarder dans les enregistrements du parcours P02.
 
 ## Distribution
 

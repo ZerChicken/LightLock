@@ -33,3 +33,25 @@ Relevées dans les 4 sessions du premier passage automatique (SM-A236B, Android 
 - **Visionneuse depuis l'Explorer** (REE-15) : `LongformVideoActivity` apparaît 500 ms après l'appui ; elle n'expose presque aucun identifiant (`layout_container_parent` seul, 75 nœuds), donc la détection passe par le nom d'activité dans `TYPE_WINDOW_STATE_CHANGED`. Retour : `InstagramMainActivity` revient en 100 ms.
 - **Conversations** : message vocal `message_content_voice_bubble_container`, `voice_message_container`, `message_content_voice_playback_timer` ; la piste `message_content_portrait_xma_container` est un `FrameLayout` sans enfant (bornes 775,1561,1014,1991), à confirmer.
 - **Snapshots tronqués** : les captures faites juste après l'ouverture de la boîte de réception, de Reels ou après des clics rapides atteignent le plafond de 1,5 s (1 540 à 1 580 ms) et perdent la barre d'onglets ; les suivantes coûtent 100 à 600 ms. Plafond passé à 2,5 s et attentes allongées avant ces trois snapshots.
+
+## Cas couverts par les passages automatiques
+
+« Mesuré » = le comportement d'Instagram est observé ; le comportement attendu du cas reste à faire par le moteur. Les cas non listés demandent un geste ou une situation que le test automatique ne sait pas produire (voir les parcours manuels P01 à P10).
+
+| Cas | Observé sur le A23 |
+|---|---|
+| NAV-02 | Mesuré : `direct_tab` sélectionné, boîte de réception de 240 nœuds environ |
+| NAV-03 | Mesuré : Retour depuis la racine des Messages ramène à l'Accueil (`feed_tab` sélectionné), Instagram reste ouvert |
+| NAV-04, NAV-05 | Mesuré : le glissement change d'onglet (Reels, Recherche) et émet `TYPE_VIEW_SELECTED` sans clic |
+| NAV-06, NAV-07 | Mesuré : le clic ouvre Accueil et Reels ; la redirection reste à faire |
+| NAV-08 | Mesuré : re-taper l'onglet actif donne un clic sans changement de sélection |
+| NAV-09 | Mesuré : champ de recherche actif, plus aucun onglet visible |
+| MSG-01, MSG-02 | Mesuré : la boîte de réception défile, une conversation s'ouvre dans `ModalActivity` |
+| PRO-01 | Mesuré : `profile_tab` sélectionné, 284 nœuds |
+| REC-01 | Partiel : grille Explorer vue, le clic automatique sur le champ est faisable (`Button` cliquable, 100 à 300 ms) |
+| REC-02, REC-05 | Mesuré : un premier Retour ne ferme que le clavier ; la grille n'apparaît qu'au second |
+| REC-03 | Partiel : résultats de comptes vus ; les vignettes de reel ne sont pas testées |
+| REC-06, REC-07 | Mesuré |
+| REE-15 | Mesuré : visionneuse depuis l'Explorer dans `LongformVideoActivity`, fermée par Retour en 100 ms |
+| ROB-05 | Mesuré : aucune action en double |
+| PER-02 | Partiel : 1 500 à 2 600 événements en 45 à 75 s, pic à 84 par seconde, avec un délai de notification de 0 ms ; à refaire avec 200 ms pour voir le plafond |
