@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.RecorderService
+import io.github.zerchicken.lightlock.auto.AutoCatalog
+import io.github.zerchicken.lightlock.auto.AutoRun
 import io.github.zerchicken.lightlock.cases.CaseCatalog
 import io.github.zerchicken.lightlock.cases.SessionNames
 import io.github.zerchicken.lightlock.recorder.Recorder
@@ -35,6 +37,8 @@ fun MainScreen() {
     val context = LocalContext.current
     val cases = remember { CaseCatalog.load(context) }
     val routes = remember { RouteCatalog.load(context) }
+    val autoRoutes = remember { AutoCatalog.load(context) }
+    val autoState by AutoRun.state.collectAsState()
     val connected by RecorderService.connected.collectAsState()
     val recorderState by Recorder.state.collectAsState()
     val recording = recorderState as? RecorderState.Recording
@@ -45,9 +49,12 @@ fun MainScreen() {
     var sessions by remember { mutableStateOf(Recorder.listSessions()) }
 
     // The session file is closed before the state flips back to Idle, so the list is complete.
-    LaunchedEffect(recording != null) { sessions = Recorder.listSessions() }
+    val autoFinished = autoState is AutoRun.State.Finished
+    LaunchedEffect(recording != null, autoFinished) { sessions = Recorder.listSessions() }
     val sessionCounts = remember(sessions) {
-        SessionNames.countByCase(sessions.map { it.name }, routes.associate { it.id to it.caseIds })
+        val chains = routes.associate { it.id to it.caseIds } +
+            autoRoutes.associate { route -> route.id to route.steps.map { it.caseId } }
+        SessionNames.countByCase(sessions.map { it.name }, chains)
     }
 
     val openCase = openId?.let { id -> cases.firstOrNull { it.id == id } }
@@ -138,6 +145,7 @@ fun MainScreen() {
             )
             else -> RoutesScreen(
                 routes = routes,
+                autoRoutes = autoRoutes,
                 sessionCounts = sessionCounts,
                 connected = connected,
                 recordingId = recording?.caseId,

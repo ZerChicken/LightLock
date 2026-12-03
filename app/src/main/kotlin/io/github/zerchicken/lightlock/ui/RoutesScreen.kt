@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.zerchicken.lightlock.R
+import io.github.zerchicken.lightlock.auto.AutoRoute
 import io.github.zerchicken.lightlock.cases.CaseState
 import io.github.zerchicken.lightlock.cases.CaseStatus
 import io.github.zerchicken.lightlock.cases.CaseStore
@@ -29,6 +30,7 @@ import io.github.zerchicken.lightlock.routes.Route
 @Composable
 fun RoutesScreen(
     routes: List<Route>,
+    autoRoutes: List<AutoRoute>,
     sessionCounts: Map<String, Int>,
     connected: Boolean,
     recordingId: String?,
@@ -49,6 +51,7 @@ fun RoutesScreen(
                 ServiceBanner(connected, Modifier.padding(top = 8.dp))
             }
         }
+        item { AutoCard(autoRoutes, connected, recordingId) }
         items(routes, key = { it.id }) { route ->
             val done = route.caseIds.count { (states[it] ?: CaseState()).status == CaseStatus.OK }
             Card(modifier = Modifier.fillMaxWidth().clickable { onOpen(route.id) }) {

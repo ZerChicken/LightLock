@@ -24,6 +24,9 @@ class RecorderService : AccessibilityService() {
     private val keys = VolumeKeyMapper()
     private val handler = Handler(Looper.getMainLooper())
 
+    /** Plays scripted actions for the automatic test run; unused otherwise. */
+    val automation: AutoExecutor by lazy { AutoExecutor(this) }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this

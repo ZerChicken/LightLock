@@ -5,10 +5,12 @@
     only while a test session is recording (see RecorderService.setRecording).
     The key-filter capability is declared, but the flag that turns it on is set only
     while recording (Volume down = marker, Volume up = snapshot).
+    canPerformGestures is used only by the automatic test run (taps and swipes inside Instagram).
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagReportViewIds"
+    android:canPerformGestures="true"
     android:canRequestFilterKeyEvents="true"
     android:canRetrieveWindowContent="true"
     android:description="@string/service_description"

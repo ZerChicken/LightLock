@@ -1,0 +1,156 @@
+package io.github.zerchicken.lightlock.ui
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.zerchicken.lightlock.R
+import io.github.zerchicken.lightlock.accessibility.RecorderService
+import io.github.zerchicken.lightlock.auto.AutoOutcome
+import io.github.zerchicken.lightlock.auto.AutoReport
+import io.github.zerchicken.lightlock.auto.AutoRoute
+import io.github.zerchicken.lightlock.auto.AutoRun
+import io.github.zerchicken.lightlock.auto.AutoScripts
+import io.github.zerchicken.lightlock.export.SessionExport
+
+private const val MAX_FAILURES_SHOWN = 8
+
+/** The one-button run: start, progress, and the report with the zip. */
+@Composable
+fun AutoCard(
+    autoRoutes: List<AutoRoute>,
+    connected: Boolean,
+    recordingId: String?,
+    modifier: Modifier = Modifier,
+) {
+    val state by AutoRun.state.collectAsState()
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.auto_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            val current = state
+            when (current) {
+                is AutoRun.State.Running -> AutoRunning(current)
+                is AutoRun.State.Finished -> AutoReportView(current.report)
+                AutoRun.State.Idle -> AutoIdle(autoRoutes, connected, recordingId)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingId: String?) {
+    val context = LocalContext.current
+    val canGestures = RecorderService.instance?.automation?.canPerformGestures() == true
+    val cases = autoRoutes.sumOf { route -> route.steps.count { !it.caseId.startsWith("SCAN-") } }
+    val minutes = (AutoScripts.estimatedMs(autoRoutes.flatMap { it.steps }) / 60_000.0).toInt().coerceAtLeast(1)
+
+    Text(text = stringResource(R.string.auto_intro), style = MaterialTheme.typography.bodySmall)
+    Text(
+        text = stringResource(R.string.auto_meta, cases, autoRoutes.size, minutes),
+        style = MaterialTheme.typography.labelLarge,
+    )
+    if (!connected) {
+        Text(text = stringResource(R.string.auto_need_service), style = MaterialTheme.typography.bodySmall)
+    } else if (!canGestures) {
+        Text(text = stringResource(R.string.auto_need_gestures), style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
+            Text(stringResource(R.string.open_accessibility_settings))
+        }
+    }
+    Button(
+        onClick = { AutoRun.start(context, autoRoutes) },
+        enabled = connected && canGestures && recordingId == null,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.auto_start))
+    }
+    Text(text = stringResource(R.string.auto_hint), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun AutoRunning(running: AutoRun.State.Running) {
+    val label = if (running.stepNumber == 0) {
+        stringResource(R.string.auto_launching)
+    } else {
+        stringResource(R.string.auto_progress, running.stepNumber, running.stepCount, running.caseId)
+    }
+    val fraction = if (running.actionsTotal == 0) 0f else running.actionsDone.toFloat() / running.actionsTotal
+    Text(text = label, style = MaterialTheme.typography.bodyLarge)
+    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+    Text(text = stringResource(R.string.auto_running_hint), style = MaterialTheme.typography.bodySmall)
+    OutlinedButton(onClick = { AutoRun.cancel() }) { Text(stringResource(R.string.cancel)) }
+}
+
+@Composable
+private fun AutoReportView(report: AutoReport) {
+    val context = LocalContext.current
+    Text(text = stringResource(R.string.auto_done_title), style = MaterialTheme.typography.titleSmall)
+    Text(text = outcomeText(report), style = MaterialTheme.typography.bodyMedium)
+    if (report.stepsPlayed > 0) {
+        Text(
+            text = stringResource(
+                R.string.auto_result,
+                report.actionsOk,
+                report.actionsFailed,
+                (report.durationMs / 60_000L).toInt(),
+            ),
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+    if (report.failures.isNotEmpty()) {
+        Text(text = stringResource(R.string.auto_failures_title), style = MaterialTheme.typography.titleSmall)
+        for (failure in report.failures.take(MAX_FAILURES_SHOWN)) {
+            Text(
+                text = stringResource(R.string.auto_failure_row, failure.caseId, failure.action, failure.why),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (report.actionsFailed > MAX_FAILURES_SHOWN) {
+            Text(text = stringResource(R.string.auto_failures_more), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    val zip = report.zip
+    if (zip != null) {
+        val summary = if (report.savedToDownloads) {
+            stringResource(R.string.auto_zip_saved, zip.name)
+        } else {
+            stringResource(R.string.auto_zip_ready, zip.name)
+        }
+        Text(text = summary, style = MaterialTheme.typography.bodySmall)
+        Button(onClick = { SessionExport.share(context, zip) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.auto_share))
+        }
+    }
+    OutlinedButton(onClick = { AutoRun.dismiss() }) { Text(stringResource(R.string.auto_close)) }
+}
+
+@Composable
+private fun outcomeText(report: AutoReport): String = when (report.outcome) {
+    AutoOutcome.COMPLETED -> stringResource(R.string.auto_outcome_completed)
+    AutoOutcome.CANCELLED -> stringResource(R.string.auto_outcome_cancelled)
+    AutoOutcome.INSTAGRAM_LOST -> stringResource(R.string.auto_outcome_lost, report.lostAt.orEmpty())
+    AutoOutcome.NO_SERVICE -> stringResource(R.string.auto_outcome_no_service)
+    AutoOutcome.NO_GESTURES -> stringResource(R.string.auto_outcome_no_gestures)
+    AutoOutcome.NO_INSTAGRAM -> stringResource(R.string.auto_outcome_no_instagram)
+    AutoOutcome.LAUNCH_TIMEOUT -> stringResource(R.string.auto_outcome_launch)
+}

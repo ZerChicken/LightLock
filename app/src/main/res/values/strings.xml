@@ -64,6 +64,34 @@
     <string name="route_toast_step">Cas %1$d/%2$d : %3$s\n%4$s</string>
     <string name="route_toast_done">Parcours terminé. Reviens dans LightLock et appuie sur Arrêter.</string>
 
+    <string name="auto_title">Tests automatiques</string>
+    <string name="auto_intro">LightLock ouvre Instagram et joue seul les scénarios faisables sans autre personne : onglets, messagerie, recherche, profil. Rien n\'est envoyé, aimé ni publié.</string>
+    <string name="auto_meta">%1$d cas · %2$d parcours · environ %3$d min</string>
+    <string name="auto_hint">Une fois lancé, ne touche plus au téléphone : l\'écran reste allumé et LightLock enregistre une session par parcours, puis crée l\'archive.</string>
+    <string name="auto_start">Lancer les tests automatiques</string>
+    <string name="auto_need_service">Active d\'abord le service d\'accessibilité.</string>
+    <string name="auto_need_gestures">Cette version demande une autorisation de plus (gestes). Désactive puis réactive le service LightLock dans Accessibilité.</string>
+    <string name="auto_launching">Ouverture d\'Instagram…</string>
+    <string name="auto_progress">Cas %1$d sur %2$d : %3$s</string>
+    <string name="auto_running_hint">Ne touche pas au téléphone. Pour arrêter : Annuler.</string>
+    <string name="auto_done_title">Tests terminés</string>
+    <string name="auto_outcome_completed">Tous les parcours ont été joués.</string>
+    <string name="auto_outcome_cancelled">Annulé : les sessions déjà enregistrées sont conservées.</string>
+    <string name="auto_outcome_lost">Instagram a quitté l\'écran pendant le cas %1$s : le reste n\'a pas été joué. Relance les tests.</string>
+    <string name="auto_outcome_no_service">Le service d\'accessibilité n\'est pas actif.</string>
+    <string name="auto_outcome_no_gestures">Le service n\'a pas l\'autorisation de faire des gestes : désactive-le puis réactive-le dans Accessibilité.</string>
+    <string name="auto_outcome_no_instagram">Instagram n\'est pas installé.</string>
+    <string name="auto_outcome_launch">Instagram ne s\'est pas ouvert à temps. Relance les tests.</string>
+    <string name="auto_result">%1$d actions réussies · %2$d échecs · %3$d min</string>
+    <string name="auto_failures_title">Actions qui ont échoué</string>
+    <string name="auto_failure_row">%1$s · %2$s · %3$s</string>
+    <string name="auto_failures_more">… et d\'autres (voir les lignes « a » des sessions)</string>
+    <string name="auto_zip_saved">Archive enregistrée dans Téléchargements : %1$s</string>
+    <string name="auto_zip_ready">Archive prête : %1$s</string>
+    <string name="auto_share">Partager l\'archive</string>
+    <string name="auto_close">Fermer</string>
+    <string name="auto_toast_done">Tests terminés. Reviens dans LightLock.</string>
+
     <string name="sessions_title">Sessions enregistrées</string>
     <string name="sessions_empty">Aucune session pour l\'instant.</string>
     <string name="session_size">%1$d Ko</string>

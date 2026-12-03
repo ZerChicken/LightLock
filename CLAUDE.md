@@ -30,6 +30,7 @@ Kotlin, Jetpack Compose (Material 3), Gradle Kotlin DSL avec version catalog, ko
 ### Écrans (minimalistes)
 
 0. **Parcours** (écran d'accueil) : 10 enchaînements de cas liés, dans un ordre fixé (`app/src/main/assets/routes.json`, validé par un test : chaque cas apparaît au plus une fois). Une seule session par parcours ; Volume bas passe au cas suivant (marqueur avec `case`, bulle qui affiche le cas), et le détail du parcours montre le cas en cours. Les cas atteints passent à « En cours ». Les cas non enregistrables pour l'instant (moteur, mesures hors enregistreur) restent dans l'écran Cas, hors parcours.
+   En tête de l'écran, la carte **Tests automatiques** : un seul bouton, « Lancer les tests automatiques », ouvre Instagram et joue seul les scénarios scriptés dans `assets/auto.json` (4 parcours `AUTO-…`, une session par parcours, lignes `a` pour chaque action, voir `docs/FORMAT.md`), puis crée le zip dans Téléchargements. Seules des actions dans Instagram, sur des identifiants de vues connus, sont automatisables ; tout ce qui demande un autre appareil, une autre appli ou un réglage Android reste manuel. Les étapes `SCAN-…` servent à découvrir les identifiants manquants (snapshots).
 1. **Cas** : liste des cas (asset `cases.json` généré depuis le CSV), filtres par catégorie, priorité et statut local, recherche. Chaque ligne : ID, scénario, priorité, statut local, nombre de sessions.
 2. **Détail et enregistrement** : scénario, comportement attendu, points à valider. Bouton Démarrer/Arrêter. Si le service n'est pas activé : bouton vers les réglages d'accessibilité. Consigne affichée : « Ouvre Instagram, joue le scénario ; Volume bas = marqueur, Volume haut = snapshot ». À l'arrêt : résumé (durée, événements par type, débit par seconde), statut du cas (À tester, En cours, OK, À corriger, Décision requise, Hors périmètre), note libre.
 3. **Sessions** : liste, export zip (feuille de partage Android via FileProvider, et enregistrement dans Téléchargements via MediaStore sur Android 10+), suppression.
@@ -62,6 +63,13 @@ Pour le cas où les identifiants de vues seraient absents (VAR-08) : capture du 
 
 **État : non codée, ni son réglage.** VAR-08 est résolu sur le A23 (Instagram 457.0.0.55.73, Android 14) : les identifiants de vues sont exposés (`feed_tab`, `clips_tab`, `direct_tab`, `search_tab`, `profile_tab`), donc aucun texte n'est nécessaire. À écrire seulement si une autre version d'Instagram ou un autre appareil perd ces identifiants.
 
+### Tests automatiques : règles propres à ce mode
+
+- Le mode automatique n'existe que lorsque l'utilisateur appuie sur le bouton ; au repos, rien ne change (aucun polling). Pendant l'exécution, `AutoExecutor` (dans le paquet `accessibility`) fait des recherches ciblées par identifiant de vue (`findAccessibilityNodeInfosByViewId`), jamais de parcours d'arbre complet hors snapshot, et ne lit aucun texte.
+- Capacité `canPerformGestures` (taps et glissements) et permission `WAKE_LOCK` (écran allumé pendant l'exécution) : ni l'une ni l'autre n'est réseau. Après une mise à jour qui ajoute une capacité, il faut désactiver puis réactiver le service.
+- Instagram ne peut être ouvert que depuis le bouton (LightLock au premier plan) : un script ne doit jamais sortir d'Instagram, sauf le dernier cas (NAV-03, test asserté), et le moteur d'exécution s'arrête proprement si Instagram quitte l'écran.
+- Aucun script ne saisit, n'envoie, n'aime ni ne publie : la seule saisie est une lettre dans le champ de recherche, effacée ensuite (`setText`).
+
 ## Ordre de travail (chaque étape finit par un commit et un APK installable)
 
 1. Projet Gradle minimal, écran vide, CI GitHub Actions qui produit l'APK debug, contrôle de l'absence d'INTERNET et règle sur l'accès au texte.
@@ -70,7 +78,7 @@ Pour le cas où les identifiants de vues seraient absents (VAR-08) : capture du 
 4. Marqueurs et snapshots par touches de volume.
 5. Réglages (timeout, mode compact, vues non importantes), plafond de taille, export zip.
 
-État : les étapes 1 à 5 sont faites (la v0 est complète) ; elles attendent les tests sur le A23.
+État : les étapes 1 à 5 sont faites (la v0 est complète), plus les parcours et les tests automatiques ; ils attendent les tests sur le A23.
 
 La phase suivante (hors v0) : expériences d'actions (clic sur un onglet par id, Retour, focus de la recherche, mesure de la latence événement vers action), puis le moteur de règles décrit dans `docs/DESIGN.md`.
 

@@ -1,0 +1,369 @@
+[
+ {
+  "id": "AUTO-NAV",
+  "title": "Navigation et onglets",
+  "steps": [
+   {
+    "case": "NAV-06",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1500",
+     "click:feed_tab",
+     "wait:2500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "NAV-07",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1500",
+     "click:clips_tab",
+     "wait:3000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "NAV-08",
+    "actions": [
+     "toMain",
+     "click:clips_tab",
+     "wait:2500",
+     "click:clips_tab",
+     "wait:2500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "NAV-02",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "NAV-04",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1500",
+     "swipe:right",
+     "wait:2500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "NAV-05",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1500",
+     "swipe:left",
+     "wait:2500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "NAV-09",
+    "actions": [
+     "toMain",
+     "click:search_tab",
+     "wait:1500",
+     "click:search_row",
+     "wait:2000",
+     "snapshot"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AUTO-MSG",
+  "title": "Messagerie",
+  "steps": [
+   {
+    "case": "MSG-01",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:2000",
+     "snapshot",
+     "swipe:up",
+     "wait:1000",
+     "swipe:up",
+     "wait:1000",
+     "snapshot",
+     "swipe:down",
+     "wait:1000",
+     "swipe:down",
+     "wait:1000"
+    ]
+   },
+   {
+    "case": "MSG-02",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:2000",
+     "tap:0.5,0.45",
+     "wait:2500",
+     "snapshot",
+     "swipe:down",
+     "wait:1200",
+     "snapshot",
+     "back",
+     "wait:1500"
+    ]
+   },
+   {
+    "case": "SCAN-THREADS",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1500",
+     "tap:0.5,0.55",
+     "wait:2500",
+     "snapshot",
+     "swipe:down",
+     "wait:1200",
+     "snapshot",
+     "swipe:down",
+     "wait:1200",
+     "snapshot",
+     "swipe:down",
+     "wait:1200",
+     "snapshot",
+     "back",
+     "wait:1500",
+     "tap:0.5,0.65",
+     "wait:2500",
+     "snapshot",
+     "swipe:down",
+     "wait:1200",
+     "snapshot",
+     "swipe:down",
+     "wait:1200",
+     "snapshot",
+     "swipe:down",
+     "wait:1200",
+     "snapshot",
+     "back",
+     "wait:1500"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AUTO-SEARCH",
+  "title": "Recherche",
+  "steps": [
+   {
+    "case": "REC-01",
+    "actions": [
+     "toMain",
+     "click:search_tab",
+     "wait:2500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "REC-06",
+    "actions": [
+     "toMain",
+     "click:search_tab",
+     "wait:1500",
+     "click:search_row",
+     "wait:2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "REC-03",
+    "actions": [
+     "toMain",
+     "click:search_tab",
+     "wait:1500",
+     "click:search_row",
+     "wait:1500",
+     "setText:action_bar_search_edit_text=a",
+     "wait:3000",
+     "snapshot",
+     "swipe:up",
+     "wait:1500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "REC-05",
+    "actions": [
+     "toMain",
+     "click:search_tab",
+     "wait:1500",
+     "click:search_row",
+     "wait:1500",
+     "setText:action_bar_search_edit_text=a",
+     "wait:2000",
+     "setText:action_bar_search_edit_text=",
+     "wait:1500",
+     "back",
+     "wait:1500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "REC-07",
+    "actions": [
+     "toMain",
+     "click:search_tab",
+     "wait:1500",
+     "click:search_tab",
+     "wait:2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "REC-02",
+    "actions": [
+     "toMain",
+     "click:search_tab",
+     "wait:1500",
+     "click:search_row",
+     "wait:2000",
+     "back",
+     "wait:2500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "REE-15",
+    "actions": [
+     "toMain",
+     "click:search_tab",
+     "wait:1500",
+     "tap:0.25,0.35",
+     "wait:3000",
+     "snapshot",
+     "back",
+     "wait:1500"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AUTO-OTHER",
+  "title": "Profil, robustesse, débit, Reels",
+  "steps": [
+   {
+    "case": "PRO-01",
+    "actions": [
+     "toMain",
+     "click:profile_tab",
+     "wait:2500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ROB-05",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:300",
+     "click:clips_tab",
+     "wait:300",
+     "click:search_tab",
+     "wait:300",
+     "click:profile_tab",
+     "wait:300",
+     "click:feed_tab",
+     "wait:300",
+     "click:direct_tab",
+     "wait:300",
+     "click:direct_tab",
+     "wait:2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "PER-02",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1500",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:up",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800",
+     "swipe:down",
+     "wait:800"
+    ]
+   },
+   {
+    "case": "SCAN-REELS-TAB",
+    "actions": [
+     "toMain",
+     "click:clips_tab",
+     "wait:3000",
+     "snapshot",
+     "swipe:up",
+     "wait:2500",
+     "snapshot",
+     "swipe:up",
+     "wait:2500",
+     "snapshot",
+     "swipe:down",
+     "wait:2000",
+     "click:direct_tab",
+     "wait:1500"
+    ]
+   },
+   {
+    "case": "NAV-03",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1500",
+     "back",
+     "wait:2500",
+     "snapshot"
+    ]
+   }
+  ]
+ }
+]

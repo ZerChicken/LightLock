@@ -5,6 +5,8 @@ import android.os.SystemClock
 import android.widget.Toast
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.RecorderService
+import io.github.zerchicken.lightlock.auto.ActionFormat
+import io.github.zerchicken.lightlock.auto.ActionRecord
 import io.github.zerchicken.lightlock.cases.CaseCatalog
 import io.github.zerchicken.lightlock.cases.CaseStore
 import io.github.zerchicken.lightlock.routes.Route
@@ -50,6 +52,9 @@ object Recorder : RecorderController {
     private var lastSnapshotAt = 0L
     private var aggregator: ContentChangeAggregator? = null
     private var routeRun: RouteRun? = null
+
+    /** True during an automatic run: no toast and no vibration, nobody is looking at the phone. */
+    private var auto = false
     private var lastUiEmit = 0L
     private var lastType: String? = null
     private val typeCounts = LinkedHashMap<String, Int>()
@@ -72,15 +77,18 @@ object Recorder : RecorderController {
             ?.sortedByDescending { it.lastModified() }
             ?: emptyList()
 
-    override fun start(caseId: String): Boolean = begin(caseId, null)
+    override fun start(caseId: String): Boolean = begin(caseId, null, auto = false)
 
     /**
      * Starts one session for a whole route: its first case begins now, each Volume-down press (or
      * the "next case" button) begins the following one. See docs/FORMAT.md for the marker lines.
      */
-    fun startRoute(route: Route): Boolean = begin(route.id, route)
+    fun startRoute(route: Route): Boolean = begin(route.id, route, auto = false)
 
-    private fun begin(caseId: String, route: Route?): Boolean {
+    /** Like [startRoute] for an automatic run: quiet, and the header says `"auto":true`. */
+    fun startAutoRoute(route: Route): Boolean = begin(route.id, route, auto = true)
+
+    private fun begin(caseId: String, route: Route?, auto: Boolean): Boolean {
         if (writer != null) return false
         val service = RecorderService.instance ?: return false
         val id = sanitize(caseId)
@@ -105,6 +113,7 @@ object Recorder : RecorderController {
         perSecond.clear()
         startUptime = SystemClock.uptimeMillis()
         routeRun = route?.let { RouteRun(it) }
+        this.auto = auto
 
         service.setRecording(true)
         w.append(header(id, service, settings, route), forceFlush = true)
@@ -112,13 +121,16 @@ object Recorder : RecorderController {
         aggregator = if (settings.compact) ContentChangeAggregator { line -> w.append(line) } else null
         routeRun?.let { r ->
             writeStepMarker(w, r, 0)
-            toastStep(r)
+            if (!auto) toastStep(r)
         }
         mutableState.value = RecorderState.Recording(id, 0, 0, null, progress())
         return true
     }
 
     override fun stop() = finish("user")
+
+    /** Ends the running session with a given reason (`auto`, `auto_abort`, `auto_cancel`). */
+    fun stopWith(reason: String) = finish(reason)
 
     override fun marker() = onMarker(SystemClock.uptimeMillis())
 
@@ -130,26 +142,46 @@ object Recorder : RecorderController {
             // In a route a "marker" means: the next case starts now (or, after the last one, the end).
             if (!r.advance()) return
             writeStepMarker(w, r, eventUptime - startUptime)
-            toastStep(r)
-            Haptics.confirm(appContext, pulses = if (r.finished) 3 else 1)
+            if (!auto) {
+                toastStep(r)
+                Haptics.confirm(appContext, pulses = if (r.finished) 3 else 1)
+            }
             mutableState.value = RecorderState.Recording(currentCase, events, w.bytesWritten, lastType, progress())
             return
         }
         markers++
         val t = eventUptime - startUptime
         w.append(JsonObj().str("k", "m").long("t", t).int("n", markers).toString(), forceFlush = true)
-        Haptics.confirm(appContext, pulses = 1)
+        if (!auto) Haptics.confirm(appContext, pulses = 1)
     }
 
+    /** Automatic run: the next case of the route starts now (the last call writes the `done` marker). */
+    fun nextStep() = onMarker(SystemClock.uptimeMillis())
+
     override fun snapshot() {
-        val w = writer ?: return
+        takeSnapshot(force = false)
+    }
+
+    /**
+     * Captures the Instagram screen into the session. Returns false when nothing was captured
+     * (no session, Instagram not in front, or less than a second since the last snapshot unless [force]).
+     */
+    fun takeSnapshot(force: Boolean): Boolean {
+        val w = writer ?: return false
         val now = SystemClock.uptimeMillis()
-        if (now - lastSnapshotAt < MIN_SNAPSHOT_INTERVAL_MS) return
-        val result = RecorderService.instance?.captureSnapshot(startUptime) ?: return
+        if (!force && now - lastSnapshotAt < MIN_SNAPSHOT_INTERVAL_MS) return false
+        val result = RecorderService.instance?.captureSnapshot(startUptime) ?: return false
         lastSnapshotAt = now
         snapshots++
         w.append(result.line, forceFlush = true)
-        Haptics.confirm(appContext, pulses = 2)
+        if (!auto) Haptics.confirm(appContext, pulses = 2)
+        return true
+    }
+
+    /** Writes the `a` line for a scripted action of an automatic run. */
+    fun logAction(record: ActionRecord) {
+        val w = writer ?: return
+        w.append(ActionFormat.line(SystemClock.uptimeMillis() - startUptime, record), forceFlush = true)
     }
 
     /**
@@ -227,7 +259,11 @@ object Recorder : RecorderController {
         writer = null
         val finishedRun = routeRun
         routeRun = null
-        finishedRun?.let { CaseStore.markStarted(it.route.caseIds.take(it.reached)) }
+        finishedRun?.let { ended ->
+            // Discovery steps of an automatic run (SCAN-...) are not cases.
+            val known = CaseCatalog.load(appContext).map { it.id }.toSet()
+            CaseStore.markStarted(ended.route.caseIds.take(ended.reached).filter { it in known })
+        }
         mutableSummary.value = SessionSummary(
             caseId = currentCase,
             fileName = w.file.name,
@@ -266,6 +302,7 @@ object Recorder : RecorderController {
             .int("dpi", device.dpi)
             .raw("fontScale", device.fontScale.toString())
         route?.let { o.str("route", it.id).strings("steps", it.caseIds) }
+        if (auto) o.bool("auto", true)
         device.instagramCode?.let { code -> o.str("igName", device.instagramName).long("igCode", code) }
         service.serviceInfo?.let { info ->
             o.int("evMask", info.eventTypes)
