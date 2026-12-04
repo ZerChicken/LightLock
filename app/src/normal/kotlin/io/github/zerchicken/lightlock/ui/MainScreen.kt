@@ -19,7 +19,7 @@ import io.github.zerchicken.lightlock.AppVersion
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.LightLockService
 
-/** Normal edition home: the app, its version and whether the service is switched on. */
+/** Normal edition home: the app, its version, whether the service is switched on, what it blocks. */
 @Composable
 fun MainScreen() {
     val context = LocalContext.current
@@ -34,6 +34,7 @@ fun MainScreen() {
             ScreenHeader(title = stringResource(R.string.app_name), note = version)
             ServiceBanner(connected)
             Muted(text = stringResource(R.string.home_intro), style = MaterialTheme.typography.bodyMedium)
+            Muted(text = stringResource(R.string.home_active), style = MaterialTheme.typography.bodyMedium)
             Muted(text = stringResource(R.string.home_notice), style = MaterialTheme.typography.bodyMedium)
         }
     }

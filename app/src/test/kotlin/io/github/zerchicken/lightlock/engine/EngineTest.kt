@@ -1,0 +1,201 @@
+package io.github.zerchicken.lightlock.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EngineTest {
+    private val home = "com.instagram.android:id/feed_tab"
+    private val reels = "com.instagram.android:id/clips_tab"
+    private val messages = "com.instagram.android:id/direct_tab"
+    private val search = "com.instagram.android:id/search_tab"
+    private val profile = "com.instagram.android:id/profile_tab"
+    private val cell = "com.instagram.android:id/layout_container"
+    private val click = Move.ClickTab(Tab.MESSAGES)
+
+    @Test
+    fun allowedTabsAreLeftAlone() {
+        val engine = Engine()
+        assertEquals(Move.None, engine.onTabSelected(messages, 0, 0))
+        assertEquals(Move.None, engine.onTabSelected(search, 5_000, 5_000))
+        assertEquals(Move.None, engine.onTabSelected(profile, 10_000, 10_000))
+        assertEquals(Tab.PROFILE, engine.currentTab)
+        assertNull(engine.deadline)
+    }
+
+    @Test
+    fun reelsAndHomeFromAnotherTabSendTheUserToMessages() {
+        val engine = Engine()
+        assertEquals(click, engine.onTabSelected(reels, 0, 0))
+        assertEquals(Move.None, engine.onTabSelected(messages, 200, 200))
+        assertEquals(Move.None, engine.onTabSelected(search, 5_000, 5_000))
+        assertEquals(click, engine.onTabSelected(home, 10_000, 10_000))
+    }
+
+    @Test
+    fun eachSelectionIsSentTwiceAndActedOnOnce() {
+        val engine = Engine()
+        assertEquals(click, engine.onTabSelected(reels, 1_000, 1_100))
+        assertEquals(Move.None, engine.onTabSelected(reels, 1_003, 1_700))
+        assertEquals(Move.None, engine.onTabSelected(reels, 1_150, 1_800))
+    }
+
+    @Test
+    fun thingsThatAreNotTabsAreIgnored() {
+        val engine = Engine()
+        assertEquals(Move.None, engine.onTabSelected(null, 0, 0))
+        assertEquals(Move.None, engine.onTabSelected("android:id/text1", 10, 10))
+        assertEquals(click, engine.onTabSelected(home, 20, 20))
+    }
+
+    @Test
+    fun aTapOnHomeFromMessagesIsRedirectedAsSoonAsItsClickArrives() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_100))
+        assertEquals(1_350L, engine.deadline)
+        assertTrue(engine.wantsClickSource())
+        assertEquals(click, engine.onClicked(home, 1_150))
+        assertNull(engine.deadline)
+        assertEquals(Move.None, engine.onTick(1_350))
+    }
+
+    @Test
+    fun homeWithoutAClickIsTheBackPressAndTheUserLeavesInstagram() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_100))
+        assertEquals(Move.None, engine.onTick(1_200))
+        assertEquals(1_350L, engine.deadline)
+        assertEquals(Move.Leave, engine.onTick(1_350))
+        assertNull(engine.deadline)
+        assertNull(engine.currentTab)
+        assertEquals(Move.None, engine.onTick(1_400))
+    }
+
+    @Test
+    fun homeAfterALaunchIsRedirectedNotAnsweredWithBack() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        // Instagram restarts: the stale state says Messages, the selection arrives before the window event.
+        assertEquals(Move.None, engine.onTabSelected(home, 5_000, 5_100))
+        assertEquals(click, engine.onMainWindowShown(Tab.HOME, 5_200))
+        assertNull(engine.deadline)
+        assertEquals(Move.None, engine.onTick(5_350))
+    }
+
+    @Test
+    fun aWindowEventJustBeforeTheDeadlineStillMeansLaunch() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.None, engine.onMainWindowShown(Tab.MESSAGES, 900))
+        assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_000))
+        assertEquals(click, engine.onTick(1_250))
+    }
+
+    @Test
+    fun aWindowEventLongBeforeDoesNotHideARealBackPress() {
+        val engine = Engine()
+        engine.onMainWindowShown(Tab.MESSAGES, 0)
+        assertEquals(Move.None, engine.onTabSelected(home, 20_000, 20_000))
+        assertEquals(Move.Leave, engine.onTick(20_250))
+    }
+
+    @Test
+    fun theMainWindowReportsTheTabAtLaunchAndResume() {
+        val engine = Engine()
+        assertEquals(click, engine.onMainWindowShown(Tab.HOME, 0))
+        assertEquals(Move.None, engine.onMainWindowShown(Tab.MESSAGES, 5_000))
+        assertEquals(Tab.MESSAGES, engine.currentTab)
+        assertEquals(click, engine.onMainWindowShown(Tab.REELS, 20_000))
+        assertEquals(Move.None, engine.onMainWindowShown(null, 30_000))
+        assertNull(engine.currentTab)
+    }
+
+    @Test
+    fun theLaunchRedirectAndTheSelectionEventAreOneAction() {
+        val engine = Engine()
+        assertEquals(click, engine.onMainWindowShown(Tab.HOME, 0))
+        assertEquals(Move.None, engine.onTabSelected(home, 50, 120))
+    }
+
+    @Test
+    fun backFromSearchOrProfileLandsOnHomeAndGoesToMessages() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        assertEquals(click, engine.onTabSelected(home, 1_000, 1_000))
+        engine.onTabSelected(messages, 1_200, 1_200)
+        engine.onTabSelected(profile, 5_000, 5_000)
+        assertEquals(click, engine.onTabSelected(home, 6_000, 6_000))
+    }
+
+    @Test
+    fun whatOpensRightAfterATapOnAnExplorerCellIsClosed() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        assertTrue(engine.wantsClickSource())
+        assertEquals(Move.None, engine.onClicked(cell, 10_000))
+        assertEquals(Move.Back, engine.onOtherWindowShown(10_480))
+        assertEquals(Move.None, engine.onOtherWindowShown(10_900))
+    }
+
+    @Test
+    fun aWindowThatOpensLongAfterAnExplorerTapIsLeftAlone() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        engine.onClicked(cell, 10_000)
+        assertEquals(Move.None, engine.onOtherWindowShown(12_100))
+    }
+
+    @Test
+    fun clicksOutsideTheSearchTabAreNotLookedAt() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertFalse(engine.wantsClickSource())
+        assertEquals(Move.None, engine.onClicked(cell, 10_000))
+        assertEquals(Move.None, engine.onOtherWindowShown(10_400))
+    }
+
+    @Test
+    fun otherClicksInTheSearchTabDoNotCount() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        engine.onClicked("com.instagram.android:id/action_bar_search_edit_text", 10_000)
+        assertEquals(Move.None, engine.onOtherWindowShown(10_300))
+    }
+
+    @Test
+    fun aLoopAgainstInstagramEndsInAPauseThenResumes() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        assertEquals(click, engine.onTabSelected(home, 100, 100))
+        engine.onTabSelected(search, 200, 200)
+        assertEquals(click, engine.onTabSelected(home, 600, 600))
+        engine.onTabSelected(search, 800, 800)
+        assertEquals(click, engine.onTabSelected(home, 1_200, 1_200))
+        assertTrue(engine.isPaused(1_300))
+        engine.onTabSelected(search, 1_400, 1_400)
+        assertEquals(Move.None, engine.onTabSelected(home, 1_800, 1_800))
+        assertEquals(Move.None, engine.onTabSelected(reels, 30_000, 30_000))
+        engine.onTabSelected(search, 62_000, 62_000)
+        assertEquals(click, engine.onTabSelected(home, 63_000, 63_000))
+    }
+
+    @Test
+    fun backAndRedirectsShareTheSameBreaker() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        engine.onTabSelected(home, 100, 100)
+        assertEquals(Move.Leave, engine.onTick(350))
+        assertEquals(click, engine.onMainWindowShown(Tab.HOME, 500))
+        assertEquals(click, engine.onTabSelected(reels, 900, 900))
+        assertTrue(engine.isPaused(1_000))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun theTargetMustBeAnAllowedTab() {
+        Engine(target = Tab.HOME)
+    }
+}

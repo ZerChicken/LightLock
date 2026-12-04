@@ -33,7 +33,7 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 
 **Règle générale : chaque fois qu'un reel est permis, le défilement est empêché.** Une visionneuse autorisée ne montre jamais qu'un reel.
 
-## Moteur (à construire après l'analyse)
+## Moteur (écrit sauf « un seul reel », version 0.2)
 
 - **Classification par id de vue et classe**, jamais par texte affiché (langue variable). Recherches ciblées après un changement d'écran ; pas de parcours d'arbre complet : chaque requête s'exécute dans le processus d'Instagram.
 - **Signaux mesurés** (détail dans `docs/OBSERVATIONS.md`) : le changement d'onglet se lit dans `TYPE_VIEW_SELECTED` dont la source est `*_tab` (émis deux fois à 30 ms d'écart : dédoublonner) ; les conversations et les visionneuses ouvertes depuis l'Explorer sont des activités distinctes (`TYPE_WINDOW_STATE_CHANGED` : `ModalActivity`, `LongformVideoActivity`), alors qu'un changement d'onglet n'en produit aucun ; hors des onglets (champ de recherche actif, conversation), la barre d'onglets n'est plus visible. Le moteur peut donc n'écouter que `TYPE_VIEW_SELECTED` et `TYPE_WINDOW_STATE_CHANGED` au repos.
@@ -41,7 +41,7 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 - **Provenance du reel** : écran stable précédent (fil de DM, profil, recherche, externe), en ignorant les états transitoires.
 - **Un seul reel** : à partir de l'ouverture depuis un DM, un profil ou un lien, tout changement de page de la visionneuse déclenche Retour. Fermer puis rouvrir une carte remet le compteur à zéro (REE-13).
 - **Redirection** : clic sur l'onglet Messages (ou l'ancêtre cliquable) ; replis : Retour, puis intent. Réessai sur l'événement suivant, jamais par minuteur (DEM-07, ROB-01).
-- **Retour depuis la racine de la messagerie** (D1, NAV-03) : si Instagram repasse à l'Accueil sans interaction tactile depuis la messagerie, refaire Retour pour quitter Instagram vers l'écran d'accueil du téléphone, au lieu de rediriger en boucle (D1).
+- **Retour depuis la racine de la messagerie** (D1, NAV-03) : Instagram répond à Retour en sélectionnant l'Accueil, sans clic sur l'onglet. Le clic d'un appui réel arrive 10 à 70 ms **après** le premier `TYPE_VIEW_SELECTED`, donc le moteur attend 250 ms : s'il vient un clic sur `feed_tab`, c'est un appui (redirection vers Messages) ; sinon c'est Retour, et le moteur clique d'abord Messages (pour qu'Instagram ne se rouvre pas sur l'Accueil) puis envoie l'action globale Accueil du téléphone. Une sélection de l'Accueil juste après l'affichage de la fenêtre principale (lancement) est une redirection, jamais une sortie.
 - **Disjoncteur** : trois actions en deux secondes sans changement d'écran, puis mode neutre pendant 60 s et message bref (ROB-02).
 - **Règles en données** : JSON embarqué (identifiants, dispositions, versions), importable à la main, schéma fermé (actions autorisées : Retour, clic sur onglet, focus de la recherche ; paquet Instagram uniquement) (ROB-09).
 - **Processus** : service dans son propre processus, UI séparée, config lue depuis un petit fichier surveillé.
@@ -68,7 +68,9 @@ Cas du tableau à mettre à jour, car leur comportement attendu date d'avant ces
 1. **Ouvert.** Le balayage dans la visionneuse émet-il un événement fiable, sans fausses alertes sur un reel immobile ? (REE-03, REE-07) Aucune visionneuse de reel reçu en message n'a encore été enregistrée : il faut le parcours P04.
 2. **Estimé, à remesurer.** Latence de redirection et exposition du contenu interdit sans overlay (NAV-04, NAV-07, PER-07) : 0,2 à 0,5 s en médiane, voir le budget de réaction plus haut.
 3. **Levé sur le A23.** Les identifiants de vues sont exposés et le clic sur l'onglet par identifiant réussit (VAR-08, ROB-01).
-4. **Ouvert.** Le Retour depuis la racine des Messages ramène à l'Accueil sans autre signal que `TYPE_VIEW_SELECTED(feed_tab)` : distinguer ce cas d'un appui de l'utilisateur sur l'onglet Accueil demande de savoir si les `TYPE_TOUCH_INTERACTION_*` arrivent pour de vrais doigts (aucun n'est arrivé avec les gestes du test automatique). À regarder dans les enregistrements du parcours P02.
+4. **Contourné, à vérifier sur le téléphone.** Distinguer Retour d'un appui sur l'onglet Accueil : le moteur n'utilise pas les `TYPE_TOUCH_INTERACTION_*` (inconnus pour de vrais doigts) mais l'absence de clic dans les 250 ms (voir Moteur). À confirmer avec de vrais appuis (P02) ; si le clic arrivait plus de 250 ms après, un appui sur Accueil ferait quitter Instagram.
+5. **Ouvert.** Lancement à froid et reprise : le moteur lit l'onglet sélectionné à chaque affichage de la fenêtre principale (`InstagramMainActivity`), avec deux nouvelles tentatives à 0,5 s puis 1 s si la barre d'onglets n'est pas encore là. Si Android n'émet pas cet événement à la reprise, l'Accueil resterait visible jusqu'à une première interaction.
+6. **Ouvert.** La règle de l'Explorer se déclenche sur un clic d'une cellule de la grille (ids `layout_container`, `grid_card_layout_container`, `image_preview`, `image_button`) dans l'onglet Recherche, suivi d'une autre fenêtre dans les 2 s : ces ids servent peut-être aussi à d'autres écrans de la recherche.
 
 ## Distribution
 

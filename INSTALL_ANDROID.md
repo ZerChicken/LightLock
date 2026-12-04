@@ -13,6 +13,8 @@ En plus : les cas de test, les parcours, les tests automatiques et l'enregistreu
 3. **Android 13 ou plus :** Paramètres > Applications > LightLock (ou LightLock Dev) > ⋮ > **Autoriser les paramètres restreints**.
 4. **Active le service :** Paramètres > Accessibilité > Applications téléchargées > LightLock (ou LightLock (enregistreur)) > activer.
 
+**Les deux versions écoutent Instagram.** Pour enregistrer des tests avec la version de développement, désactive d'abord le service de la version normale (Accessibilité > Applications téléchargées > LightLock > désactiver).
+
 **Mise à jour :** refais l'étape 1, par-dessus l'ancienne version.
 
 **Toujours bloqué ?** Installe depuis un ordinateur, débogage USB activé : `scripts/install-android.sh --enable-service` (développement) ou `scripts/install-android.sh --normal --enable-service` (normale).

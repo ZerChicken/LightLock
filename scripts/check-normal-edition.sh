@@ -33,10 +33,16 @@ if [ -n "$aapt2" ]; then
   fi
 fi
 
-# 4. The normal service config keeps to the minimum: no key filtering, no gestures.
+# 4. The normal service config keeps to the minimum: no key filtering, no gestures, and exactly the
+# three event types the engine uses (a service that listens to more would be heavier for nothing).
 config="app/src/normal/res/xml/accessibility_service_config.xml"
-if grep -E 'canRequestFilterKeyEvents|canPerformGestures|accessibilityEventTypes' "$config"; then
+if grep -E 'canRequestFilterKeyEvents|canPerformGestures|typeAllMask|flagRequestFilterKeyEvents' "$config"; then
   echo "FAIL: $config asks for a test-only capability." >&2
+  status=1
+fi
+types="$(grep -oE 'accessibilityEventTypes="[^"]*"' "$config" | sed -E 's/.*="(.*)"/\1/')"
+if [ "$types" != "typeViewSelected|typeViewClicked|typeWindowStateChanged" ]; then
+  echo "FAIL: $config declares event types '$types' instead of the three the engine uses." >&2
   status=1
 fi
 

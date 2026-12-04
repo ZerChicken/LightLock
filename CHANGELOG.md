@@ -2,6 +2,18 @@
 
 Numérotation `MAJEUR.MINEUR`. La version est `versionName` dans `app/build.gradle.kts` ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.2
+
+L'édition normale bloque pour de bon (première version du moteur).
+
+- Les onglets Accueil et Reels renvoient vers Messages, qu'on y touche ou qu'on y glisse ; au lancement et à la reprise, l'onglet affiché est contrôlé.
+- Retour depuis la racine des Messages quitte Instagram vers l'écran d'accueil du téléphone (D1), sans boucle.
+- Une vidéo ouverte depuis la grille de la recherche est refermée.
+- Disjoncteur : trois actions en deux secondes, puis une minute de pause.
+- Le service de la normale écoute trois types d'événements (sélection, clic, changement de fenêtre), pas plus ; la CI le vérifie. Toujours aucun texte lu, aucune permission réseau.
+- Pas encore : un seul reel pour les cartes de messages, les profils et les liens (il manque les parcours P04 et P05). Non essayé sur le téléphone.
+- Les deux éditions écoutent Instagram : désactiver le service de la normale pendant un enregistrement ou un test automatique de la dev.
+
 ## 0.1
 
 Première version : l'enregistreur de tests (v0).
@@ -16,4 +28,4 @@ Première version : l'enregistreur de tests (v0).
 - Deux éditions : **développement** (`LightLock-dev.apk`, version « 0.1-dev » : tout l'outillage de test, même identifiant et même service qu'avant) et **normale** (`LightLock.apk` : l'app réelle, pour l'instant une coque avec l'état du service ; identifiant `…lightlock.normal`, installable à côté).
 - Tests automatiques : le champ de recherche est cliqué par son vrai identifiant (`action_bar_search_edit_text`) ; `search_row` appartenait à la boîte de réception. Premières observations du A23 dans `docs/OBSERVATIONS.md`.
 - Tests automatiques : plafond de capture porté à 2,5 s et attentes plus longues avant les trois snapshots qui étaient tronqués ; durée estimée plus juste (environ 4 min).
-- Début du moteur : le paquet `engine` (logique pure, non branchée à un service) contient la règle d'onglets (Messages, Recherche et Profil autorisés ; Accueil et Reels renvoient vers Messages) et le disjoncteur, testés sur des extraits des enregistrements du A23 (`app/src/testDev/fixtures/a23`, produits par `scripts/extract-fixture.py`).
+- Début du moteur : le paquet `engine` (logique pure) contient la règle d'onglets (Messages, Recherche et Profil autorisés ; Accueil et Reels renvoient vers Messages) et le disjoncteur, testés sur des extraits des enregistrements du A23 (`app/src/testDev/fixtures/a23`, produits par `scripts/extract-fixture.py`).

@@ -3,6 +3,7 @@
 {"k":"a","t":2838,"do":"click","id":"direct_tab","ok":true,"via":"action","ms":86}
 {"k":"e","t":2926,"et":2787,"lag":139,"type":"VIEW_SELECTED","cls":"android.widget.FrameLayout","src":"direct_tab"}
 {"k":"e","t":2949,"et":2789,"lag":160,"type":"VIEW_SELECTED","cls":"android.widget.FrameLayout","src":"direct_tab"}
+{"k":"e","t":2966,"et":2837,"lag":129,"type":"VIEW_CLICKED","cls":"android.widget.FrameLayout","src":"direct_tab"}
 {"k":"a","t":6460,"do":"snapshot","ok":true,"ms":1617}
 {"k":"a","t":7236,"do":"swipe","dir":"up","ok":true,"via":"swipe","ms":774}
 {"k":"a","t":9561,"do":"swipe","dir":"up","ok":true,"via":"swipe","ms":937}
@@ -12,6 +13,7 @@
 {"k":"m","t":15819,"case":"MSG-02"}
 {"k":"a","t":15835,"do":"toMain","ok":true,"via":"already","ms":16}
 {"k":"a","t":15862,"do":"click","id":"direct_tab","ok":true,"via":"action","ms":27}
+{"k":"e","t":15885,"et":15860,"lag":25,"type":"VIEW_CLICKED","cls":"android.widget.FrameLayout","src":"direct_tab"}
 {"k":"a","t":17930,"do":"tap","ok":true,"via":"tap","ms":64}
 {"k":"e","t":18702,"et":18699,"lag":3,"type":"WINDOW_STATE_CHANGED","cls":"com.instagram.modal.ModalActivity","src":""}
 {"k":"e","t":19613,"et":19159,"lag":454,"type":"WINDOW_STATE_CHANGED","cls":"com.instagram.modal.ModalActivity","src":""}
@@ -24,6 +26,7 @@
 {"k":"m","t":24101,"case":"SCAN-THREADS"}
 {"k":"a","t":24129,"do":"toMain","ok":true,"via":"already","ms":26}
 {"k":"a","t":24172,"do":"click","id":"direct_tab","ok":true,"via":"action","ms":42}
+{"k":"e","t":24204,"et":24171,"lag":33,"type":"VIEW_CLICKED","cls":"android.widget.FrameLayout","src":"direct_tab"}
 {"k":"a","t":25738,"do":"tap","ok":true,"via":"tap","ms":61}
 {"k":"e","t":26095,"et":26054,"lag":41,"type":"WINDOW_STATE_CHANGED","cls":"com.instagram.modal.ModalActivity","src":""}
 {"k":"e","t":26753,"et":26399,"lag":354,"type":"WINDOW_STATE_CHANGED","cls":"com.instagram.modal.ModalActivity","src":""}
