@@ -277,11 +277,15 @@ object AutoRun {
         }
     }
 
-    /** The rules as the session says them: the switched-off rules and the groups that are not neutral. */
+    /**
+     * The rules as the session says them: what differs from the defaults, namely the rules switched off
+     * (`off=`) or on (`on=`) against their default, and the groups that are not neutral.
+     */
     private fun describe(rules: BlockingRules, master: Boolean): String {
         val off = rules.disabledNames().sorted().joinToString(",").ifEmpty { "-" }
+        val on = rules.enabledNames().sorted().joinToString(",").ifEmpty { "-" }
         val modes = rules.modeNames().sorted().joinToString(",").ifEmpty { "-" }
-        return "master=${if (master) "on" else "off"} off=$off modes=$modes"
+        return "master=${if (master) "on" else "off"} off=$off on=$on modes=$modes"
     }
 
     private suspend fun awaitInstagram(service: RecorderService): Boolean {

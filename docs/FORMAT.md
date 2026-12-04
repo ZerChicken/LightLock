@@ -58,7 +58,7 @@ Une décision du moteur ou de son hôte : `t` (ms depuis le début de la session
 | `focus` | issue d'un essai de clic sur le champ de la Recherche, avec `left=` les essais restants |
 | `feed` | recherche de l'encart « Vous êtes à jour » : `top=` bord haut ou `none`, `limit=` la ligne à ne pas dépasser |
 | `pause` | le disjoncteur a arrêté le moteur |
-| `rules` | règles en vigueur : `master=`, `off=` règles coupées, `modes=` groupes hors « Au choix » |
+| `rules` | règles en vigueur : `master=`, `off=` règles coupées alors qu'elles sont actives par défaut, `on=` règles actives alors qu'elles sont coupées par défaut (l'Accueil bloqué), `modes=` groupes hors « Au choix » |
 
 Dans un test du moteur, ces lignes se mêlent aux lignes `e` : le moteur entend les mêmes événements que l'enregistreur (ses cinq types), et les décisions suivent l'événement qui les cause. Les sessions `MOTEUR_…` (Réglages > Journal du moteur) ne contiennent que ces lignes, plus `hdr` (`engineLog` vaut `true`) et `end` (`reason` = `engine_log`).
 
