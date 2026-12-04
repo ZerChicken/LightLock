@@ -47,6 +47,122 @@ class EngineTest {
         assertEquals(Move.None, engine.onTabSelected(reels, 1_150, 1_800))
     }
 
+    // ---- Tapping a blocked tab again and again
+
+    @Test
+    fun aQuickTapOnReelsAfterMessagesCameUpIsSentBackLikeTheFirst() {
+        val engine = newEngine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(click, engine.onTabSelected(reels, 1_000, 1_000))
+        assertEquals(Move.None, engine.onTabSelected(messages, 1_150, 1_150))
+        // Messages showed, so that redirect is over: a tap 300 ms after the first is a new one, not an echo of it.
+        assertEquals(click, engine.onTabSelected(reels, 1_300, 1_300))
+        assertEquals(Move.None, engine.onTabSelected(messages, 1_450, 1_450))
+        assertEquals(click, engine.onTabSelected(reels, 1_600, 1_600))
+        assertEquals(Tab.REELS, engine.currentTab)
+    }
+
+    @Test
+    fun aQuickTapOnHomeAfterMessagesCameUpIsSentBackToo() {
+        val engine = newEngine()
+        engine.onTabSelected(messages, 0, 0)
+        // From Messages, Home is told from Back by the tap's click (D1): the redirect comes with it.
+        assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_000))
+        assertEquals(click, engine.onClicked(home, 1_100))
+        assertEquals(Move.None, engine.onTabSelected(messages, 1_200, 1_200))
+        assertEquals(Move.None, engine.onTabSelected(home, 1_250, 1_250))
+        assertEquals(click, engine.onClicked(home, 1_350))
+    }
+
+    @Test
+    fun theRedirectStillWaitsItsCooldownWhileMessagesHasNotShown() {
+        val engine = newEngine()
+        assertEquals(click, engine.onTabSelected(reels, 1_000, 1_000))
+        // No Messages yet: what the host sees 300 ms later is the same redirect on its way.
+        assertEquals(Move.None, engine.onProbe(Tab.REELS, 1_300))
+        assertEquals(click, engine.onProbe(Tab.REELS, 1_500))
+    }
+
+    // ---- Reels reached all the same
+
+    private val viewerPager = "com.instagram.android:id/clips_viewer_view_pager"
+
+    /** The user is on the Reels tab although it is blocked: the redirect did not take. */
+    private fun engineStuckOnReels(): Engine {
+        val engine = newEngine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(click, engine.onTabSelected(reels, 1_000, 1_000))
+        return engine
+    }
+
+    @Test
+    fun goingOnToAnotherReelOnTheReelsTabSendsTheUserToMessages() {
+        val engine = engineStuckOnReels()
+        assertEquals(click, engine.onPagerScrolled(viewerPager, 0, 1, 6, visible = true, now = 3_000))
+        assertEquals(Tab.REELS, engine.currentTab)
+    }
+
+    @Test
+    fun theFirstReelOfTheReelsTabIsNotAPageChange() {
+        val engine = engineStuckOnReels()
+        assertEquals(Move.None, engine.onPagerScrolled(viewerPager, 0, 0, 6, visible = true, now = 3_000))
+        assertEquals(Move.None, engine.onPagerScrolled(viewerPager, -1, -1, -1, visible = true, now = 3_100))
+    }
+
+    @Test
+    fun aHiddenReelsPagerIsLeftAlone() {
+        val engine = engineStuckOnReels()
+        assertEquals(Move.None, engine.onPagerScrolled(viewerPager, 0, 1, 6, visible = false, now = 3_000))
+    }
+
+    @Test
+    fun scrollingTheReelsTabIsAllowedWhenItsRuleIsOff() {
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.REELS, false)
+        engine.onTabSelected(reels, 1_000, 1_000)
+        assertEquals(Move.None, engine.onPagerScrolled(viewerPager, 0, 1, 6, visible = true, now = 3_000))
+    }
+
+    @Test
+    fun everySwipeOnTheReelsTabIsAnsweredAndNoneCountsAgainstTheBreaker() {
+        val engine = engineStuckOnReels()
+        var t = 3_000L
+        repeat(8) {
+            assertEquals(click, engine.onPagerScrolled(viewerPager, 0, 1, 6, visible = true, now = t))
+            t += 500
+        }
+        assertFalse(engine.isPaused(t))
+    }
+
+    @Test
+    fun theReelsTabIsStillScrollableAgainstNothingWhileTheBreakerIsPausedExceptByTheUsersSwipe() {
+        val engine = newEngine()
+        // Four selections that nobody's tap explains trip the breaker (no click ever follows them).
+        var t = 0L
+        repeat(4) {
+            assertEquals(click, engine.onTabSelected(reels, t, t))
+            engine.onTabSelected(messages, t + 150, t + 150)
+            t += 700
+        }
+        assertTrue(engine.isPaused(t))
+        // Paused, a bare selection is left alone ...
+        assertEquals(Move.None, engine.onTabSelected(reels, t, t))
+        // ... but the user going on to another reel is their own doing: sent to Messages all the same.
+        assertEquals(click, engine.onPagerScrolled(viewerPager, 0, 1, 6, visible = true, now = t + 1_000))
+        assertTrue(engine.isPaused(t + 1_000))
+    }
+
+    @Test
+    fun theReloadOfTheReelsPagerRightAfterARedirectIsNotASwipe() {
+        val engine = newEngine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(click, engine.onTabSelected(reels, 1_000, 1_000))
+        engine.onTabSelected(messages, 1_150, 1_150)
+        // The tab reloads its pager by itself while Messages shows.
+        assertEquals(Move.None, engine.onPagerScrolled(viewerPager, 3, 0, 6, visible = true, now = 1_500))
+        assertEquals(Move.None, engine.onPagerScrolled(viewerPager, 0, 1, 6, visible = true, now = 2_000))
+    }
+
     @Test
     fun thingsThatAreNotTabsAreIgnored() {
         val engine = newEngine()
