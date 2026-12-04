@@ -1,16 +1,33 @@
 package io.github.zerchicken.lightlock.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlin.random.Random
 
 /** Title of a tab: one line, with an optional small grey note next to it (the version, say). */
 @Composable
@@ -29,4 +46,100 @@ fun ScreenHeader(title: String, modifier: Modifier = Modifier, note: String? = n
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodySmall) {
     Text(text = text, modifier = modifier, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+// The logo's two materials. Ice is angular and tiled; snow is soft, round and uneven.
+
+private val IceShape = CutCornerShape(topStart = 20.dp, bottomEnd = 20.dp)
+
+private val SnowShapes = listOf(
+    RoundedCornerShape(topStart = 30.dp, topEnd = 14.dp, bottomEnd = 34.dp, bottomStart = 18.dp),
+    RoundedCornerShape(topStart = 16.dp, topEnd = 32.dp, bottomEnd = 16.dp, bottomStart = 30.dp),
+    RoundedCornerShape(topStart = 34.dp, topEnd = 18.dp, bottomEnd = 24.dp, bottomStart = 14.dp),
+    RoundedCornerShape(topStart = 14.dp, topEnd = 28.dp, bottomEnd = 18.dp, bottomStart = 34.dp),
+)
+
+/** A block of snow: a lifted surface with its own uneven rounded corners ([index] picks one of four). */
+@Composable
+fun SnowBlock(index: Int, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, SnowShapes[index % SnowShapes.size])
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        content = content,
+    )
+}
+
+/** A slab of ice: irregular tiles in the logo's blues with pale seams, cut corners. Drawn once, never animated. */
+@Composable
+fun IceSlab(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val mesh = remember { IceMesh() }
+    val palette = if (dark) IceTonesDark else IceTonesLight
+    val seam = if (dark) Color(0x338F9EFF) else Color(0x99FFFFFF)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(IceShape)
+            .drawBehind { drawIce(mesh, palette, seam) },
+        content = content,
+    )
+}
+
+private const val ICE_COLS = 9
+private const val ICE_ROWS = 3
+private const val ICE_TONES = 5
+
+// Light: from the logo, all dark enough for navy text (contrast 6.6 and above). Dark: the same hue at night.
+private val IceTonesLight = listOf(0xFFD0D6FF, 0xFFBCC5FF, 0xFFABB6FF, 0xFF9EABFF, 0xFF97A5FF).map { Color(it) }
+private val IceTonesDark = listOf(0xFF2B3480, 0xFF323C90, 0xFF3D48A8, 0xFF4A56BC, 0xFF343E94).map { Color(it) }
+
+/**
+ * A grid whose inner vertices are shaken, in unit coordinates: the slab keeps straight borders and
+ * irregular tiles inside. Each cell is cut along a diagonal into two facets with a tone each.
+ * Fixed seed, so the ice is the same on every launch.
+ */
+private class IceMesh {
+    private val random = Random(11)
+    val xs = FloatArray((ICE_COLS + 1) * (ICE_ROWS + 1))
+    val ys = FloatArray(xs.size)
+    val tones = IntArray(ICE_COLS * ICE_ROWS * 2) { random.nextInt(ICE_TONES) }
+
+    init {
+        for (r in 0..ICE_ROWS) {
+            for (c in 0..ICE_COLS) {
+                val i = r * (ICE_COLS + 1) + c
+                val dx = if (c in 1 until ICE_COLS) random.nextFloat() * 0.7f - 0.35f else 0f
+                val dy = if (r in 1 until ICE_ROWS) random.nextFloat() * 0.7f - 0.35f else 0f
+                xs[i] = (c + dx) / ICE_COLS
+                ys[i] = (r + dy) / ICE_ROWS
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawIce(mesh: IceMesh, palette: List<Color>, seam: Color) {
+    val stroke = Stroke(width = 1.dp.toPx())
+    fun facet(i: Int, j: Int, k: Int, tone: Int) {
+        val path = Path().apply {
+            moveTo(mesh.xs[i] * size.width, mesh.ys[i] * size.height)
+            lineTo(mesh.xs[j] * size.width, mesh.ys[j] * size.height)
+            lineTo(mesh.xs[k] * size.width, mesh.ys[k] * size.height)
+            close()
+        }
+        drawPath(path, palette[tone])
+        drawPath(path, seam, style = stroke)
+    }
+    for (r in 0 until ICE_ROWS) {
+        for (c in 0 until ICE_COLS) {
+            val topLeft = r * (ICE_COLS + 1) + c
+            val topRight = topLeft + 1
+            val bottomLeft = topLeft + ICE_COLS + 1
+            val bottomRight = bottomLeft + 1
+            val cell = (r * ICE_COLS + c) * 2
+            facet(topLeft, topRight, bottomRight, mesh.tones[cell])
+            facet(topLeft, bottomRight, bottomLeft, mesh.tones[cell + 1])
+        }
+    }
 }

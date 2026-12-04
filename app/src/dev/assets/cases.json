@@ -6,7 +6,7 @@
   "priority": "P0",
   "toValidate": "Délai avant que la barre d'onglets soit cliquable ; ACTION_CLICK réussit-il sur l'onglet ?",
   "category": "Démarrage",
-  "observed": ""
+  "observed": "Mesuré (moteur actif, build 28) : à l'ouverture depuis le bouton du test, Accueil sélectionné, clic demandé 33 ms après la fenêtre, Messages sélectionné à 715 ms ; le clic par identifiant réussit. L'ouverture ratée signalée dans l'usage réel n'est pas reproduite : journal du moteur à consulter après un raté. Build 31 : Instagram s'est ouvert sur le fil avec la barre d'onglets visible et aucun onglet sélectionné pendant plus de 13 s (aucun événement de sélection) : le moteur de 0.11 abandonnait après 8 s, celui de 0.12 clique Messages à l'aveugle : build 32, même état, Messages sélectionné 724 ms après le début de l'ouverture"
  },
  {
   "id": "DEM-02",
@@ -24,7 +24,7 @@
   "priority": "P1",
   "toValidate": "Quels écrans Instagram restaure-t-il, et après quel délai d'absence ?",
   "category": "Démarrage",
-  "observed": ""
+  "observed": "Mesuré (build 28) : reprise après un départ sur l'Accueil du téléphone (silence de 8,8 s) : Accueil puis Messages en 183 ms ; reprise après un départ depuis Messages : retombe directement sur Messages, reconnue comme ouverture (silence de 9 s). Le service rouvre Instagram par startActivity (190 à 330 ms)"
  },
  {
   "id": "DEM-04",
@@ -33,7 +33,7 @@
   "priority": "P1",
   "toValidate": "Même question que DEM-03 ; un événement est-il émis à la restauration ?",
   "category": "Démarrage",
-  "observed": ""
+  "observed": "Non automatisable : killBackgroundProcesses n'arrête pas Instagram (build 28 : reprise à chaud, Messages en 64 ms). À essayer à la main, par un arrêt forcé depuis les réglages Android"
  },
  {
   "id": "DEM-05",
@@ -429,7 +429,7 @@
   "priority": "P0",
   "toValidate": "Mêmes mesures que REE-14",
   "category": "Visionneuse de reels",
-  "observed": "Mesuré : vidéo longue depuis l'Explorer dans `LongformVideoActivity`, fermée par Retour en 100 ms ; un reel s'y ouvre dans la fenêtre principale (signature du pager) ; règles écrites, pas encore essayées sur le téléphone"
+  "observed": "Mesuré : vidéo longue depuis l'Explorer dans `LongformVideoActivity`, fermée par Retour en 100 ms ; un reel s'y ouvre dans la fenêtre principale (signature du pager) ; règles écrites, pas encore essayées sur le téléphone ; build 28 : le clic de l'appui arrive sans source (livré 600 ms après) et la fenêtre de la vidéo longue s'ouvre 10 ms plus tard, la règle de 0.10 ne l'a pas fermée (corrigé en 0.11) ; build 31 : Retour demandé 200 ms après l'événement de fenêtre, le clic arrivant cette fois avec sa source (`image_preview`)"
  },
  {
   "id": "REE-16",
@@ -546,7 +546,7 @@
   "priority": "P2",
   "toValidate": "Un événement est-il émis ?",
   "category": "Recherche",
-  "observed": "Mesuré ; règle écrite (0.5) : le re-tap est un TYPE_VIEW_CLICKED sans sélection, il refocalise le champ, à vérifier sur le téléphone"
+  "observed": "Mesuré ; règle écrite (0.5) : le re-tap est un TYPE_VIEW_CLICKED sans sélection, il refocalise le champ, à vérifier sur le téléphone ; non automatisable : la barre d'onglets est masquée tant que le champ a le focus (build 28)"
  },
  {
   "id": "REC-08",
@@ -969,7 +969,7 @@
   "priority": "P1",
   "toValidate": "Identifiants de l'encart (Volume haut quand il est à l'écran), sa position, et si le défilement arrière du fil réussit",
   "category": "Accueil",
-  "observed": ""
+  "observed": "Mesuré (build 28, moteur actif) : l'encart est `end_of_feed_demarcator_container`, visible à l'écran ; l'Accueil est actualisé quand son bord haut passe au-dessus de 1 150 px (24 fois sur 90 balayages) et l'encart disparaît ensuite. Ressenti à voir sur le téléphone"
  },
  {
   "id": "ACC-02",
@@ -978,6 +978,6 @@
   "priority": "P1",
   "toValidate": "Délai du retour en arrière, nombre de tentatives avant que Instagram ne rende la main",
   "category": "Accueil",
-  "observed": ""
+  "observed": "Mesuré (build 28) : chaque dépassement donne une actualisation, deux clics sur l'onglet Accueil à 0,9 s d'écart ; le blocage ne s'arrête pas. Ressenti à voir sur le téléphone"
  }
 ]

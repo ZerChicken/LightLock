@@ -1,6 +1,6 @@
 # Observations sur le A23
 
-Faits mesurés sur un Galaxy A23 (SM-A236B, Android 14, Instagram 457.0.0.55.73, délai de notification 0) : deux passages automatiques (build 15, 0 échec sur 144 actions) et les parcours manuels P04 et P05 (4 décembre 2026). Ce ne sont pas des décisions : le moteur s'en sert (`docs/DESIGN.md`). Le détail par cas est dans la colonne « Observé sur le A23 » de `docs/cases.csv`.
+Faits mesurés sur un Galaxy A23 (SM-A236B, Android 14, Instagram 457.0.0.55.73, délai de notification 0) : deux passages automatiques (build 15, 0 échec sur 144 actions), les parcours manuels P04 et P05 et le passage automatique à moteur actif du build 28 (4 décembre 2026 : 387 actions, 19 vérifications sur 23 réussies ; les 4 échecs viennent de défauts de scripts et du moteur, voir 0.11 dans `CHANGELOG.md`) celui du build 31 (22 vérifications sur 23 ; l'échec est l'ouverture, voir ci-dessous) et celui du build 32 (23 sur 23). Ce ne sont pas des décisions : le moteur s'en sert (`docs/DESIGN.md`). Le détail par cas est dans la colonne « Observé sur le A23 » de `docs/cases.csv`.
 
 ## Onglets et pages
 
@@ -29,8 +29,20 @@ Faits mesurés sur un Galaxy A23 (SM-A236B, Android 14, Instagram 457.0.0.55.73,
 - **Clic sur le champ** : `TYPE_VIEW_FOCUSED` puis `TYPE_VIEW_TEXT_SELECTION_CHANGED` en 100 à 300 ms ; le champ devient un `EditText` (`clfFvei`), la grille disparaît, **la barre d'onglets n'est plus visible**.
 - **Retour** : le premier ne ferme que le clavier (aucun événement) ; le second retire le focus du champ (`TYPE_VIEW_TEXT_SELECTION_CHANGED`, source non focalisée) et ramène la grille. Observé dans les trois sorties de recherche.
 - **Saisie** par `setText` : seulement des `TYPE_VIEW_TEXT_SELECTION_CHANGED`. Résultats de comptes : `row_search_user_container`, `row_search_user_username`.
+- **Pendant que le champ a le focus**, aucun `*_tab` n'est trouvé : l'onglet sélectionné se lit « aucun » et un script ne peut cliquer aucun onglet. La barre revient avec la grille (après Retour).
 - **Re-taper l'onglet actif** : un `TYPE_VIEW_CLICKED` sans `TYPE_VIEW_SELECTED`. Sept clics rapides donnent six changements de sélection, aucun doublon.
-- **Vidéo longue depuis l'Explorer** : `LongformVideoActivity` 500 ms après l'appui, presque sans identifiant ; Retour la ferme en 100 ms.
+- **Vidéo longue depuis l'Explorer** : `LongformVideoActivity` 500 ms après l'appui, presque sans identifiant ; Retour la ferme en 100 ms. Le clic de l'appui peut arriver **sans source** (livré 600 ms après, classe `FrameLayout`) et la fenêtre s'ouvre 10 à 60 ms après lui : un clic sans identifiant est donc un appui possible sur la grille (build 28, ENG-REE-15). Les clics sans source de classe `EditText` sont ceux du champ de recherche.
+- **ENG-REE-15, build 31** : le clic arrivait cette fois avec la source `image_preview`, la fenêtre de la vidéo longue 755 ms après lui ; le moteur de la dev n'a vu le clic qu'à ce moment-là (il traite les événements après l'enregistreur, qui a pris du retard) puis a demandé Retour à la fenêtre, 200 ms plus tard.
+- **Fenêtre de la vidéo longue** : tant qu'elle est ouverte, la fenêtre active n'est plus celle de la barre d'onglets (`tab=…` se lit « aucun »). Elle émet deux fois `TYPE_WINDOW_STATE_CHANGED` (à 600 ms d'écart).
+
+## Ouverture et Accueil (moteur actif, build 28)
+
+- **Ouverture depuis le bouton du test** : première fenêtre `InstagramMainActivity` ; l'Accueil est sélectionné, le moteur demande le clic sur Messages 33 ms après la fenêtre ; le clic réussit 290 ms plus tard à froid (52 ms à la reprise) et Messages est sélectionné 715 ms après le début de l'ouverture (183 ms à la reprise). **Reprise après un départ sur l'Accueil du téléphone** (silence de 8,8 s) : Accueil puis Messages, même chemin. Une reprise après un départ **depuis Messages** retombe directement sur Messages (aucun clic) ; elle est quand même reconnue comme ouverture (silence de 9 s).
+- **Ouverture sans onglet sélectionné** (build 31, ENG-DEM-01, depuis le bouton du test) : première fenêtre `InstagramMainActivity`, le fil de l'Accueil s'affiche, la barre d'onglets est là (`feed_tab`… `profile_tab`, visibles) mais **aucun des cinq n'a le drapeau « sélectionné »**, et aucun `TYPE_VIEW_SELECTED` n'arrive, pendant plus de 13 s. Le moteur lisait « aucun onglet » à chaque sondage, 8 s, puis abandonnait : Instagram restait sur l'Accueil, comme dans le raté signalé en usage réel. Cause de cet état d'Instagram inconnue ; un clic sur un onglet le sélectionne normalement. L'état est revenu au build 32 (même ouverture depuis le bouton, avec une deuxième fenêtre principale 190 ms après la première) : le clic à l'aveugle de 0.12 a mis Messages en 724 ms.
+- **Le service rouvre Instagram** par `startActivity` (action `launch`, via `intent`) : accepté sur Android 14, 190 à 330 ms.
+- **`killBackgroundProcesses`** ne change rien pour l'app que le test vient de quitter : la reprise se fait comme une reprise à chaud. Le démarrage à froid n'est pas atteignable par un script.
+- **Encart « Vous êtes à jour »** : `end_of_feed_demarcator_container` (identifiant seul ; `…_title` n'a pas été vu). Il entre par le bas de l'écran et sa position se lit par `isVisibleToUser`. **La page de l'Accueil reste dans l'arbre hors écran quand un autre onglet est sélectionné** : seule une vue visible compte.
+- **Limite** : sur 90 balayages, l'encart est vu 75 fois, son bord haut entre 2 218 px (bas de l'écran) et 540 px ; l'Accueil est actualisé 24 fois (limite à 1 150 px ; un balayage le fait parfois passer d'un coup de 1 400 à 700), chaque actualisation étant deux clics sur l'onglet à 0,9 s d'écart, et l'encart disparaît ensuite.
 
 ## Visionneuse de reels (P04, P05)
 
@@ -45,4 +57,4 @@ Faits mesurés sur un Galaxy A23 (SM-A236B, Android 14, Instagram 457.0.0.55.73,
 
 ## Non vu
 
-Défilement dans une visionneuse ouverte depuis un profil ; reels ouverts par un lien ou une notification (P07) ; Enregistrés, Archive, Votre activité (REE-16, REE-17, REE-21) ; appuis réels sur les onglets (P02).
+Ce qui met Instagram dans l'état « aucun onglet sélectionné » ; ce que l'utilisateur voit pendant l'actualisation de l'Accueil ; démarrage à froid ; défilement dans une visionneuse ouverte depuis un profil ; reels ouverts par un lien ou une notification (P07) ; Enregistrés, Archive, Votre activité (REE-16, REE-17, REE-21) ; appuis réels sur les onglets (P02).

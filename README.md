@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="128" alt="LightLock"></p>
+
 # LightLock
 
 [![Install on Android](https://img.shields.io/badge/Install%20on%20Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](INSTALL_ANDROID.md)

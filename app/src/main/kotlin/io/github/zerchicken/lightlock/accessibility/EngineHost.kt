@@ -89,8 +89,9 @@ internal class EngineHost(
             }
 
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-                // Thread scrolling floods clicks from the message list; they are never of interest.
-                if (!engine.wantsClickSource(now) || isRecyclerView(event)) return
+                // Thread scrolling floods clicks from the message list; they are never of interest. Nor are
+                // those of a text field: the Explorer grid has none, and the search field's own click is not a tap on it.
+                if (!engine.wantsClickSource(now) || isRecyclerView(event) || isEditText(event)) return
                 val id = sourceViewId(event)
                 note("clk") { id ?: "?" }
                 perform(engine.onClicked(id, now))
@@ -170,9 +171,10 @@ internal class EngineHost(
     }
 
     private fun onMainWindow(now: Long, quiet: Boolean) {
-        val selected = selectedTab()
-        note("main") { "sel=${selected?.name ?: "none"}" }
-        perform(engine.onMainWindowShown(selected, now, quiet))
+        val look = lookAtTabs()
+        val selected = look.selected
+        note("main") { "sel=${selected?.name ?: "none"} bar=${look.barShown}" }
+        perform(engine.onMainWindowShown(selected, now, quiet, look.barShown))
         scheduleProbe()
     }
 
@@ -192,9 +194,10 @@ internal class EngineHost(
         val now = SystemClock.uptimeMillis()
         // Once time is up the engine only needs to hear it: no look at Instagram.
         val probing = engine.isProbing(now)
-        val selected = if (probing) selectedTab() else null
-        note("probe") { "sel=${selected?.name ?: "none"} probing=$probing" }
-        perform(engine.onProbe(selected, now))
+        val look = if (probing) lookAtTabs() else TabLook(null, false)
+        val selected = look.selected
+        note("probe") { "sel=${selected?.name ?: "none"} bar=${look.barShown} probing=$probing" }
+        perform(engine.onProbe(selected, now, look.barShown))
         reportLaunch()
         schedule()
         scheduleProbe()
@@ -432,12 +435,18 @@ internal class EngineHost(
         }
     }
 
-    /** The tab whose bar item is selected, or null when the tab bar is not on screen yet. */
-    private fun selectedTab(): Tab? {
-        val root = instagramRoot() ?: return null
+    /** What one look at the tab bar found: the selected tab, and whether the bar is there at all. */
+    private class TabLook(val selected: Tab?, val barShown: Boolean)
+
+    /**
+     * The tab whose bar item is selected, or none; the bar can be shown with no tab selected, which is not
+     * the same as no bar yet (ENG-DEM-01, build 31).
+     */
+    private fun lookAtTabs(): TabLook {
+        val root = instagramRoot() ?: return TabLook(null, false)
         try {
             // One look tells whether the bar is there at all, which saves four more while it is not.
-            if (!hasNode(root, Tab.HOME.viewId)) return null
+            if (!hasNode(root, Tab.HOME.viewId)) return TabLook(null, false)
             for (tab in Tab.entries) {
                 val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/${tab.viewId}")
                 if (nodes.isNullOrEmpty()) continue
@@ -446,9 +455,9 @@ internal class EngineHost(
                     if (node.isSelected) selected = true
                     recycle(node)
                 }
-                if (selected) return tab
+                if (selected) return TabLook(tab, true)
             }
-            return null
+            return TabLook(null, true)
         } finally {
             recycle(root)
         }
@@ -494,6 +503,9 @@ internal class EngineHost(
     private fun isRecyclerView(event: AccessibilityEvent): Boolean =
         event.className?.toString()?.endsWith("RecyclerView") == true
 
+    private fun isEditText(event: AccessibilityEvent): Boolean =
+        event.className?.toString()?.endsWith("EditText") == true
+
     /** Nodes must be recycled below API 33; from 33 on the call is a no-op and deprecated. */
     @Suppress("DEPRECATION")
     private fun recycle(node: AccessibilityNodeInfo) {
@@ -529,9 +541,10 @@ internal class EngineHost(
         const val CLICK_REPORT_GAP_MS = 3_000L
 
         /**
-         * Views of the « Vous êtes à jour » unit of the Home feed. NOT MEASURED on the A23: these names
-         * are a guess, to be replaced with what a snapshot of that unit shows (Volume haut in the
-         * development edition). The development edition says when one of them is found.
+         * Views of the « Vous êtes à jour » unit of the Home feed. The container is the one seen in the
+         * snapshots of ENG-ACC-01 on the A23 (Instagram 457); the title was not seen and is only a spare.
+         * The unit stays in the tree, off screen, while another tab is shown, which is why only a visible
+         * one counts ([findVisible]).
          */
         val FEED_END_IDS = listOf("end_of_feed_demarcator_container", "end_of_feed_demarcator_title")
 

@@ -99,11 +99,6 @@ sealed interface AutoAction {
         override val kind get() = "home"
     }
 
-    /** Ends Instagram's process, which is in the background (call it after [Home]): the next opening is a cold start. */
-    data object Kill : AutoAction {
-        override val kind get() = "kill"
-    }
-
     /** Passes when [check] holds within [timeoutMs]; fails with what was seen instead. Engine tests use it. */
     data class Expect(val check: Check, val timeoutMs: Long) : AutoAction {
         override val kind get() = "expect"

@@ -61,22 +61,22 @@ fun BlockingScreen(
         MasterHeader(version)
         ServiceBanner(connected)
         controls()
-        GroupBlock(Group.MESSAGES, R.string.group_messages) { enabled ->
+        GroupBlock(Group.MESSAGES, R.string.group_messages, 0) { enabled ->
             RuleRow(Rule.LAUNCH, R.string.rule_launch_title, enabled)
             RuleRow(Rule.BACK_EXIT, R.string.rule_back_title, enabled)
         }
-        GroupBlock(Group.HOME, R.string.group_home) { enabled ->
+        GroupBlock(Group.HOME, R.string.group_home, 1) { enabled ->
             val rules by RulesStore.rules.collectAsState()
             RuleRow(Rule.HOME, R.string.rule_home_title, enabled)
             // The limit means something only while Home can be consulted.
             RuleRow(Rule.HOME_LIMIT, R.string.rule_home_limit_title, enabled && !rules.ownSwitch(Rule.HOME), indent = true)
         }
-        GroupBlock(Group.REELS, R.string.group_reels) { enabled ->
+        GroupBlock(Group.REELS, R.string.group_reels, 2) { enabled ->
             RuleRow(Rule.REELS, R.string.rule_reels_title, enabled)
             RuleRow(Rule.ONE_REEL, R.string.rule_one_title, enabled)
             RuleRow(Rule.EXPLORER, R.string.rule_explorer_title, enabled)
         }
-        GroupBlock(Group.SEARCH, R.string.group_search) { enabled ->
+        GroupBlock(Group.SEARCH, R.string.group_search, 3) { enabled ->
             RuleRow(Rule.SEARCH_FIELD, R.string.rule_search_title, enabled)
             RuleRow(Rule.SEARCH_BACK, R.string.rule_search_back_title, enabled)
         }
@@ -87,15 +87,38 @@ fun BlockingScreen(
 @Composable
 private fun MasterHeader(version: String) {
     val enabled by RulesStore.enabled.collectAsState()
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ScreenHeader(title = stringResource(R.string.app_name), note = version, modifier = Modifier.weight(1f))
-        Switch(
-            checked = enabled,
-            onCheckedChange = {
-                RulesStore.setEnabled(it)
-                ActiveNotice.sync()
-            },
-        )
+    IceSlab {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                // The pale tiles need the strong text color; the usual grey note would be too faint here.
+                Text(
+                    text = version,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.alpha(0.75f),
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = {
+                    RulesStore.setEnabled(it)
+                    ActiveNotice.sync()
+                },
+            )
+        }
     }
 }
 
@@ -107,12 +130,13 @@ private fun MasterHeader(version: String) {
 private fun GroupBlock(
     group: Group,
     title: Int,
+    shape: Int,
     content: @Composable ColumnScope.(rulesEnabled: Boolean) -> Unit,
 ) {
     val rules by RulesStore.rules.collectAsState()
     val master by RulesStore.enabled.collectAsState()
     val mode = rules.mode(group)
-    Column {
+    SnowBlock(shape) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -136,7 +160,7 @@ private fun RuleRow(rule: Rule, title: Int, enabled: Boolean, indent: Boolean = 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = if (indent) 24.dp else 8.dp),
+            .padding(start = if (indent) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

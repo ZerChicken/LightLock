@@ -2,6 +2,33 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.12
+
+Le test automatique du build 31 (A23, 4 décembre 2026) a reproduit le raté d'ouverture signalé en usage réel ; celui du build 32 confirme la correction.
+
+Le logo est aussi au sommet du `README.md` (`docs/logo.png`, copie aplatie de `LightLock_icon.png`).
+
+- **Ouverture : barre d'onglets sans onglet sélectionné.** Instagram peut s'ouvrir sur le fil avec la barre d'onglets visible et aucun onglet sélectionné, pendant plus de 13 s ; aucun événement de sélection n'arrive. Le moteur attendait une sélection (8 s) puis abandonnait : Instagram restait sur l'Accueil (ENG-DEM-01). Pendant une ouverture, il clique maintenant Messages après 0,5 s dans cet état, puis toutes les 400 ms, cinq fois au plus, sans compter pour le disjoncteur. Le journal du moteur dit `bar=true` quand la barre est là sans onglet sélectionné.
+- **Confirmé au build 32** : 23 vérifications sur 23. L'état « barre d'onglets sans onglet sélectionné » est revenu à l'ouverture depuis le bouton ; le moteur a cliqué Messages à l'aveugle (470 ms après avoir vu l'état) et Messages était sélectionné 724 ms après le début de l'ouverture.
+- **Au build 31** : 22 vérifications sur 23 (ENG-DEM-01 seule échoue) ; la règle de l'Explorer ferme la vidéo longue dans ENG-REE-15, cette fois sur un clic avec source ; les parcours onglets, recherche et Accueil passent sans échec.
+
+## 0.11
+
+Mise à jour d'après le passage automatique à moteur actif du build 28 (A23, 4 décembre 2026 : 387 actions, 19 vérifications sur 23 réussies).
+
+- **Moteur : règle de l'Explorer.** Le clic d'un appui sur la grille peut arriver sans source quand il est livré en retard (600 ms) ; la fenêtre de la vidéo longue s'ouvrait alors 10 ms après et n'était pas refermée (ENG-REE-15). Un clic sans identifiant compte désormais comme un appui sur la grille, tant que l'écran de recherche n'est pas ouvert et hors du clic du moteur sur le champ. L'hôte ignore les clics de champ de saisie. Test de rejeu tiré de ce passage (`run4-AUTO-ENG-SEARCH`).
+- **Mesuré** : l'encart « Vous êtes à jour » est `end_of_feed_demarcator_container` (l'Accueil est actualisé comme prévu : 24 fois sur 90 balayages) ; l'ouverture, la reprise après un départ sur l'Accueil du téléphone ou depuis Messages et la réouverture par le service aboutissent toutes sur Messages. Le raté d'ouverture signalé dans l'usage réel n'est **pas reproduit** : voir Réglages > Journal du moteur après un raté. Détails : `docs/OBSERVATIONS.md`.
+- **Tests automatiques** : les trois vérifications ratées venaient des scripts (la barre d'onglets est masquée tant que le champ de recherche a le focus : plus d'attente `tab=SEARCH` ni de clic sur un onglet pendant la saisie). ENG-REC-07 et ENG-DEM-04 sortent des parcours automatiques (non automatisables). L'action `kill` et la permission `KILL_BACKGROUND_PROCESSES` sont retirées : Android n'arrête pas Instagram, la reprise reste une reprise à chaud.
+
+## 0.10
+
+Icône et identité visuelle d'après le logo (`LightLock_icon.png`).
+
+- **Icône de l'app** : le logo (cadenas blanc neige sur glace bleue) en icône adaptative, avec une silhouette unie pour les icônes à thème d'Android 13+. Une seule image de 31 Ko, pas de variantes par densité. Les deux éditions ont la même icône ; seul le nom change (« LightLock » / « LightLock Dev »).
+- **Thème** : la palette du logo remplace le noir et blanc. Page bleu glace très pâle, blocs blanc neige, texte bleu nuit, commandes dans un bleu plus profond de la même teinte (contrastes conformes WCAG AA) ; thème sombre en bleu nuit avec la glace en accent. Coins plus arrondis partout.
+- **Formes** : la glace est anguleuse et carrelée (le bandeau du titre : tuiles irrégulières aux teintes du logo, joints clairs, coins coupés, dessinées une fois, sans animation) ; la neige est douce et irrégulière (chaque groupe de règles est un bloc aux quatre coins arrondis inégaux, différents d'un groupe à l'autre).
+- Fond de fenêtre aux couleurs du thème : plus d'éclair blanc à l'ouverture.
+
 ## 0.9
 
 Tests automatiques avec le moteur actif, journal du moteur, Accueil actualisé au lieu de remonté.

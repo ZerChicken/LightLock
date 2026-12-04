@@ -142,6 +142,40 @@ class EngineTest {
     }
 
     @Test
+    fun aTapOnTheGridWhoseSourceWasLostIsStillClosed() {
+        // ENG-REE-15 on the A23: the click reached the service with no source, the long video 60 ms later.
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        assertEquals(Move.None, engine.onClicked(null, 29_323))
+        assertEquals(Move.Back, engine.onOtherWindowShown(29_383))
+    }
+
+    @Test
+    fun aClickWithoutSourceOnTheSearchScreenIsNotAGridTap() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        engine.onSearchField(true, 1_000)
+        engine.onClicked(null, 10_000)
+        assertEquals(Move.None, engine.onOtherWindowShown(10_300))
+    }
+
+    @Test
+    fun theEnginesOwnClickOnTheSearchFieldIsNotAGridTap() {
+        val engine = Engine()
+        assertEquals(Move.FocusSearch, engine.onTabSelected(search, 0, 0))
+        engine.onClicked(null, 600)
+        assertEquals(Move.None, engine.onOtherWindowShown(900))
+    }
+
+    @Test
+    fun aClickWithoutSourceOutsideTheSearchTabIsNotAGridTap() {
+        val engine = Engine()
+        engine.onTabSelected(profile, 0, 0)
+        engine.onClicked(null, 10_000)
+        assertEquals(Move.None, engine.onOtherWindowShown(10_300))
+    }
+
+    @Test
     fun aWindowThatOpensLongAfterAnExplorerTapIsLeftAlone() {
         val engine = Engine()
         engine.onTabSelected(search, 0, 0)
@@ -490,6 +524,57 @@ class EngineTest {
         assertEquals(click, engine.onProbe(Tab.HOME, 1_100))
         assertEquals(Move.None, engine.onProbe(Tab.MESSAGES, 1_300))
         assertFalse(engine.isProbing(1_400))
+    }
+
+    @Test
+    fun aLaunchOnATabBarWithNoTabSelectedClicksMessagesAfterAShortWait() {
+        // ENG-DEM-01 on the A23 (build 31): the feed shows, the bar is there and no tab is selected, for
+        // over 13 s; no selection event ever comes.
+        val engine = Engine()
+        assertEquals(Move.None, engine.onMainWindowShown(null, 0, quiet = true, barShown = true))
+        for (t in 100L..400L step 100) assertEquals(Move.None, engine.onProbe(null, t, barShown = true))
+        assertEquals(click, engine.onProbe(null, 500, barShown = true))
+        // The click may not have taken: it is repeated after the cooldown, not before.
+        assertEquals(Move.None, engine.onProbe(null, 600, barShown = true))
+        assertEquals(click, engine.onProbe(null, 900, barShown = true))
+        assertEquals(Move.None, engine.onTabSelected(messages, 1_000, 1_000))
+        assertFalse(engine.isProbing(1_100))
+        assertEquals(Move.None, engine.onProbe(null, 1_400, barShown = true))
+    }
+
+    @Test
+    fun aTabBarThatAppearsBeforeTheWaitIsOverIsNotClickedBlindly() {
+        val engine = Engine()
+        engine.onMainWindowShown(null, 0, quiet = true, barShown = true)
+        assertEquals(Move.None, engine.onProbe(null, 300, barShown = true))
+        // Home gets selected on its own: the usual redirect, not a blind click.
+        assertEquals(click, engine.onProbe(Tab.HOME, 400))
+    }
+
+    @Test
+    fun noTabBarMeansNoBlindClick() {
+        val engine = Engine()
+        engine.onMainWindowShown(null, 0, quiet = true, barShown = false)
+        for (t in 100L..3_000L step 100) assertEquals(Move.None, engine.onProbe(null, t, barShown = false))
+        // A bar that comes and goes starts the wait again.
+        assertEquals(Move.None, engine.onProbe(null, 3_100, barShown = true))
+        assertEquals(Move.None, engine.onProbe(null, 3_300, barShown = false))
+        assertEquals(Move.None, engine.onProbe(null, 3_400, barShown = true))
+        assertEquals(Move.None, engine.onProbe(null, 3_800, barShown = true))
+        assertEquals(click, engine.onProbe(null, 3_900, barShown = true))
+    }
+
+    @Test
+    fun blindClicksAreFewAndOnlyDuringALaunch() {
+        val engine = Engine()
+        engine.onMainWindowShown(null, 0, quiet = true, barShown = true)
+        var clicks = 0
+        for (t in 100L..7_900L step 100) if (engine.onProbe(null, t, barShown = true) == click) clicks++
+        assertEquals(5, clicks)
+        // A main window that is not a launch is left alone, whatever the bar shows.
+        val other = Engine()
+        assertEquals(Move.None, other.onMainWindowShown(null, 0, quiet = false, barShown = true))
+        assertEquals(Move.None, other.onProbe(null, 2_000, barShown = true))
     }
 
     @Test
