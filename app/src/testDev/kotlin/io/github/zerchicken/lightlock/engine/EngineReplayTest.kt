@@ -23,6 +23,7 @@ import org.junit.Test
  */
 class EngineReplayTest {
     private val mainActivity = "com.instagram.mainactivity.InstagramMainActivity"
+    private val QUIET_MS = 15_000L
 
     /** The moves the engine asked for, as `case:move`, in order; a move is `click-<tab>`, `focus-search`, `back` or `leave`. */
     private fun replay(name: String, from: Long = 0): List<String> {
@@ -44,6 +45,11 @@ class EngineReplayTest {
             }
         }
 
+        // Instagram sends nothing while it is in the background: a main window that is the first event
+        // after a long silence is a launch. The first event of a recording counts as one.
+        var lastEventAt: Long? = null
+        fun quietBefore(now: Long): Boolean = lastEventAt?.let { now - it >= QUIET_MS } ?: true
+
         fun tickUntil(now: Long) {
             while (true) {
                 val due = engine.deadline ?: return
@@ -63,6 +69,8 @@ class EngineReplayTest {
                 }
                 "e" -> {
                     tickUntil(t)
+                    val quiet = quietBefore(t)
+                    lastEventAt = t
                     val src = row["src"]?.jsonPrimitive?.contentOrNull
                     when (row["type"]?.jsonPrimitive?.contentOrNull) {
                         "VIEW_SELECTED" -> {
@@ -86,7 +94,7 @@ class EngineReplayTest {
                         "VIEW_CLICKED" -> if (engine.wantsClickSource(t)) record(engine.onClicked(src, t))
                         "WINDOW_STATE_CHANGED" ->
                             if (row["cls"]?.jsonPrimitive?.contentOrNull == mainActivity) {
-                                record(engine.onMainWindowShown(engine.currentTab, t))
+                                record(engine.onMainWindowShown(engine.currentTab, t, quiet = quiet))
                             } else {
                                 record(engine.onOtherWindowShown(t))
                             }

@@ -13,11 +13,17 @@ import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.recorder.KeyCommand
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.VolumeKeyMapper
-import io.github.zerchicken.lightlock.settings.RecorderSettings
+import io.github.zerchicken.lightlock.notice.ActiveNotice
+import io.github.zerchicken.lightlock.rules.RulesStore
 import io.github.zerchicken.lightlock.settings.SettingsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Accessibility service restricted to Instagram (see res/xml/accessibility_service_config.xml).
@@ -25,8 +31,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * Three states, which exclude one another:
  * - recording (a session or an automatic test): every event type, key filter on, no blocking, so the
  *   recording shows what Instagram does on its own;
- * - blocking (the default, see [RecorderSettings.blocking]): the four event types the engine needs,
- *   no key filter, same engine as the normal edition;
+ * - blocking (the default, while the master switch is on, see [RulesStore.enabled]): the five event
+ *   types the engine needs, no key filter, same engine as the normal edition;
  * - neither: no event type, no key filter, no work at all.
  */
 class RecorderService : AccessibilityService() {
@@ -35,6 +41,7 @@ class RecorderService : AccessibilityService() {
     private var host: EngineHost? = null
     private var recording = false
     private var autoRun = false
+    private var scope: CoroutineScope? = null
 
     /** Plays scripted actions for the automatic test run; unused otherwise. */
     val automation: AutoExecutor by lazy { AutoExecutor(this) }
@@ -44,7 +51,11 @@ class RecorderService : AccessibilityService() {
         instance = this
         recording = false
         autoRun = false
-        refresh()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        this.scope = scope
+        ActiveNotice.attach(this)
+        // The master switch: refresh() applies it now and at every change.
+        scope.launch { RulesStore.enabled.collect { refresh() } }
         mutableConnected.value = true
     }
 
@@ -103,16 +114,16 @@ class RecorderService : AccessibilityService() {
         refresh()
     }
 
-    /** Applies the settings: call it after the blocking switch changes. */
+    /** Applies the master switch and the recorder state; runs at every change of either. */
     fun refresh() {
-        val blocking = SettingsStore.current.blocking && !recording && !autoRun
+        val blocking = RulesStore.enabled.value && !recording && !autoRun
         if (blocking && host == null) host = EngineHost(this, diagnostics = ::announce)
         if (!blocking) {
             host?.stop()
             host = null
         }
         applyInfo(recording, blocking)
-        mutableBlocking.value = blocking
+        ActiveNotice.sync()
     }
 
     /** Development edition only: says on screen why a rule could not do its job (a short code, no text). */
@@ -165,13 +176,15 @@ class RecorderService : AccessibilityService() {
     private fun setFlag(flags: Int, flag: Int, on: Boolean): Int = if (on) flags or flag else flags and flag.inv()
 
     private fun release() {
+        scope?.cancel()
+        scope = null
+        ActiveNotice.detach(this)
         handler.removeCallbacksAndMessages(null)
         host?.stop()
         host = null
         if (instance === this) {
             instance = null
             mutableConnected.value = false
-            mutableBlocking.value = false
             Recorder.onServiceLost()
         }
     }
@@ -183,10 +196,5 @@ class RecorderService : AccessibilityService() {
 
         private val mutableConnected = MutableStateFlow(false)
         val connected: StateFlow<Boolean> = mutableConnected.asStateFlow()
-
-        private val mutableBlocking = MutableStateFlow(false)
-
-        /** True while the engine is really running (switch on, and no recording or test playing). */
-        val blocking: StateFlow<Boolean> = mutableBlocking.asStateFlow()
     }
 }

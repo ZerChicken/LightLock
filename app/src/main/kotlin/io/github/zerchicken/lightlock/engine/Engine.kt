@@ -31,8 +31,12 @@ sealed interface Move {
  * - **Back from the Messages root (D1).** Instagram answers it by showing Home, with no click on the
  *   tab. A Home selection that follows Messages and is not followed by a click within [backWaitMs]
  *   is that Back press, so the engine asks to leave Instagram.
- * - **Launch and resume.** When the main window is shown, the host reports the selected tab and Home
- *   or Reels is redirected, never answered with Back (DEM-01, DEM-02).
+ * - **Launch and resume.** A main-window event that is the first thing Instagram does after a quiet
+ *   spell (the host tells: Instagram sends nothing while it is not on screen, and every navigation
+ *   within it starts with a click or a scroll) and does not follow another Instagram window sends
+ *   the user to Messages whichever tab Instagram opened on, and the
+ *   host keeps asking for the selected tab, every [probeIntervalMs], until Messages shows or
+ *   [launchProbeMs] have passed (DEM-01, DEM-02). Home or Reels is never answered with Back then.
  * - **Search.** Whenever the Search tab comes up or is tapped again, its field is clicked so that the Explorer grid, a
  *   feed of recommended videos, is replaced by the search screen (REC-01, NAV-09). Taps on the grid,
  *   once Back has brought it back, are handled by the Explorer rule below.
@@ -42,6 +46,11 @@ sealed interface Move {
  * - **One reel (D4, D5).** A reel opened from a message, a profile or a link is watched once: the
  *   first page change of the viewer's pager closes the viewer with Back (REE-03, REE-07). Every
  *   permitted reel falls under this rule, whatever opened it.
+ * - **Back from the search screen.** Once the search field has had the focus, the focus leaving it is
+ *   the second Back (the first only hides the keyboard, silently): the user goes to Messages.
+ * - **Reels reload.** Instagram reloads the Reels tab on its own after a redirect away from it; the
+ *   viewer events of that reload are ignored for [reelsReloadMs], so that tapping Reels again and
+ *   again never closes anything.
  * - **Circuit breaker.** Four actions in three seconds that nobody asked for stop the engine for
  *   fifteen seconds (ROB-02); the host tells the user once, through [takePauseNotice]. A redirect
  *   that follows the user's own tap or swipe does not count and is never held back: a tap shows as a
@@ -65,6 +74,9 @@ class Engine(
     private val viewerGuardMs: Long = 3_000,
     private val focusCooldownMs: Long = 1_500,
     private val userInputWindowMs: Long = 800,
+    private val launchProbeMs: Long = 8_000,
+    private val launchGraceMs: Long = 4_000,
+    private val reelsReloadMs: Long = 2_500,
 ) {
     /** The rules in force; the host replaces it when the user flips a switch. */
     @Volatile
@@ -89,6 +101,11 @@ class Engine(
     private var lastSwipeAt: Long? = null
     private var lastRedirectCounted = false
     private var pauseNoticePending = false
+    private var otherWindowShown = false
+    private var launchUntil: Long? = null
+    private var launchGraceUntil: Long? = null
+    private var launchHoldUntil = 0L
+    private var searchScreenOpen = false
 
     init {
         require(target.allowed) { "the redirect target must be an allowed tab" }
@@ -109,11 +126,65 @@ class Engine(
      * being told from a tap, the Search tab, a blocked tab showing, a redirect that a tap may confirm).
      */
     fun wantsClickSource(now: Long): Boolean {
-        if (deadline != null || currentTab == Tab.SEARCH) return true
+        if (deadline != null || currentTab == Tab.SEARCH || launchUntil != null) return true
         val tab = currentTab
         if (tab != null && isBlocked(tab)) return true
         val at = lastRedirectAt
         return at != null && now - at < userInputWindowMs
+    }
+
+    /** True while the host should keep asking for the selected tab: a launch that is not on Messages yet. */
+    fun isProbing(now: Long): Boolean {
+        val until = launchUntil ?: return false
+        return now < until
+    }
+
+    /** How often the host asks for the selected tab while [isProbing]. */
+    val probeIntervalMs: Long = 100
+
+    /**
+     * The host's answer to one question about the selected tab during a launch ([selected] is null
+     * while Instagram shows no tab bar yet). Anything but Messages sends the user to Messages; once
+     * Messages is selected the probing ends.
+     */
+    fun onProbe(selected: Tab?, now: Long): Move {
+        if (!isProbing(now)) {
+            launchUntil = null
+            return Move.None
+        }
+        return probe(selected, now)
+    }
+
+    private fun probe(selected: Tab?, now: Long): Move {
+        if (selected == null) return Move.None
+        currentTab = selected
+        if (selected == target) {
+            launchUntil = null
+            return Move.None
+        }
+        if (now < launchHoldUntil) return Move.None
+        // Asked for by the rules, not by anybody's finger, but bounded by the launch window: never counted.
+        return redirect(selected, now, user = true)
+    }
+
+    /** Whether the host should report the focus state of the search field (see [onSearchField]). */
+    fun wantsSearchFieldEvents(): Boolean =
+        rules.isOn(Rule.SEARCH_BACK) && (currentTab == Tab.SEARCH || currentTab == null)
+
+    /**
+     * A selection change in the search field, with whether the field has the focus. The field gets it
+     * when the search screen opens; losing it, with the Search tab still shown, means the user left the
+     * search screen with Back.
+     */
+    fun onSearchField(focused: Boolean, now: Long): Move {
+        if (!wantsSearchFieldEvents()) return Move.None
+        if (focused) {
+            searchScreenOpen = true
+            return Move.None
+        }
+        if (!searchScreenOpen) return Move.None
+        searchScreenOpen = false
+        return redirect(Tab.SEARCH, now, user = true)
     }
 
     /** A `TYPE_VIEW_SELECTED` event whose source has this view id. */
@@ -124,6 +195,13 @@ class Engine(
         lastSelectedTab = tab
         lastSelectedEventTime = eventTime
         currentTab = tab
+        if (tab != Tab.SEARCH) searchScreenOpen = false
+        if (tab == target) {
+            launchUntil = null
+        } else if (tab.allowed && launchUntil != null) {
+            // A tab the user may stay on, selected during a launch: wait for the tap that confirms it.
+            launchHoldUntil = now + userInputWindowMs
+        }
         if (!isBlocked(tab)) {
             deadline = null
             return if (tab == Tab.SEARCH) focusSearch(now) else Move.None
@@ -138,6 +216,8 @@ class Engine(
     /** A `TYPE_VIEW_CLICKED` event whose source has this view id; call it only if [wantsClickSource]. */
     fun onClicked(viewId: String?, now: Long): Move {
         val tab = Tab.fromViewId(viewId)
+        // A tap on a tab the user may stay on, during a launch: they chose it, the launch lets go.
+        if ((tab == Tab.SEARCH || tab == Tab.PROFILE) && launchUntil != null) launchUntil = null
         if (tab == Tab.HOME && deadline != null) {
             deadline = null
             return redirect(Tab.HOME, now, user = true)
@@ -173,12 +253,23 @@ class Engine(
 
     /**
      * Instagram's main window came to the front (launch, resume, return from a conversation).
-     * [selected] is the selected tab found by the host, or null if it could not tell.
+     * [selected] is the selected tab found by the host, or null if it could not tell. [quiet] says
+     * that this event is the first one after a long silence: Instagram was just opened or brought back.
      */
-    fun onMainWindowShown(selected: Tab?, now: Long): Move {
+    fun onMainWindowShown(selected: Tab?, now: Long, quiet: Boolean = false): Move {
+        val launch = quiet && !otherWindowShown
+        otherWindowShown = false
         lastMainShownAt = now
         currentTab = selected
         deadline = null
+        searchScreenOpen = false
+        if (launch && rules.isOn(Rule.LAUNCH)) {
+            // Instagram was opened (not just returned to from one of its own windows): to Messages.
+            launchUntil = now + launchProbeMs
+            launchGraceUntil = now + launchGraceMs
+            launchHoldUntil = 0L
+            return probe(selected, now)
+        }
         if (selected == null) return Move.None
         if (selected == Tab.SEARCH) return focusSearch(now)
         if (!isBlocked(selected)) return Move.None
@@ -208,6 +299,11 @@ class Engine(
             return Move.None
         }
         if (id != VIEWER_PAGER_ID || !visible) return Move.None
+        // Right after a redirect away from the Reels tab, the tab reloads its pager by itself: not a viewer.
+        val redirectedAt = lastRedirectAt
+        if (redirectedAt != null && lastRedirectFrom == Tab.REELS && now - redirectedAt < reelsReloadMs) {
+            return Move.None
+        }
         // On Home or Reels the tab rule is already at work; the pager there is the Reels tab itself.
         if (currentTab == Tab.REELS || currentTab == Tab.HOME) return Move.None
         val opened = itemCount < 2
@@ -226,6 +322,8 @@ class Engine(
 
     /** Another window of Instagram came to the front (a conversation, a viewer, a dialog). */
     fun onOtherWindowShown(now: Long): Move {
+        otherWindowShown = true
+        launchUntil = null
         if (!rules.isOn(Rule.EXPLORER)) return Move.None
         val clicked = lastExplorerClickAt ?: return Move.None
         if (now - clicked > viewerWindowMs) return Move.None
@@ -240,6 +338,8 @@ class Engine(
         deadline = null
         if (currentTab != Tab.HOME || !rules.isOn(Rule.HOME)) return Move.None
         val shown = lastMainShownAt
+        val grace = launchGraceUntil
+        if (grace != null && now <= grace) return redirect(Tab.HOME, now)
         if (shown != null && now - shown <= launchWindowMs) return redirect(Tab.HOME, now)
         if (!rules.isOn(Rule.BACK_EXIT)) return redirect(Tab.HOME, now)
         if (!act(now)) return Move.None

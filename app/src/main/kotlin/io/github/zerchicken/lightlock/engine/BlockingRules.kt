@@ -19,6 +19,12 @@ enum class Rule {
 
     /** Back from the Messages root leaves Instagram instead of showing Home. */
     BACK_EXIT,
+
+    /** Opening Instagram lands on Messages, whichever tab it was left on. */
+    LAUNCH,
+
+    /** Leaving the search screen with Back goes to Messages instead of showing the Explorer grid. */
+    SEARCH_BACK,
 }
 
 /** Which rules are switched off; immutable, so the engine can read it from any thread. */

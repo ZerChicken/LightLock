@@ -3,6 +3,13 @@
     <string name="service_active">Service actif</string>
     <string name="service_inactive">Service inactif</string>
     <string name="service_enable">Activer</string>
+    <string name="master_title">LightLock</string>
+    <string name="master_on">Actif : Instagram est limité à la messagerie.</string>
+    <string name="master_off">Désactivé : Instagram reste tel quel.</string>
+    <string name="notice_channel">Service actif</string>
+    <string name="notice_title">LightLock est actif</string>
+    <string name="notice_detail">Instagram est limité à la messagerie.</string>
+    <string name="notice_off">Désactiver</string>
     <string name="rules_title">Règles</string>
     <string name="rule_home_title">Onglet Accueil</string>
     <string name="rule_home_detail">Renvoie vers Messages.</string>
@@ -16,6 +23,10 @@
     <string name="rule_search_detail">Le champ de saisie s\'ouvre tout seul à l\'arrivée sur l\'onglet, à la place de la grille.</string>
     <string name="rule_back_title">Retour depuis Messages</string>
     <string name="rule_back_detail">Quitte Instagram, vers l\'écran d\'accueil du téléphone.</string>
+    <string name="rule_launch_title">Ouverture sur Messages</string>
+    <string name="rule_launch_detail">À l\'ouverture d\'Instagram, l\'onglet Messages s\'affiche, quel que soit l\'onglet où il s\'ouvre.</string>
+    <string name="rule_search_back_title">Retour depuis la recherche</string>
+    <string name="rule_search_back_detail">Quitter l\'écran de recherche avec Retour ramène vers Messages.</string>
     <string name="rules_free_title">Reste libre</string>
     <string name="rules_free_detail">Messages, profils, recherche, stories et Créer.</string>
     <string name="rules_todo_title">Pas encore couvert</string>

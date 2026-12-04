@@ -12,27 +12,30 @@ import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.engine.Engine
 import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
+import io.github.zerchicken.lightlock.engine.ViewIds
 import io.github.zerchicken.lightlock.rules.RulesStore
 
 /**
- * The four kinds of event the engine needs, and nothing else. The normal edition declares them in
+ * The five kinds of event the engine needs, and nothing else (the fifth tells that the focus left the
+ * search field, and is looked at only while the Search tab is shown). The normal edition declares them in
  * its service configuration; the development edition subscribes to them at run time while it blocks.
  */
 internal const val ENGINE_EVENT_TYPES: Int =
     AccessibilityEvent.TYPE_VIEW_SELECTED or
         AccessibilityEvent.TYPE_VIEW_CLICKED or
         AccessibilityEvent.TYPE_VIEW_SCROLLED or
-        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+        AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED
 
 /**
  * Connects the [Engine] to an accessibility service: feeds it the four kinds of event it needs and
  * carries out its moves. Everything runs on the main thread.
  *
  * It never reads displayed text: sources are told apart by view id and window by class name. Looking
- * at the tree is limited to targeted searches by view id, made only when Instagram's main window
- * comes to the front. No polling: the only timers are the engine's own deadline and, at most twice
- * after a window event that found no tab bar yet, a few short retries, and the short waits before
- * clicking the search field.
+ * at the tree is limited to targeted searches by view id. No standing polling: the only timers are the
+ * engine's own deadline, the short waits before clicking the search field and, at a launch only (the
+ * first main-window event after a long silence), a look at the selected tab every 100 ms until
+ * Messages shows or eight seconds have passed.
  */
 internal class EngineHost(
     private val service: AccessibilityService,
@@ -42,14 +45,17 @@ internal class EngineHost(
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { onTick() }
-    private var retriesLeft = 0
-    private val retry = Runnable { onRetry() }
+    private val probe = Runnable { onProbe() }
+    private var lastEventAt: Long? = null
     private var focusTriesLeft = 0
     private val focus = Runnable { onFocusSearch() }
 
     /** The service delivers every event of its three subscribed types here. */
     fun onEvent(event: AccessibilityEvent) {
+        if (!RulesStore.enabled.value) return
         val now = SystemClock.uptimeMillis()
+        val quiet = lastEventAt?.let { now - it >= QUIET_MS } ?: true
+        lastEventAt = now
         val rules = RulesStore.current
         if (engine.rules !== rules) engine.rules = rules
         when (event.eventType) {
@@ -83,9 +89,22 @@ internal class EngineHost(
                 }
             }
 
+            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
+                // Typing sends these all the time: only the search field of the Search tab matters.
+                if (!engine.wantsSearchFieldEvents()) return
+                val source = event.source ?: return
+                try {
+                    if (ViewIds.bare(source.viewIdResourceName) == SEARCH_FIELD_ID) {
+                        perform(engine.onSearchField(source.isFocused, now))
+                    }
+                } finally {
+                    recycle(source)
+                }
+            }
+
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ->
                 if (event.className?.toString() == MAIN_ACTIVITY) {
-                    onMainWindow(now)
+                    onMainWindow(now, quiet)
                 } else {
                     perform(engine.onOtherWindowShown(now))
                 }
@@ -98,30 +117,25 @@ internal class EngineHost(
         handler.removeCallbacksAndMessages(null)
     }
 
-    private fun onMainWindow(now: Long) {
-        handler.removeCallbacks(retry)
+    private fun onMainWindow(now: Long, quiet: Boolean) {
         val selected = selectedTab()
-        perform(engine.onMainWindowShown(selected, now))
-        retriesLeft = if (selected == null) RETRY_DELAYS_MS.size else 0
-        scheduleRetry()
+        perform(engine.onMainWindowShown(selected, now, quiet))
+        scheduleProbe()
     }
 
-    private fun scheduleRetry() {
-        if (retriesLeft <= 0) return
-        val delay = RETRY_DELAYS_MS[RETRY_DELAYS_MS.size - retriesLeft]
-        handler.postDelayed(retry, delay)
+    /** During a launch the engine asks again every 100 ms until Messages is selected (or time is up). */
+    private fun scheduleProbe() {
+        handler.removeCallbacks(probe)
+        if (engine.isProbing(SystemClock.uptimeMillis())) handler.postDelayed(probe, engine.probeIntervalMs)
     }
 
-    private fun onRetry() {
-        retriesLeft--
-        val selected = selectedTab()
-        if (selected != null) {
-            retriesLeft = 0
-            perform(engine.onMainWindowShown(selected, SystemClock.uptimeMillis()))
+    private fun onProbe() {
+        val now = SystemClock.uptimeMillis()
+        if (engine.isProbing(now)) {
+            perform(engine.onProbe(selectedTab(), now))
             schedule()
-        } else {
-            scheduleRetry()
         }
+        scheduleProbe()
     }
 
     private fun onTick() {
@@ -322,11 +336,10 @@ internal class EngineHost(
         const val MAIN_ACTIVITY = "com.instagram.mainactivity.InstagramMainActivity"
 
         /**
-         * Waits before looking again for the tab bar after a launch that showed none. Short at first, so
-         * that the redirect follows the tab bar's arrival almost at once; nine looks at most, about two
-         * seconds in all, and only after a main-window event that found no tab bar.
+         * Instagram sends nothing while it is off screen, and every navigation inside it starts with a
+         * click or a scroll: a main-window event after this long a silence is Instagram being opened.
          */
-        val RETRY_DELAYS_MS = longArrayOf(100L, 100L, 150L, 150L, 200L, 250L, 300L, 400L, 500L)
+        const val QUIET_MS = 15_000L
 
         /** Views up the tree that may carry the click when the field itself is not clickable. */
         const val MAX_CLICK_ANCESTORS = 3

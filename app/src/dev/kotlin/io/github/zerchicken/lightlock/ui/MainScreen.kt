@@ -37,7 +37,6 @@ fun MainScreen() {
     Scaffold { padding ->
         BlockingScreen(version = version, connected = connected, modifier = Modifier.padding(padding)) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                BlockingRow(connected)
                 OutlinedButton(onClick = { tools = true }) { Text(stringResource(R.string.open_test_tools)) }
             }
         }

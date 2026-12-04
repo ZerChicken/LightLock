@@ -2,11 +2,6 @@ package io.github.zerchicken.lightlock.settings
 
 /** User-adjustable options. The recorder ones apply when the next session starts. */
 data class RecorderSettings(
-    /**
-     * Whether the blocking engine runs. On by default, like in the normal edition; it is paused while
-     * a session records or an automatic test plays, so those recordings show what Instagram does alone.
-     */
-    val blocking: Boolean = true,
     /** AccessibilityServiceInfo.notificationTimeout: how long the system batches same-type events. */
     val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
     /** Aggregate content-change events per second and source view instead of one line each. */

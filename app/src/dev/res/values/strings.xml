@@ -7,15 +7,10 @@
     <string name="tab_sessions">Sessions</string>
     <string name="tab_settings">Réglages</string>
 
-    <string name="blocking_label">Blocage</string>
     <string name="diagnostic_notice">LightLock (dev) : %1$s</string>
     <string name="open_test_tools">Outils de test</string>
     <string name="tools_title">Outils de test</string>
     <string name="tab_blocking">‹ Blocage</string>
-    <string name="blocking_on">Actif.</string>
-    <string name="blocking_paused">En pause pendant un enregistrement ou un test.</string>
-    <string name="blocking_off">Coupé.</string>
-    <string name="blocking_waiting">Démarre avec le service.</string>
 
     <string name="search_label">Rechercher un cas</string>
     <string name="filters">Filtres</string>

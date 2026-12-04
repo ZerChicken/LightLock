@@ -2,6 +2,17 @@
 
 Numérotation `MAJEUR.MINEUR`. La version est `versionName` dans `app/build.gradle.kts` ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.7
+
+Messages dès l'ouverture, interrupteur général, service visible en arrière-plan.
+
+- Ouverture d'Instagram : un sondage de l'onglet sélectionné toutes les 100 ms (8 s au plus) clique Messages tant qu'un autre onglet est affiché, au lieu de deux relectures espacées. C'est une exception voulue à la règle « pas de minuteur » (CLAUDE.md). L'ouverture est reconnue au premier événement d'Instagram après 15 s de silence (une reprise plus courte reste sur l'onglet où l'on était) : les événements de fenêtre principale seuls ne suffisent pas, Instagram en émet à chaque navigation interne.
+- Interrupteur général en tête de l'écran d'accueil (les deux éditions) : coupé, LightLock ne fait plus rien et les services n'écoutent plus aucun événement. L'ancien interrupteur « Blocage » de la dev disparaît.
+- Service actif en arrière-plan : une notification discrète (bouton « Désactiver ») met LightLock dans les applications actives d'Android. L'arrêter depuis cette liste arrête l'application. Android 13 et plus demande une fois l'autorisation d'afficher des notifications.
+- Retour depuis la Recherche : quitter l'écran de recherche avec Retour ramène sur Messages (le premier Retour ne ferme que le clavier). Cinquième type d'événement écouté, regardé seulement sur l'onglet Recherche.
+- Spam sur Reels : le rechargement de l'onglet juste après une redirection n'est plus pris pour une visionneuse (rien n'est refermé).
+- Deux interrupteurs de règle de plus : ouverture sur Messages, retour depuis la recherche.
+
 ## 0.6
 
 Un disjoncteur qui ne gêne plus, des interrupteurs par règle, un lancement plus rapide.
