@@ -1,26 +1,18 @@
 package io.github.zerchicken.lightlock.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import io.github.zerchicken.lightlock.AppInfo
 import io.github.zerchicken.lightlock.AppVersion
-import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.LightLockService
 
-/** Normal edition home: the app, its version, whether the service is switched on, what it blocks. */
+/** Normal edition home: the blocking, and nothing else. */
 @Composable
 fun MainScreen() {
     val context = LocalContext.current
@@ -28,14 +20,6 @@ fun MainScreen() {
     val connected by LightLockService.connected.collectAsState()
 
     Scaffold { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            ScreenHeader(title = stringResource(R.string.app_name), note = version)
-            ServiceBanner(connected)
-            Text(text = stringResource(R.string.home_intro), style = MaterialTheme.typography.bodyLarge)
-            Muted(text = stringResource(R.string.home_notice))
-        }
+        BlockingScreen(version = version, connected = connected, modifier = Modifier.padding(padding))
     }
 }

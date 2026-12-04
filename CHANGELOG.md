@@ -2,6 +2,15 @@
 
 Numérotation `MAJEUR.MINEUR`. La version est `versionName` dans `app/build.gradle.kts` ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.5
+
+Le blocage des reels devient le centre de l'application.
+
+- Recherche : à chaque arrivée sur l'onglet, et quand on le retouche alors qu'il est déjà actif (REC-07), le champ de saisie est cliqué (après 350 ms, avec une seconde tentative), ce qui remplace la grille Explorer par l'écran de recherche. Non essayé sur le téléphone.
+- Disjoncteur : quand il se déclenche, un message bref dit pourquoi le blocage s'arrête une minute.
+- Interface : un écran d'accueil commun aux deux éditions (état du service, règles actives, ce qui reste libre, ce qui n'est pas encore couvert). Dans la dev, l'interrupteur « Blocage » y est, et l'enregistreur (parcours, cas, sessions, réglages) est rangé derrière « Outils de test ».
+- Pas couvert, faute de mesures : reels des demandes de messages (D3), Meta AI (D7), Blend (repli « un seul reel »), disposition d'onglets classique.
+
 ## 0.4
 
 Le blocage est activé par défaut dans les deux éditions, et l'interface est allégée.

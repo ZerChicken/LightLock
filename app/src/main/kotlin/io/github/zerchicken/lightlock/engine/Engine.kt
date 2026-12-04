@@ -7,6 +7,12 @@ sealed interface Move {
     /** Click this tab in Instagram's tab bar. */
     data class ClickTab(val tab: Tab) : Move
 
+    /**
+     * Click the search field of the Search tab, which replaces the Explorer grid with the search
+     * screen. The host may delay the click: the field is not always there the instant the tab is.
+     */
+    data object FocusSearch : Move
+
     /** Press the system Back button once (closes the viewer that just opened). */
     data object Back : Move
 
@@ -27,13 +33,17 @@ sealed interface Move {
  *   is that Back press, so the engine asks to leave Instagram.
  * - **Launch and resume.** When the main window is shown, the host reports the selected tab and Home
  *   or Reels is redirected, never answered with Back (DEM-01, DEM-02).
+ * - **Search.** Whenever the Search tab comes up or is tapped again, its field is clicked so that the Explorer grid, a
+ *   feed of recommended videos, is replaced by the search screen (REC-01, NAV-09). Taps on the grid,
+ *   once Back has brought it back, are handled by the Explorer rule below.
  * - **Explorer.** Whatever opens within [viewerWindowMs] of a tap on a cell of the Explorer grid in
  *   the Search tab is closed with Back (REE-15), whether it is another window (the long-video viewer)
  *   or the reel viewer, which opens inside the main window.
  * - **One reel (D4, D5).** A reel opened from a message, a profile or a link is watched once: the
  *   first page change of the viewer's pager closes the viewer with Back (REE-03, REE-07). Every
  *   permitted reel falls under this rule, whatever opened it.
- * - **Circuit breaker.** Three actions in two seconds stop the engine for a minute (ROB-02).
+ * - **Circuit breaker.** Three actions in two seconds stop the engine for a minute (ROB-02); the
+ *   host tells the user once, through [takePauseNotice].
  *
  * Time is passed in explicitly, in milliseconds. `now` is the time the event reached the engine, on
  * a clock that never goes back; `eventTime` is the event's own time, which pairs the two events of
@@ -49,6 +59,7 @@ class Engine(
     private val viewerWindowMs: Long = 2_000,
     private val redirectCooldownMs: Long = 400,
     private val viewerGuardMs: Long = 3_000,
+    private val focusCooldownMs: Long = 1_500,
 ) {
     /** The tab last seen selected, or null when unknown. */
     var currentTab: Tab? = null
@@ -65,6 +76,8 @@ class Engine(
     private var lastRedirectAt: Long? = null
     private var lastRedirectFrom: Tab? = null
     private var viewerGuardUntil: Long? = null
+    private var lastFocusAt: Long? = null
+    private var pauseNoticePending = false
 
     init {
         require(target.allowed) { "the redirect target must be an allowed tab" }
@@ -72,6 +85,13 @@ class Engine(
 
     /** True while the breaker has stopped the engine. */
     fun isPaused(now: Long): Boolean = breaker.isPaused(now)
+
+    /** True once after the breaker stopped the engine, so the host can say why nothing happens. */
+    fun takePauseNotice(): Boolean {
+        val pending = pauseNoticePending
+        pauseNoticePending = false
+        return pending
+    }
 
     /** Whether the host should look up the source of a click: only two situations need it. */
     fun wantsClickSource(): Boolean = deadline != null || currentTab == Tab.SEARCH
@@ -86,7 +106,7 @@ class Engine(
         currentTab = tab
         if (tab.allowed) {
             deadline = null
-            return Move.None
+            return if (tab == Tab.SEARCH) focusSearch(now) else Move.None
         }
         if (tab == Tab.HOME && previous == Tab.MESSAGES) {
             deadline = now + backWaitMs
@@ -102,6 +122,8 @@ class Engine(
             deadline = null
             return redirect(Tab.HOME, now)
         }
+        // Tapping the Search tab again changes no selection, but it can bring the grid back (REC-07).
+        if (tab == Tab.SEARCH && currentTab == Tab.SEARCH) return focusSearch(now)
         if (tab == null && currentTab == Tab.SEARCH && ViewIds.bare(viewId) in EXPLORER_CELL_IDS) {
             lastExplorerClickAt = now
         }
@@ -116,7 +138,9 @@ class Engine(
         lastMainShownAt = now
         currentTab = selected
         deadline = null
-        if (selected == null || selected.allowed) return Move.None
+        if (selected == null) return Move.None
+        if (selected == Tab.SEARCH) return focusSearch(now)
+        if (selected.allowed) return Move.None
         return redirect(selected, now)
     }
 
@@ -158,7 +182,7 @@ class Engine(
         val clicked = lastExplorerClickAt ?: return Move.None
         if (now - clicked > viewerWindowMs) return Move.None
         lastExplorerClickAt = null
-        return if (breaker.tryAct(now)) Move.Back else Move.None
+        return if (act(now)) Move.Back else Move.None
     }
 
     /** The host calls this at [deadline]. */
@@ -169,14 +193,14 @@ class Engine(
         if (currentTab != Tab.HOME) return Move.None
         val shown = lastMainShownAt
         if (shown != null && now - shown <= launchWindowMs) return redirect(Tab.HOME, now)
-        if (!breaker.tryAct(now)) return Move.None
+        if (!act(now)) return Move.None
         currentTab = null
         return Move.Leave
     }
 
     /** Back closes the viewer; its stray late events are ignored until a viewer opens again. */
     private fun closeViewer(now: Long): Move {
-        if (!breaker.tryAct(now)) return Move.None
+        if (!act(now)) return Move.None
         lastExplorerClickAt = null
         viewerGuardUntil = now + viewerGuardMs
         return Move.Back
@@ -185,10 +209,29 @@ class Engine(
     private fun redirect(from: Tab, now: Long): Move {
         val at = lastRedirectAt
         if (at != null && lastRedirectFrom == from && now - at < redirectCooldownMs) return Move.None
-        if (!breaker.tryAct(now)) return Move.None
+        if (!act(now)) return Move.None
         lastRedirectAt = now
         lastRedirectFrom = from
         return Move.ClickTab(target)
+    }
+
+    /**
+     * Focusing the search field changes no tab, so it does not feed the breaker; the cooldown stops
+     * a launch that reports the Search tab twice from clicking twice.
+     */
+    private fun focusSearch(now: Long): Move {
+        if (breaker.isPaused(now)) return Move.None
+        val at = lastFocusAt
+        if (at != null && now - at < focusCooldownMs) return Move.None
+        lastFocusAt = now
+        return Move.FocusSearch
+    }
+
+    /** Asks the breaker for leave to act, and remembers that the user is owed a word if it trips. */
+    private fun act(now: Long): Boolean {
+        if (!breaker.tryAct(now)) return false
+        if (breaker.isPaused(now)) pauseNoticePending = true
+        return true
     }
 
     private companion object {

@@ -24,7 +24,7 @@ import org.junit.Test
 class EngineReplayTest {
     private val mainActivity = "com.instagram.mainactivity.InstagramMainActivity"
 
-    /** The moves the engine asked for, as `case:move`, in order; a move is `click-<tab>`, `back` or `leave`. */
+    /** The moves the engine asked for, as `case:move`, in order; a move is `click-<tab>`, `focus-search`, `back` or `leave`. */
     private fun replay(name: String, from: Long = 0): List<String> {
         val file = File("src/testDev/fixtures/a23/$name.jsonl")
         assertTrue("missing fixture ${file.path}", file.isFile)
@@ -40,6 +40,7 @@ class EngineReplayTest {
                 Move.Back -> moves += "$case:back"
                 Move.Leave -> moves += "$case:leave"
                 is Move.ClickTab -> moves += "$case:click-${move.tab.viewId}"
+                Move.FocusSearch -> moves += "$case:focus-search"
             }
         }
 
@@ -97,7 +98,11 @@ class EngineReplayTest {
         return moves
     }
 
-    private fun check(name: String, expected: List<String>) = assertEquals(name, expected, replay(name))
+    /** Compares the moves other than the search-field clicks, which only the search test is about. */
+    private fun check(name: String, expected: List<String>) =
+        assertEquals(name, expected, replay(name).filterNot { it.endsWith(":focus-search") })
+
+    private fun focuses(name: String) = replay(name).filter { it.endsWith(":focus-search") }
 
     @Test
     fun navigationCasesRedirectHomeReelsAndTheSwipeToReels() {
@@ -118,6 +123,26 @@ class EngineReplayTest {
         check("run1-AUTO-SEARCH", listOf("REC-05:click-direct_tab", "REC-02:click-direct_tab", "REE-15:back"))
         // Run 2 clicked the field first, so Back only closed the keyboard: nothing to redirect.
         check("run2-AUTO-SEARCH", listOf("REE-15:back"))
+    }
+
+    @Test
+    fun theSearchFieldIsClickedOnEveryArrivalAndEveryTapOnTheSearchTab() {
+        // The script taps the Search tab at the start of each case: REC-01 arrives on it, the next
+        // cases find it already active (a tap that changes no selection, REC-07), REC-07 arrives
+        // again then taps it a second time, and REE-15 gets one more click when the main window comes
+        // back after the Explorer viewer was closed.
+        val expected = listOf(
+            "REC-01:focus-search",
+            "REC-06:focus-search",
+            "REC-03:focus-search",
+            "REC-05:focus-search",
+            "REC-07:focus-search",
+            "REC-07:focus-search",
+            "REC-02:focus-search",
+            "REE-15:focus-search",
+            "REE-15:focus-search",
+        )
+        assertEquals(expected, focuses("run1-AUTO-SEARCH"))
     }
 
     @Test

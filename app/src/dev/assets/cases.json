@@ -492,7 +492,7 @@
   "priority": "P0",
   "toValidate": "Nœud à cliquer ; flash de la grille ; Meta AI intercepte-t-elle le clic ?",
   "category": "Recherche",
-  "observed": "Partiel : grille Explorer vue, le clic automatique sur le champ est faisable (100 à 300 ms)"
+  "observed": "Partiel : grille Explorer vue, le clic automatique sur le champ est faisable (100 à 300 ms) ; règle écrite (0.5) : clic sur le champ 350 ms après l'arrivée, à vérifier sur le téléphone"
  },
  {
   "id": "REC-02",
@@ -501,7 +501,7 @@
   "priority": "P0",
   "toValidate": "Signal « grille visible » ou « champ actif » ; latence",
   "category": "Recherche",
-  "observed": "Mesuré : un premier Retour ne ferme que le clavier ; la grille n'apparaît qu'au second"
+  "observed": "Mesuré : aucun événement lisible quand la grille revient après Retour ; redirection non écrite, seule la règle de l'Explorer (cellule touchée) agit"
  },
  {
   "id": "REC-03",
@@ -546,7 +546,7 @@
   "priority": "P2",
   "toValidate": "Un événement est-il émis ?",
   "category": "Recherche",
-  "observed": "Mesuré"
+  "observed": "Mesuré ; règle écrite (0.5) : le re-tap est un TYPE_VIEW_CLICKED sans sélection, il refocalise le champ, à vérifier sur le téléphone"
  },
  {
   "id": "REC-08",

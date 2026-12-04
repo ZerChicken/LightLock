@@ -28,7 +28,7 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 | Visionneuse depuis une recherche, un audio, un enregistrement | Un seul reel pour l'instant : la même règle s'applique, aucune ouverture n'a été vue sur ces chemins |
 | Story | Autorisée (D2) : `reel_viewer_root`, ne passe pas par la règle des reels |
 | Reel par lien externe ou notification | Un seul reel (D4) |
-| Recherche | Clic automatique sur le champ ; si Retour fait apparaître la grille Explorer, redirection vers Messages |
+| Recherche | Clic automatique sur le champ à chaque arrivée sur l'onglet (écrit, 0.5) ; la grille Explorer ne réapparaît qu'après deux Retour, sans événement que le moteur puisse lire : ses cellules restent gérées par la règle de l'Explorer |
 | Profils | Autorisés ; toute vignette de reel ou vidéo ouvre une visionneuse limitée à un reel (D5) |
 | Stories, caméra, paramètres | Autorisés, sans règle propre (D2, D8) |
 | Blend | Bloqué ; repli : la règle « un seul reel » (D10) |
@@ -45,7 +45,8 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 - **Reel ouvert depuis l'Explorer** : un clic sur une cellule de la grille dans l'onglet Recherche, suivi dans les 2 s de l'ouverture d'un reel (même signature) ou d'une autre fenêtre (`LongformVideoActivity`), est refermé par Retour.
 - **Redirection** : clic sur l'onglet Messages (ou l'ancêtre cliquable) ; replis : Retour, puis intent. Réessai sur l'événement suivant, jamais par minuteur (DEM-07, ROB-01).
 - **Retour depuis la racine de la messagerie** (D1, NAV-03) : Instagram répond à Retour en sélectionnant l'Accueil, sans clic sur l'onglet. Le clic d'un appui réel arrive 10 à 70 ms **après** le premier `TYPE_VIEW_SELECTED`, donc le moteur attend 250 ms : s'il vient un clic sur `feed_tab`, c'est un appui (redirection vers Messages) ; sinon c'est Retour, et le moteur clique d'abord Messages (pour qu'Instagram ne se rouvre pas sur l'Accueil) puis envoie l'action globale Accueil du téléphone. Une sélection de l'Accueil juste après l'affichage de la fenêtre principale (lancement) est une redirection, jamais une sortie.
-- **Disjoncteur** : trois actions en deux secondes sans changement d'écran, puis mode neutre pendant 60 s et message bref (ROB-02).
+- **Disjoncteur** : trois actions en deux secondes sans changement d'écran, puis mode neutre pendant 60 s et message bref (ROB-02, écrit en 0.5 : un toast une seule fois).
+- **Champ de recherche** (écrit, 0.5) : quand l'onglet Recherche apparaît (sélection ou affichage de la fenêtre principale) ou est retouché alors qu'il est actif (REC-07), l'hôte attend 350 ms puis clique `action_bar_search_edit_text` (une seconde tentative 700 ms plus tard si le champ n'est pas encore là, rien si le champ a déjà le focus). Pas de minuteur de surveillance : deux délais courts après l'événement. Un clic de focus ne compte pas dans le disjoncteur. Non essayé sur le téléphone ; la mesure du A23 (clic sur le champ : 100 à 300 ms, grille remplacée) est celle d'un clic fait 1,4 s après l'arrivée sur l'onglet.
 - **Règles en données** : JSON embarqué (identifiants, dispositions, versions), importable à la main, schéma fermé (actions autorisées : Retour, clic sur onglet, focus de la recherche ; paquet Instagram uniquement) (ROB-09).
 - **Processus** : service dans son propre processus, UI séparée, config lue depuis un petit fichier surveillé.
 

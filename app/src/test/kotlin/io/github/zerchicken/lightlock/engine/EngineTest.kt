@@ -19,7 +19,7 @@ class EngineTest {
     fun allowedTabsAreLeftAlone() {
         val engine = Engine()
         assertEquals(Move.None, engine.onTabSelected(messages, 0, 0))
-        assertEquals(Move.None, engine.onTabSelected(search, 5_000, 5_000))
+        assertEquals(Move.FocusSearch, engine.onTabSelected(search, 5_000, 5_000))
         assertEquals(Move.None, engine.onTabSelected(profile, 10_000, 10_000))
         assertEquals(Tab.PROFILE, engine.currentTab)
         assertNull(engine.deadline)
@@ -30,7 +30,7 @@ class EngineTest {
         val engine = Engine()
         assertEquals(click, engine.onTabSelected(reels, 0, 0))
         assertEquals(Move.None, engine.onTabSelected(messages, 200, 200))
-        assertEquals(Move.None, engine.onTabSelected(search, 5_000, 5_000))
+        assertEquals(Move.FocusSearch, engine.onTabSelected(search, 5_000, 5_000))
         assertEquals(click, engine.onTabSelected(home, 10_000, 10_000))
     }
 
@@ -293,6 +293,68 @@ class EngineTest {
         engine.onPagerScrolled(pager, 0, 0, -1, true, 600)
         assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 7, true, 700))
         assertTrue(engine.isPaused(800))
+    }
+
+    @Test
+    fun theSearchFieldIsClickedOnceForTheTwoEventsOfOneSelection() {
+        val engine = Engine()
+        assertEquals(Move.FocusSearch, engine.onTabSelected(search, 1_000, 1_000))
+        assertEquals(Move.None, engine.onTabSelected(search, 1_030, 1_030))
+    }
+
+    @Test
+    fun theSearchFieldIsClickedAgainOnLaterVisitsButNotRightAfterALaunch() {
+        val engine = Engine()
+        assertEquals(Move.FocusSearch, engine.onMainWindowShown(Tab.SEARCH, 1_000))
+        // The tab selection that Instagram reports just after the window is the same arrival.
+        assertEquals(Move.None, engine.onTabSelected(search, 1_200, 1_200))
+        assertEquals(Move.None, engine.onTabSelected(messages, 5_000, 5_000))
+        assertEquals(Move.FocusSearch, engine.onTabSelected(search, 6_000, 6_000))
+    }
+
+    @Test
+    fun tappingTheSearchTabAgainClicksTheFieldAgain() {
+        val engine = Engine()
+        assertEquals(Move.FocusSearch, engine.onTabSelected(search, 1_000, 1_000))
+        // The click that goes with the selection is the same arrival...
+        assertEquals(Move.None, engine.onClicked(search, 1_050))
+        // ...a later tap on the active tab is a new one (REC-07).
+        assertEquals(Move.FocusSearch, engine.onClicked(search, 5_000))
+    }
+
+    @Test
+    fun aSearchTabClickFromAnotherTabIsLeftToTheSelection() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.None, engine.onClicked(search, 100))
+    }
+
+    @Test
+    fun theSearchFieldIsLeftAloneWhileTheBreakerPausesTheEngine() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        engine.onTabSelected(reels, 1_000, 1_000)
+        engine.onTabSelected(messages, 1_200, 1_200)
+        engine.onTabSelected(reels, 1_500, 1_500)
+        engine.onTabSelected(messages, 1_700, 1_700)
+        assertEquals(click, engine.onTabSelected(reels, 1_900, 1_900))
+        assertTrue(engine.isPaused(2_000))
+        assertEquals(Move.None, engine.onTabSelected(search, 2_500, 2_500))
+    }
+
+    @Test
+    fun theUserIsToldOnceWhenTheBreakerTrips() {
+        val engine = Engine()
+        assertFalse(engine.takePauseNotice())
+        engine.onTabSelected(messages, 0, 0)
+        engine.onTabSelected(reels, 1_000, 1_000)
+        engine.onTabSelected(messages, 1_200, 1_200)
+        engine.onTabSelected(reels, 1_500, 1_500)
+        assertFalse(engine.takePauseNotice())
+        engine.onTabSelected(messages, 1_700, 1_700)
+        engine.onTabSelected(reels, 1_900, 1_900)
+        assertTrue(engine.takePauseNotice())
+        assertFalse(engine.takePauseNotice())
     }
 
     @Test(expected = IllegalArgumentException::class)

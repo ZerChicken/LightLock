@@ -3,5 +3,19 @@
     <string name="service_active">Service actif</string>
     <string name="service_inactive">Service inactif</string>
     <string name="service_enable">Activer</string>
+    <string name="rules_title">Règles</string>
+    <string name="rule_tabs_title">Accueil et Reels</string>
+    <string name="rule_tabs_detail">Tu es renvoyé vers Messages, que tu touches l\'onglet ou que tu glisses vers lui.</string>
+    <string name="rule_one_title">Un seul reel</string>
+    <string name="rule_one_detail">Un reel reçu en message, ouvert depuis un profil ou par un lien se regarde une fois : passer au suivant le referme.</string>
+    <string name="rule_explorer_title">Explorer</string>
+    <string name="rule_explorer_detail">La recherche s\'ouvre sur son champ de saisie, pas sur la grille ; une vidéo ou un reel touché dans la grille est refermé.</string>
+    <string name="rule_back_title">Retour depuis Messages</string>
+    <string name="rule_back_detail">Quitte Instagram, vers l\'écran d\'accueil du téléphone.</string>
+    <string name="rules_free_title">Reste libre</string>
+    <string name="rules_free_detail">Messages, profils, recherche, stories et Créer.</string>
+    <string name="rules_todo_title">Pas encore couvert</string>
+    <string name="rules_todo_detail">Reels ouverts par un lien ou une notification (règle écrite, jamais vue sur le téléphone), reels des demandes de messages, Blend, Meta AI.</string>
+    <string name="engine_paused_notice">LightLock : trop d\'actions de suite, blocage en pause une minute.</string>
     <string name="restricted_hint">Sur Android 13 et plus, si l\'activation est grisée : infos de l\'appli LightLock, menu ⋮, « Autoriser les paramètres restreints ». Puis Accessibilité, Applications téléchargées, LightLock.</string>
 </resources>

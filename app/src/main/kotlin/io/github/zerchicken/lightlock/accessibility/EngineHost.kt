@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
+import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.engine.Engine
 import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
@@ -28,7 +30,8 @@ internal const val ENGINE_EVENT_TYPES: Int =
  * It never reads displayed text: sources are told apart by view id and window by class name. Looking
  * at the tree is limited to targeted searches by view id, made only when Instagram's main window
  * comes to the front. No polling: the only timers are the engine's own deadline and, at most twice
- * after a window event that found no tab bar yet, a short retry.
+ * after a window event that found no tab bar yet, a short retry, and the short wait before clicking
+ * the search field.
  */
 internal class EngineHost(
     private val service: AccessibilityService,
@@ -38,6 +41,8 @@ internal class EngineHost(
     private val tick = Runnable { onTick() }
     private var retriesLeft = 0
     private val retry = Runnable { onRetry() }
+    private var focusTriesLeft = 0
+    private val focus = Runnable { onFocusSearch() }
 
     /** The service delivers every event of its three subscribed types here. */
     fun onEvent(event: AccessibilityEvent) {
@@ -130,6 +135,7 @@ internal class EngineHost(
             when (move) {
                 Move.None -> Unit
                 is Move.ClickTab -> clickTab(move.tab)
+                Move.FocusSearch -> startFocusSearch()
                 Move.Back -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                 Move.Leave -> {
                     // Messages first, so that Instagram does not wait on Home the next time.
@@ -139,6 +145,51 @@ internal class EngineHost(
             }
         } catch (ignored: RuntimeException) {
             // The service may have been disconnected between the event and the action: nothing to do.
+        }
+        if (engine.takePauseNotice()) {
+            Toast.makeText(service, R.string.engine_paused_notice, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** The field is not always ready when the tab is selected: wait a little, and try once more. */
+    private fun startFocusSearch() {
+        focusTriesLeft = FOCUS_DELAYS_MS.size
+        scheduleFocus()
+    }
+
+    private fun scheduleFocus() {
+        handler.removeCallbacks(focus)
+        if (focusTriesLeft <= 0) return
+        handler.postDelayed(focus, FOCUS_DELAYS_MS[FOCUS_DELAYS_MS.size - focusTriesLeft])
+    }
+
+    private fun onFocusSearch() {
+        focusTriesLeft--
+        // The user may have left the Search tab in the meantime.
+        if (engine.currentTab != Tab.SEARCH) {
+            focusTriesLeft = 0
+            return
+        }
+        try {
+            if (clickSearchField()) focusTriesLeft = 0 else scheduleFocus()
+        } catch (ignored: RuntimeException) {
+            focusTriesLeft = 0
+        }
+    }
+
+    /** True when the field is now active (clicked, or already focused); false to try again later. */
+    private fun clickSearchField(): Boolean {
+        val root = instagramRoot() ?: return false
+        try {
+            val node = findVisible(root, SEARCH_FIELD_ID) ?: return false
+            try {
+                if (node.isFocused) return true
+                return node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            } finally {
+                recycle(node)
+            }
+        } finally {
+            recycle(root)
         }
     }
 
@@ -221,5 +272,11 @@ internal class EngineHost(
 
         /** Waits before looking again for the tab bar after a launch that showed none. */
         val RETRY_DELAYS_MS = longArrayOf(500L, 1_000L)
+
+        /** The search field of the Search tab, a button until clicked (A23, Instagram 457). */
+        const val SEARCH_FIELD_ID = "action_bar_search_edit_text"
+
+        /** Waits before clicking the search field, then before the one retry. */
+        val FOCUS_DELAYS_MS = longArrayOf(350L, 700L)
     }
 }
