@@ -3,7 +3,6 @@ package io.github.zerchicken.lightlock.accessibility
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
-import android.app.ActivityManager
 import android.content.Intent
 import android.graphics.Path
 import android.os.Bundle
@@ -48,7 +47,6 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
         AutoAction.Await -> awaitInstagram()
         AutoAction.Launch -> launch()
         AutoAction.Home -> home()
-        AutoAction.Kill -> killInstagram()
         is AutoAction.Expect -> expect(action.check, action.timeoutMs)
         is AutoAction.Wait, AutoAction.Snapshot, is AutoAction.Rules -> Outcome(false, why = "notAnExecutorAction")
     }
@@ -93,17 +91,6 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
         tapPx(width() * 0.5f, height() * 0.45f, "tap")
         val result = awaitInstagram()
         return if (result.ok) Outcome(true, via = "recents") else Outcome(false, why = "timeout")
-    }
-
-    /** Ends Instagram's process if it is in the background; Android ignores the request for the app in front. */
-    fun killInstagram(): Outcome {
-        if (instagramInForeground()) return Outcome(false, why = "inForeground")
-        return try {
-            service.getSystemService(ActivityManager::class.java).killBackgroundProcesses(PACKAGE)
-            Outcome(true, via = "killBackground")
-        } catch (e: RuntimeException) {
-            Outcome(false, why = "refused")
-        }
     }
 
     /**

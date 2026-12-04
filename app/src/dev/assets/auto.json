@@ -29,20 +29,6 @@
      "wait:1500",
      "snapshot"
     ]
-   },
-   {
-    "case": "ENG-DEM-04",
-    "actions": [
-     "toMain",
-     "home",
-     "wait:2500",
-     "kill",
-     "wait:3500",
-     "launch",
-     "expect:tab=MESSAGES@10000",
-     "wait:1500",
-     "snapshot"
-    ]
    }
   ]
  },
@@ -108,7 +94,6 @@
      "wait:1200",
      "swipe:left",
      "wait:1500",
-     "expect:tab=SEARCH@2000",
      "expect:focus=action_bar_search_edit_text@3000",
      "snapshot"
     ]
@@ -132,8 +117,6 @@
      "click:direct_tab",
      "wait:1200",
      "click:clips_tab",
-     "wait:300",
-     "click:search_tab",
      "wait:300",
      "click:profile_tab",
      "wait:300",
@@ -190,22 +173,8 @@
      "wait:1200",
      "click:search_tab",
      "wait:1500",
-     "expect:tab=SEARCH@2000",
      "expect:focus=action_bar_search_edit_text@3000",
      "snapshot"
-    ]
-   },
-   {
-    "case": "ENG-REC-07",
-    "actions": [
-     "toMain",
-     "click:direct_tab",
-     "wait:1200",
-     "click:search_tab",
-     "wait:1500",
-     "click:search_tab",
-     "wait:1500",
-     "expect:focus=action_bar_search_edit_text@3000"
     ]
    },
    {

@@ -28,7 +28,7 @@ object ActionFormat {
             is AutoAction.Expect -> o.str("exp", a.check.spec).long("to", a.timeoutMs)
             is AutoAction.Rules -> o.str("rules", a.spec)
             AutoAction.ToMain, AutoAction.Back, AutoAction.Snapshot,
-            AutoAction.Await, AutoAction.Launch, AutoAction.Home, AutoAction.Kill,
+            AutoAction.Await, AutoAction.Launch, AutoAction.Home,
             -> Unit
         }
         o.bool("ok", rec.ok).str("via", rec.via).str("why", rec.why).long("ms", rec.ms)

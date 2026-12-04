@@ -38,7 +38,6 @@ class AutoScriptsTest {
         assertEquals(AutoAction.Await, AutoScripts.action("await"))
         assertEquals(AutoAction.Launch, AutoScripts.action("launch"))
         assertEquals(AutoAction.Home, AutoScripts.action("home"))
-        assertEquals(AutoAction.Kill, AutoScripts.action("kill"))
         assertEquals(
             AutoAction.Expect(Check.TabIs(Tab.MESSAGES), 9_000),
             AutoScripts.action("expect:tab=MESSAGES@9000"),

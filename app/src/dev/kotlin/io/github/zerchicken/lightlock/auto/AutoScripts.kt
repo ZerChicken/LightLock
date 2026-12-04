@@ -26,7 +26,7 @@ data class AutoRoute(val id: String, val title: String, val steps: List<AutoStep
 /**
  * Parses assets/auto.json. Actions are strings: `toMain`, `back`, `snapshot`, `click:<view id>`,
  * `wait:<ms>`, `tap:<x>,<y>` (fractions), `swipe:<up|down|left|right>`, `setText:<view id>=<value>`, and for
- * the engine tests `await`, `launch`, `home`, `kill`, `expect:<check>[@<ms>]` (checks: `tab=<TAB>`, `view=<id>`,
+ * the engine tests `await`, `launch`, `home`, `expect:<check>[@<ms>]` (checks: `tab=<TAB>`, `view=<id>`,
  * `noview=<id>`, `focus=<id>`, `out`) and `rules:<default,master=on|off,RULE=on|off,...>`.
  * `loop:<n>` ... `end` repeats the actions in between.
  * A view id without a package prefix is an Instagram id. Throws [IllegalArgumentException] on bad input.
@@ -97,7 +97,6 @@ object AutoScripts {
             "await" -> AutoAction.Await
             "launch" -> AutoAction.Launch
             "home" -> AutoAction.Home
-            "kill" -> AutoAction.Kill
             "expect" -> expect(arg, at)
             "rules" -> rules(arg, at)
             "click" -> AutoAction.Click(arg.also { require(it.isNotEmpty()) { "click needs an id ($at)" } })

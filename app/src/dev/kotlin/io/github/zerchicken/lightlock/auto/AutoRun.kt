@@ -105,9 +105,6 @@ object AutoRun {
                 return
             }
             Recorder.onTrace("rules", describe(RulesStore.current, RulesStore.enabled.value))
-            // Instagram is in the background now: ending its process makes the opening a cold start.
-            val killed = service.automation.killInstagram()
-            Recorder.logAction(ActionRecord(AutoAction.Kill, killed.ok, killed.via, killed.why))
         } else {
             // The service must listen before Instagram opens, or the system does not report the active window.
             service.setRecording(true)

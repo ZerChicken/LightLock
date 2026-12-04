@@ -8,9 +8,6 @@
     <!-- Keeps the screen on during the automatic test run (the phone is not touched for a few minutes). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Lets the automatic run end Instagram's process (from the background) to test a cold start. Normal permission. -->
-    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
-
     <!-- Lets the recorder read Instagram's version name for the session header (no permission needed). -->
     <queries>
         <package android:name="com.instagram.android" />
