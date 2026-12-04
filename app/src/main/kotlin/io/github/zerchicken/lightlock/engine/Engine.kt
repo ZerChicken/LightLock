@@ -16,6 +16,9 @@ sealed interface Move {
     /** Press the system Back button once (closes the viewer that just opened). */
     data object Back : Move
 
+    /** Scroll the Home feed back by one page, so that nothing past the « Vous êtes à jour » marker shows. */
+    data object FeedBack : Move
+
     /**
      * Leave Instagram for the phone's home screen. The host first selects the allowed tab again, so
      * that the next opening of Instagram does not start on the Home tab.
@@ -94,6 +97,9 @@ class Engine(
     private val launchGraceMs: Long = 4_000,
     private val barWatchMs: Long = 2_000,
     private val reelsReloadMs: Long = 2_500,
+    private val verifyMs: Long = 2_500,
+    private val feedCheckMs: Long = 300,
+    private val feedBackCooldownMs: Long = 500,
 ) {
     /** The rules in force; the host replaces it when the user flips a switch. */
     @Volatile
@@ -126,6 +132,9 @@ class Engine(
     private var launchStartedPending = false
     private var launchResult: LaunchResult? = null
     private var barWatchUntil: Long? = null
+    private var verifyUntil: Long? = null
+    private var lastFeedCheckAt = Long.MIN_VALUE / 2
+    private var lastFeedBackAt = Long.MIN_VALUE / 2
     private var searchScreenOpen = false
 
     init {
@@ -154,10 +163,15 @@ class Engine(
         return at != null && now - at < userInputWindowMs
     }
 
-    /** True while the host should keep asking for the selected tab: a launch that is not on Messages yet, or a main window still without tab bar. */
+    /**
+     * True while the host should keep asking for the selected tab: a launch that is not on Messages
+     * yet, a main window still without tab bar, or a redirect not yet seen to have worked.
+     */
     fun isProbing(now: Long): Boolean {
         val launch = launchUntil
         if (launch != null && now < launch) return true
+        val verify = verifyUntil
+        if (verify != null && now < verify) return true
         val watch = barWatchUntil
         return watch != null && now < watch
     }
@@ -195,6 +209,11 @@ class Engine(
             }
             return probe(selected, now)
         }
+        val verify = verifyUntil
+        if (verify != null) {
+            if (now < verify) return verifyStep(selected, now)
+            verifyUntil = null
+        }
         val watch = barWatchUntil ?: return Move.None
         if (now >= watch) {
             barWatchUntil = null
@@ -204,6 +223,23 @@ class Engine(
         barWatchUntil = null
         currentTab = selected
         return afterMainWindow(selected, now)
+    }
+
+    /**
+     * A redirect was made a moment ago: if Instagram still shows a blocked tab, the click did not take
+     * (the tab bar was not ready, say) and is made again. The retries ask for nobody's leave, since a
+     * redirect only repeats what was already decided, but stop with the window, with the breaker's
+     * pause, and while a tap is being told from a Back press.
+     */
+    private fun verifyStep(selected: Tab?, now: Long): Move {
+        if (selected == null) return Move.None
+        currentTab = selected
+        if (!isBlocked(selected)) {
+            verifyUntil = null
+            return Move.None
+        }
+        if (deadline != null || breaker.isPaused(now)) return Move.None
+        return redirect(selected, now, user = true, verify = false)
     }
 
     private fun probe(selected: Tab?, now: Long): Move {
@@ -260,20 +296,24 @@ class Engine(
         lastSelectedTab = tab
         lastSelectedEventTime = eventTime
         currentTab = tab
+        // Only the main window has a tab bar: whatever other window was shown has gone.
+        otherWindowShown = false
         if (tab != Tab.SEARCH) searchScreenOpen = false
         if (tab == target) {
+            verifyUntil = null
             endLaunch(LaunchOutcome.MESSAGES, now)
         } else if (tab.allowed && launchUntil != null) {
             // A tab the user may stay on, selected during a launch: wait for the tap that confirms it.
             launchHoldUntil = now + userInputWindowMs
         }
-        if (!isBlocked(tab)) {
-            deadline = null
-            return if (tab == Tab.SEARCH) focusSearch(now) else Move.None
-        }
+        // Back from the Messages root shows Home with no click (D1), Home consultable or not: wait for a tap's click.
         if (tab == Tab.HOME && previous == Tab.MESSAGES && rules.isOn(Rule.BACK_EXIT)) {
             deadline = now + backWaitMs
             return Move.None
+        }
+        if (!isBlocked(tab)) {
+            deadline = null
+            return if (tab == Tab.SEARCH) focusSearch(now) else Move.None
         }
         return redirect(tab, now, user = swipedRecently(now))
     }
@@ -285,7 +325,7 @@ class Engine(
         if (tab == Tab.SEARCH || tab == Tab.PROFILE) endLaunch(LaunchOutcome.USER, now)
         if (tab == Tab.HOME && deadline != null) {
             deadline = null
-            return redirect(Tab.HOME, now, user = true)
+            return if (isBlocked(Tab.HOME)) redirect(Tab.HOME, now, user = true) else Move.None
         }
         if (tab != null && isBlocked(tab)) return onBlockedTabTapped(tab, now)
         // Tapping the Search tab again changes no selection, but it can bring the grid back (REC-07).
@@ -330,6 +370,7 @@ class Engine(
         deadline = null
         searchScreenOpen = false
         barWatchUntil = null
+        verifyUntil = null
         if (launch && rules.isOn(Rule.LAUNCH)) startLaunch(now)
         // A launch under way (this event or an earlier one, such as a launcher activity) is answered first.
         if (launchUntil != null) return probe(selected, now)
@@ -374,8 +415,9 @@ class Engine(
         if (redirectedAt != null && lastRedirectFrom == Tab.REELS && now - redirectedAt < reelsReloadMs) {
             return Move.None
         }
-        // On Home or Reels the tab rule is already at work; the pager there is the Reels tab itself.
-        if (currentTab == Tab.REELS || currentTab == Tab.HOME) return Move.None
+        // The Reels tab is itself a reel pager: blocked, the tab rule is at work; allowed, it is the user's choice.
+        // On Home the pager is the hidden Reels page unless Home is consultable, where a viewer may open.
+        if (currentTab == Tab.REELS || (currentTab == Tab.HOME && isBlocked(Tab.HOME))) return Move.None
         val opened = itemCount < 2
         val guard = viewerGuardUntil
         if (opened) {
@@ -404,17 +446,39 @@ class Engine(
         return if (act(now)) Move.Back else Move.None
     }
 
+    /**
+     * Whether the host should look for the end-of-feed marker on this scroll of a list: Home is shown,
+     * consultable and limited. Asked at most every [feedCheckMs], since each look is a call into Instagram.
+     */
+    fun wantsFeedScroll(now: Long): Boolean =
+        rules.homeLimited && currentTab == Tab.HOME && now - lastFeedCheckAt >= feedCheckMs
+
+    /**
+     * The result of the host's look for the « Vous êtes à jour » marker: [markerTop] is its top edge on
+     * screen, null if it is not showing, and [limit] the line it must not rise above. Past the line the
+     * feed is scrolled back; the user is not counted against the breaker, since they are the cause.
+     */
+    fun onFeedScrolled(markerTop: Int?, limit: Int, now: Long): Move {
+        lastFeedCheckAt = now
+        if (markerTop == null || markerTop >= limit) return Move.None
+        if (now - lastFeedBackAt < feedBackCooldownMs) return Move.None
+        lastFeedBackAt = now
+        return Move.FeedBack
+    }
+
     /** The host calls this at [deadline]. */
     fun onTick(now: Long): Move {
         val due = deadline ?: return Move.None
         if (now < due) return Move.None
         deadline = null
-        if (currentTab != Tab.HOME || !rules.isOn(Rule.HOME)) return Move.None
+        if (currentTab != Tab.HOME) return Move.None
         val shown = lastMainShownAt
         val grace = launchGraceUntil
-        if (grace != null && now <= grace) return redirect(Tab.HOME, now)
-        if (shown != null && now - shown <= launchWindowMs) return redirect(Tab.HOME, now)
-        if (!rules.isOn(Rule.BACK_EXIT)) return redirect(Tab.HOME, now)
+        // Home with no click: just after Instagram opened it is the opening; later it is Back from Messages.
+        val atLaunch = (grace != null && now <= grace) || (shown != null && now - shown <= launchWindowMs)
+        if (atLaunch || !rules.isOn(Rule.BACK_EXIT)) {
+            return if (isBlocked(Tab.HOME)) redirect(Tab.HOME, now) else Move.None
+        }
         if (!act(now)) return Move.None
         currentTab = null
         return Move.Leave
@@ -432,10 +496,12 @@ class Engine(
      * Sends the user to the target tab. A redirect that answers the user's own tap or swipe ([user])
      * is neither counted by the breaker nor held back by it.
      */
-    private fun redirect(from: Tab, now: Long, user: Boolean = false): Move {
+    private fun redirect(from: Tab, now: Long, user: Boolean = false, verify: Boolean = true): Move {
         val at = lastRedirectAt
         if (at != null && lastRedirectFrom == from && now - at < redirectCooldownMs) return Move.None
         if (!user && !act(now)) return Move.None
+        // The click may not take (tab bar not ready): the host keeps looking for a moment and the engine repeats it.
+        if (verify && launchUntil == null) verifyUntil = now + verifyMs
         lastRedirectAt = now
         lastRedirectFrom = from
         lastRedirectCounted = !user

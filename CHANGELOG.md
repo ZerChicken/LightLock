@@ -2,6 +2,15 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.8
+
+Interface par groupes, Accueil autorisable avec une limite, ouverture plus fiable.
+
+- **Interface** : l'accueil de l'app est réduit à l'essentiel. L'interrupteur général est à côté du titre ; les règles sont rangées en quatre groupes (Messages, Accueil, Reels, Recherche). Chaque groupe a un interrupteur à trois positions : *Aucun* (toutes les règles coupées), *Au choix* (chaque règle selon son interrupteur), *Tous* (toutes actives). Hors de *Au choix*, les interrupteurs du groupe sont grisés mais gardent leur position, qu'on retrouve en revenant sur *Au choix*.
+- **Accueil consultable** : « Accueil bloqué » coupé, l'onglet Accueil n'est plus renvoyé vers Messages. Par défaut le fil s'arrête à l'encart « Vous êtes à jour » (interrupteur « Arrêt à « Vous êtes à jour » ») : passé l'encart, le fil est ramené en arrière. L'Accueil reste bloqué par défaut. **L'identifiant de l'encart est supposé, pas mesuré** : cas ACC-01 et ACC-02 et parcours P11 pour le relever ; l'édition dev signale « marqueur vu » quand elle le trouve. Un reel ouvert depuis l'Accueil consultable suit la règle « un seul reel ».
+- **Ouverture** : un clic sur Messages qui n'a pas pris (barre d'onglets pas encore prête) est refait pendant 2,5 s, ce qui valait seulement pendant une ouverture reconnue. L'ouverture est reconnue après 5 s de silence au lieu de 15 s, et la mémoire d'une autre fenêtre est effacée dès qu'un onglet est sélectionné. L'édition dev dit pourquoi un clic sur Messages a échoué.
+- Retour depuis la racine des Messages quitte toujours Instagram, Accueil consultable ou non.
+
 ## 0.7
 
 Messages dès l'ouverture, interrupteur général, service visible en arrière-plan.

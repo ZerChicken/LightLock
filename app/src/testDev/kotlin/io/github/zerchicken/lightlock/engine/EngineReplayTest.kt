@@ -23,7 +23,8 @@ import org.junit.Test
  */
 class EngineReplayTest {
     private val mainActivity = "com.instagram.mainactivity.InstagramMainActivity"
-    private val QUIET_MS = 15_000L
+    private val QUIET_MS = 5_000L
+    private val RECORDER_ECHO_MS = 11_000L
 
     /** The moves the engine asked for, as `case:move`, in order; a move is `click-<tab>`, `focus-search`, `back` or `leave`. */
     private fun replay(name: String, from: Long = 0): List<String> {
@@ -42,6 +43,7 @@ class EngineReplayTest {
                 Move.Leave -> moves += "$case:leave"
                 is Move.ClickTab -> moves += "$case:click-${move.tab.viewId}"
                 Move.FocusSearch -> moves += "$case:focus-search"
+                Move.FeedBack -> moves += "$case:feed-back"
             }
         }
 
@@ -49,6 +51,9 @@ class EngineReplayTest {
         // after a long silence is a launch. The first event of a recording counts as one.
         var lastEventAt: Long? = null
         fun quietBefore(now: Long): Boolean = lastEventAt?.let { now - it >= QUIET_MS } ?: true
+        // The recorder re-announces Instagram's window a few seconds after each marker: its own doing,
+        // which the normal edition has not. Such events, when they would count as a launch, are left out.
+        var lastMarkerAt: Long? = null
 
         fun tickUntil(now: Long) {
             while (true) {
@@ -65,10 +70,17 @@ class EngineReplayTest {
             when (row["k"]?.jsonPrimitive?.contentOrNull) {
                 "m" -> {
                     tickUntil(t)
+                    lastMarkerAt = t
                     case = row["case"]?.jsonPrimitive?.contentOrNull ?: "?"
                 }
                 "e" -> {
                     tickUntil(t)
+                    val marker = lastMarkerAt
+                    if (row["type"]?.jsonPrimitive?.contentOrNull == "WINDOW_STATE_CHANGED" && quietBefore(t) &&
+                        lastEventAt != null && marker != null && t - marker in 1..RECORDER_ECHO_MS
+                    ) {
+                        continue
+                    }
                     val quiet = quietBefore(t)
                     lastEventAt = t
                     val src = row["src"]?.jsonPrimitive?.contentOrNull

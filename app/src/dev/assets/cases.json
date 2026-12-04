@@ -961,5 +961,23 @@
   "toValidate": "Revue du manifeste",
   "category": "Confiance",
   "observed": ""
+ },
+ {
+  "id": "ACC-01",
+  "scenario": "Accueil consultable : défiler le fil jusqu'à l'encart « Vous êtes à jour »",
+  "expected": "Le fil s'arrête à l'encart : on le voit, rien de ce qui suit ne s'affiche",
+  "priority": "P1",
+  "toValidate": "Identifiants de l'encart (Volume haut quand il est à l'écran), sa position, et si le défilement arrière du fil réussit",
+  "category": "Accueil",
+  "observed": ""
+ },
+ {
+  "id": "ACC-02",
+  "scenario": "Accueil consultable : insister pour défiler plus bas que l'encart",
+  "expected": "Le fil est ramené en arrière à chaque tentative, sans que le blocage s'arrête",
+  "priority": "P1",
+  "toValidate": "Délai du retour en arrière, nombre de tentatives avant que Instagram ne rende la main",
+  "category": "Accueil",
+  "observed": ""
  }
 ]

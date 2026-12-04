@@ -609,7 +609,10 @@ class EngineTest {
         assertTrue(engine.isProbing(100))
         assertEquals(Move.None, engine.onProbe(null, 100))
         assertEquals(click, engine.onProbe(Tab.HOME, 600))
-        assertFalse(engine.isProbing(700))
+        // The redirect is looked at for a moment: once Messages shows, the looking stops.
+        assertTrue(engine.isProbing(700))
+        assertEquals(Move.None, engine.onProbe(Tab.MESSAGES, 700))
+        assertFalse(engine.isProbing(800))
         assertNull(engine.takeLaunchResult())
     }
 
@@ -724,5 +727,152 @@ class EngineTest {
     @Test(expected = IllegalArgumentException::class)
     fun theTargetMustBeAnAllowedTab() {
         Engine(target = Tab.HOME)
+    }
+
+    @Test
+    fun aRedirectThatDidNotTakeIsRepeatedUntilMessagesShows() {
+        val engine = Engine()
+        // The tab bar shows Home when the main window opens; the first click is lost.
+        assertEquals(click, engine.onMainWindowShown(Tab.HOME, 0))
+        assertTrue(engine.isProbing(100))
+        // Inside the cooldown nothing is clicked twice...
+        assertEquals(Move.None, engine.onProbe(Tab.HOME, 100))
+        assertEquals(Move.None, engine.onProbe(Tab.HOME, 300))
+        // ...after it, Home still showing means the click did not take.
+        assertEquals(click, engine.onProbe(Tab.HOME, 500))
+        assertEquals(Move.None, engine.onProbe(Tab.MESSAGES, 600))
+        assertFalse(engine.isProbing(700))
+    }
+
+    @Test
+    fun theRepeatsOfARedirectStopAfterTwoAndAHalfSeconds() {
+        val engine = Engine()
+        engine.onMainWindowShown(Tab.REELS, 0)
+        assertTrue(engine.isProbing(2_400))
+        assertFalse(engine.isProbing(2_500))
+        assertEquals(Move.None, engine.onProbe(Tab.REELS, 2_600))
+    }
+
+    @Test
+    fun aRepeatedRedirectLeavesAnAllowedTabAlone() {
+        val engine = Engine()
+        engine.onMainWindowShown(Tab.HOME, 0)
+        // The user was quicker than the probe and chose Search.
+        assertEquals(Move.None, engine.onProbe(Tab.SEARCH, 200))
+        assertFalse(engine.isProbing(300))
+        assertEquals(Tab.SEARCH, engine.currentTab)
+    }
+
+    @Test
+    fun aRepeatedRedirectWaitsWhileABackPressIsBeingToldFromATap() {
+        val engine = Engine()
+        engine.onMainWindowShown(Tab.HOME, 0)
+        engine.onTabSelected(messages, 100, 100)
+        // Back from the Messages root: Home shows with no click, and the engine waits for a click.
+        assertEquals(Move.None, engine.onTabSelected(home, 2_000, 2_000))
+        assertEquals(Move.None, engine.onProbe(Tab.HOME, 2_100))
+    }
+
+    @Test
+    fun aTabSelectionClearsTheMemoryOfAnotherWindowSoTheNextOpeningIsALaunch() {
+        val engine = Engine()
+        engine.onOtherWindowShown(0)
+        engine.onTabSelected(profile, 1_000, 1_000)
+        // Left Instagram on the Profile tab, came back after a silence.
+        assertEquals(click, engine.onMainWindowShown(Tab.PROFILE, 60_000, quiet = true))
+    }
+
+    @Test
+    fun aMainWindowThatFollowsAnotherWindowIsNotAnOpeningEvenAfterASilence() {
+        val engine = Engine()
+        engine.onOtherWindowShown(0)
+        assertEquals(Move.None, engine.onMainWindowShown(Tab.PROFILE, 60_000, quiet = true))
+        assertFalse(engine.isProbing(60_100))
+    }
+
+    @Test
+    fun homeCanBeConsultedWhenItsRuleIsOff() {
+        val engine = Engine()
+        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.onTabSelected(search, 0, 0)
+        assertEquals(Move.None, engine.onTabSelected(home, 5_000, 5_000))
+        assertEquals(Tab.HOME, engine.currentTab)
+        assertEquals(Move.None, engine.onMainWindowShown(Tab.HOME, 9_000))
+        // Reels is still sent away.
+        assertEquals(click, engine.onTabSelected(reels, 12_000, 12_000))
+    }
+
+    @Test
+    fun aTapOnHomeFromMessagesIsLeftAloneWhenHomeIsConsultable() {
+        val engine = Engine()
+        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_100))
+        assertEquals(1_350L, engine.deadline)
+        assertEquals(Move.None, engine.onClicked(home, 1_150))
+        assertNull(engine.deadline)
+        assertEquals(Move.None, engine.onTick(1_400))
+    }
+
+    @Test
+    fun backFromTheMessagesRootStillLeavesInstagramWhenHomeIsConsultable() {
+        val engine = Engine()
+        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.None, engine.onTabSelected(home, 20_000, 20_100))
+        assertEquals(Move.Leave, engine.onTick(20_350))
+    }
+
+    @Test
+    fun aViewerOpenedFromAConsultableHomeIsWatchedOnce() {
+        val engine = Engine()
+        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.onTabSelected(home, 0, 0)
+        assertEquals(Move.None, engine.onPagerScrolled("clips_viewer_view_pager", 0, 0, -1, true, 1_000))
+        assertEquals(Move.Back, engine.onPagerScrolled("clips_viewer_view_pager", 0, 1, 8, true, 3_000))
+    }
+
+    @Test
+    fun theHomeFeedIsLookedAtOnlyWhileHomeIsConsultableAndLimited() {
+        val engine = Engine()
+        // Blocked Home: nothing to watch.
+        engine.onTabSelected(home, 0, 0)
+        assertFalse(engine.wantsFeedScroll(10_000))
+        engine.rules = BlockingRules().with(Rule.HOME, false)
+        assertTrue(engine.wantsFeedScroll(10_000))
+        engine.rules = BlockingRules().with(Rule.HOME, false).with(Rule.HOME_LIMIT, false)
+        assertFalse(engine.wantsFeedScroll(10_000))
+        // Another tab shown: nothing to watch either.
+        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.onTabSelected(messages, 11_000, 11_000)
+        assertFalse(engine.wantsFeedScroll(12_000))
+    }
+
+    @Test
+    fun theFeedIsScrolledBackOnceTheMarkerRisesAboveTheLimit() {
+        val engine = Engine()
+        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.onTabSelected(home, 0, 0)
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_200, 1_000))
+        assertEquals(Move.None, engine.onFeedScrolled(1_900, 1_200, 1_400))
+        assertEquals(Move.FeedBack, engine.onFeedScrolled(1_100, 1_200, 1_800))
+        // Looked at at most every 300 ms, undone at most every 500 ms.
+        assertFalse(engine.wantsFeedScroll(1_900))
+        assertTrue(engine.wantsFeedScroll(2_100))
+        assertEquals(Move.None, engine.onFeedScrolled(600, 1_200, 2_100))
+        assertEquals(Move.FeedBack, engine.onFeedScrolled(600, 1_200, 2_400))
+    }
+
+    @Test
+    fun theFeedLimitIsNotCountedAgainstTheBreaker() {
+        val engine = Engine()
+        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.onTabSelected(home, 0, 0)
+        var at = 1_000L
+        repeat(8) {
+            assertEquals(Move.FeedBack, engine.onFeedScrolled(100, 1_200, at))
+            at += 600
+        }
+        assertFalse(engine.isPaused(at))
     }
 }

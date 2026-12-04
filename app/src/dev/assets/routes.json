@@ -420,5 +420,20 @@
     "hint": "Dans Instagram : défile la messagerie, écris un message, regarde une vidéo."
    }
   ]
+ },
+ {
+  "id": "P11",
+  "title": "Accueil consultable",
+  "prep": "Dans LightLock, mets l'Accueil sur « Au choix » et coupe « Accueil bloqué » (laisse « Arrêt à « Vous êtes à jour » » activé). Va sur l'onglet Accueil avant de démarrer.",
+  "steps": [
+   {
+    "case": "ACC-01",
+    "hint": "Fais défiler l'Accueil jusqu'à l'encart « Vous êtes à jour » ; quand il est à l'écran, Volume haut (snapshot)."
+   },
+   {
+    "case": "ACC-02",
+    "hint": "Insiste pour descendre plus bas que l'encart, une dizaine de fois."
+   }
+  ]
  }
 ]

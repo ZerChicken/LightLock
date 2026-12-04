@@ -1,6 +1,7 @@
 package io.github.zerchicken.lightlock.accessibility
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.os.Build
@@ -34,9 +35,9 @@ internal const val ENGINE_EVENT_TYPES: Int =
  *
  * It never reads displayed text: sources are told apart by view id and window by class name. Looking
  * at the tree is limited to targeted searches by view id. No standing polling: the only timers are the
- * engine's own deadline, the short waits before clicking the search field and, at a launch only (the
- * first main-window event after a long silence), a look at the selected tab every 100 ms until
- * Messages shows or eight seconds have passed.
+ * engine's own deadline, the short waits before clicking the search field and, for a few seconds after
+ * a launch (the first window event after a short silence) or a redirect, a look at the selected tab
+ * every 100 ms until Messages shows (eight seconds at most for a launch, 2.5 s for a redirect).
  */
 internal class EngineHost(
     private val service: AccessibilityService,
@@ -50,6 +51,8 @@ internal class EngineHost(
     private var probeScheduled = false
     private var lastEventAt: Long? = null
     private var focusTriesLeft = 0
+    private var lastClickReportAt = Long.MIN_VALUE / 2
+    private var feedMarkerReported = false
     private val focus = Runnable { onFocusSearch() }
 
     /** The service delivers every event of its three subscribed types here. */
@@ -71,9 +74,15 @@ internal class EngineHost(
             }
 
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                // Lists scroll all the time and only view pagers matter: they are told apart by
-                // class, which costs no call to Instagram.
-                if (!isViewPager(event)) return
+                // Lists scroll all the time and only view pagers matter, told apart by class, which
+                // costs no call to Instagram. The one other thing of interest is the Home feed, and
+                // only while Home is consultable and limited.
+                if (!isViewPager(event)) {
+                    if (engine.wantsFeedScroll(now)) {
+                        perform(engine.onFeedScrolled(feedMarkerTop(), feedLimit(), now))
+                    }
+                    return
+                }
                 val source = event.source ?: return
                 try {
                     perform(
@@ -114,6 +123,7 @@ internal class EngineHost(
         }
         reportLaunch()
         schedule()
+        scheduleProbe()
     }
 
     /** Cancels what is pending; the service is going away. */
@@ -182,6 +192,7 @@ internal class EngineHost(
                 is Move.ClickTab -> clickTab(move.tab)
                 Move.FocusSearch -> startFocusSearch()
                 Move.Back -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+                Move.FeedBack -> scrollFeedBack()
                 Move.Leave -> {
                     // Messages first, so that Instagram does not wait on Home the next time.
                     clickTab(Tab.MESSAGES)
@@ -267,17 +278,118 @@ internal class EngineHost(
         }
     }
 
+    /**
+     * Clicks a tab of the bar. A click that does not go through is not final: during a launch, and for a
+     * moment after any redirect, the engine asks again. The development edition says why, at most once
+     * in a while, so that the retries do not pile up messages.
+     */
     private fun clickTab(tab: Tab) {
-        val root = instagramRoot() ?: return
+        val outcome = try {
+            tryClickTab(tab)
+        } catch (ignored: RuntimeException) {
+            FocusOutcome.REFUSED
+        }
+        if (outcome == FocusOutcome.DONE) return
+        val report = diagnostics ?: return
+        val now = SystemClock.uptimeMillis()
+        if (now - lastClickReportAt < CLICK_REPORT_GAP_MS) return
+        lastClickReportAt = now
+        report("clic Messages : ${outcome.code}")
+    }
+
+    private fun tryClickTab(tab: Tab): FocusOutcome {
+        val root = instagramRoot() ?: return FocusOutcome.NO_WINDOW
         try {
-            val node = findVisible(root, tab.viewId) ?: return
+            val node = findTabNode(root, tab.viewId) ?: return FocusOutcome.ABSENT
             try {
-                if (node.isClickable) node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                return if (clickWithAncestors(node)) FocusOutcome.DONE else FocusOutcome.REFUSED
             } finally {
                 recycle(node)
             }
         } finally {
             recycle(root)
+        }
+    }
+
+    /** The node of a tab, visible if possible: while Instagram opens, the bar may not count as visible yet. */
+    private fun findTabNode(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? {
+        val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/$id")
+        if (nodes.isNullOrEmpty()) return null
+        var best: AccessibilityNodeInfo? = null
+        for (node in nodes) {
+            if (best == null || (!best.isVisibleToUser && node.isVisibleToUser)) {
+                if (best != null) recycle(best)
+                best = node
+            } else {
+                recycle(node)
+            }
+        }
+        return best
+    }
+
+    /** Top edge on screen of the « Vous êtes à jour » marker if it is showing, otherwise null. */
+    private fun feedMarkerTop(): Int? {
+        val root = instagramRoot() ?: return null
+        try {
+            for (id in FEED_END_IDS) {
+                val node = findVisible(root, id) ?: continue
+                try {
+                    val bounds = Rect()
+                    node.getBoundsInScreen(bounds)
+                    if (!feedMarkerReported) {
+                        feedMarkerReported = true
+                        diagnostics?.invoke("limite : marqueur « à jour » vu")
+                    }
+                    return bounds.top
+                } finally {
+                    recycle(node)
+                }
+            }
+            feedMarkerReported = false
+            return null
+        } finally {
+            recycle(root)
+        }
+    }
+
+    /** The line the marker may not rise above: half way up the screen. */
+    private fun feedLimit(): Int = (service.resources.displayMetrics.heightPixels * FEED_LIMIT_FRACTION).toInt()
+
+    /** Scrolls the list that holds the marker back by one page. */
+    private fun scrollFeedBack() {
+        val root = instagramRoot() ?: return
+        try {
+            for (id in FEED_END_IDS) {
+                val node = findVisible(root, id) ?: continue
+                try {
+                    scrollBackFrom(node)
+                } finally {
+                    recycle(node)
+                }
+                return
+            }
+        } finally {
+            recycle(root)
+        }
+    }
+
+    /** Scrolls back the node or the first scrollable ancestor within a few levels. */
+    private fun scrollBackFrom(node: AccessibilityNodeInfo): Boolean {
+        var current: AccessibilityNodeInfo = node
+        var depth = 0
+        while (true) {
+            val owned = current !== node
+            if (current.isScrollable && current.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
+                if (owned) recycle(current)
+                return true
+            }
+            val parent = current.parent
+            if (owned) recycle(current)
+            if (parent == null || ++depth > MAX_SCROLL_ANCESTORS) {
+                if (parent != null) recycle(parent)
+                return false
+            }
+            current = parent
         }
     }
 
@@ -363,12 +475,29 @@ internal class EngineHost(
 
         /**
          * Instagram sends nothing while it is off screen, and every navigation inside it starts with a
-         * click or a scroll: a main-window event after this long a silence is Instagram being opened.
+         * click or a scroll: a window event after this long a silence is Instagram being opened (or
+         * brought back: leaving it and coming back takes a few seconds at the least).
          */
-        const val QUIET_MS = 15_000L
+        const val QUIET_MS = 5_000L
 
         /** Views up the tree that may carry the click when the field itself is not clickable. */
         const val MAX_CLICK_ANCESTORS = 3
+
+        /** Levels up from the marker to look for the list that scrolls. */
+        const val MAX_SCROLL_ANCESTORS = 8
+
+        /** Least time between two reports of a failed tab click, in the development edition. */
+        const val CLICK_REPORT_GAP_MS = 3_000L
+
+        /**
+         * Views of the « Vous êtes à jour » unit of the Home feed. NOT MEASURED on the A23: these names
+         * are a guess, to be replaced with what a snapshot of that unit shows (Volume haut in the
+         * development edition). The development edition says when one of them is found.
+         */
+        val FEED_END_IDS = listOf("end_of_feed_demarcator_container", "end_of_feed_demarcator_title")
+
+        /** The marker may rise to this fraction of the screen height from the top, and no higher. */
+        const val FEED_LIMIT_FRACTION = 0.5
 
         /** The search field of the Search tab, a button until clicked (A23, Instagram 457). */
         const val SEARCH_FIELD_ID = "action_bar_search_edit_text"

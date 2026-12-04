@@ -106,3 +106,5 @@ PRI-01,Manifeste fusionné sans permission INTERNET,Vérification automatique en
 PRI-02,"Aucune lecture de texte de message ; libellé lu uniquement via une fonction unique, limitée aux onglets",Règle de lint dans la CI,P0,À tester,Lister les nœuds dont le libellé est lu,Confiance,
 PRI-03,Diagnostic exportable,"Uniquement des identifiants et noms de classes, jamais de texte ; export manuel",P1,À tester,Relire un export complet,Confiance,
 PRI-04,"Aucun service ni récepteur inutile (démarrage, réseau, notifications)",Manifeste minimal,P1,À tester,Revue du manifeste,Confiance,
+ACC-01,Accueil consultable : défiler le fil jusqu'à l'encart « Vous êtes à jour »,"Le fil s'arrête à l'encart : on le voit, rien de ce qui suit ne s'affiche",P1,À tester,"Identifiants de l'encart (Volume haut quand il est à l'écran), sa position, et si le défilement arrière du fil réussit",Accueil,
+ACC-02,Accueil consultable : insister pour défiler plus bas que l'encart,"Le fil est ramené en arrière à chaque tentative, sans que le blocage s'arrête",P1,À tester,"Délai du retour en arrière, nombre de tentatives avant que Instagram ne rende la main",Accueil,
