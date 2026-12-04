@@ -15,9 +15,14 @@ class EngineTest {
     private val cell = "com.instagram.android:id/layout_container"
     private val click = Move.ClickTab(Tab.MESSAGES)
 
+    /** Home blocked, which is not the default: most of these tests are about the tabs being redirected. */
+    private val homeBlocked = BlockingRules().with(Rule.HOME, true)
+
+    private fun newEngine() = Engine().also { it.rules = homeBlocked }
+
     @Test
     fun allowedTabsAreLeftAlone() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.None, engine.onTabSelected(messages, 0, 0))
         assertEquals(Move.FocusSearch, engine.onTabSelected(search, 5_000, 5_000))
         assertEquals(Move.None, engine.onTabSelected(profile, 10_000, 10_000))
@@ -27,7 +32,7 @@ class EngineTest {
 
     @Test
     fun reelsAndHomeFromAnotherTabSendTheUserToMessages() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(click, engine.onTabSelected(reels, 0, 0))
         assertEquals(Move.None, engine.onTabSelected(messages, 200, 200))
         assertEquals(Move.FocusSearch, engine.onTabSelected(search, 5_000, 5_000))
@@ -36,7 +41,7 @@ class EngineTest {
 
     @Test
     fun eachSelectionIsSentTwiceAndActedOnOnce() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(click, engine.onTabSelected(reels, 1_000, 1_100))
         assertEquals(Move.None, engine.onTabSelected(reels, 1_003, 1_700))
         assertEquals(Move.None, engine.onTabSelected(reels, 1_150, 1_800))
@@ -44,7 +49,7 @@ class EngineTest {
 
     @Test
     fun thingsThatAreNotTabsAreIgnored() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.None, engine.onTabSelected(null, 0, 0))
         assertEquals(Move.None, engine.onTabSelected("android:id/text1", 10, 10))
         assertEquals(click, engine.onTabSelected(home, 20, 20))
@@ -52,7 +57,7 @@ class EngineTest {
 
     @Test
     fun aTapOnHomeFromMessagesIsRedirectedAsSoonAsItsClickArrives() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_100))
         assertEquals(1_350L, engine.deadline)
@@ -64,7 +69,7 @@ class EngineTest {
 
     @Test
     fun homeWithoutAClickIsTheBackPressAndTheUserLeavesInstagram() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_100))
         assertEquals(Move.None, engine.onTick(1_200))
@@ -77,7 +82,7 @@ class EngineTest {
 
     @Test
     fun homeAfterALaunchIsRedirectedNotAnsweredWithBack() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         // Instagram restarts: the stale state says Messages, the selection arrives before the window event.
         assertEquals(Move.None, engine.onTabSelected(home, 5_000, 5_100))
@@ -88,7 +93,7 @@ class EngineTest {
 
     @Test
     fun aWindowEventJustBeforeTheDeadlineStillMeansLaunch() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.None, engine.onMainWindowShown(Tab.MESSAGES, 900))
         assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_000))
@@ -97,7 +102,7 @@ class EngineTest {
 
     @Test
     fun aWindowEventLongBeforeDoesNotHideARealBackPress() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(Tab.MESSAGES, 0)
         assertEquals(Move.None, engine.onTabSelected(home, 20_000, 20_000))
         assertEquals(Move.Leave, engine.onTick(20_250))
@@ -105,7 +110,7 @@ class EngineTest {
 
     @Test
     fun theMainWindowReportsTheTabAtLaunchAndResume() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(click, engine.onMainWindowShown(Tab.HOME, 0))
         assertEquals(Move.None, engine.onMainWindowShown(Tab.MESSAGES, 5_000))
         assertEquals(Tab.MESSAGES, engine.currentTab)
@@ -116,14 +121,14 @@ class EngineTest {
 
     @Test
     fun theLaunchRedirectAndTheSelectionEventAreOneAction() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(click, engine.onMainWindowShown(Tab.HOME, 0))
         assertEquals(Move.None, engine.onTabSelected(home, 50, 120))
     }
 
     @Test
     fun backFromSearchOrProfileLandsOnHomeAndGoesToMessages() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         assertEquals(click, engine.onTabSelected(home, 1_000, 1_000))
         engine.onTabSelected(messages, 1_200, 1_200)
@@ -133,7 +138,7 @@ class EngineTest {
 
     @Test
     fun whatOpensRightAfterATapOnAnExplorerCellIsClosed() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         assertTrue(engine.wantsClickSource(5_000))
         assertEquals(Move.None, engine.onClicked(cell, 10_000))
@@ -144,7 +149,7 @@ class EngineTest {
     @Test
     fun aTapOnTheGridWhoseSourceWasLostIsStillClosed() {
         // ENG-REE-15 on the A23: the click reached the service with no source, the long video 60 ms later.
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         assertEquals(Move.None, engine.onClicked(null, 29_323))
         assertEquals(Move.Back, engine.onOtherWindowShown(29_383))
@@ -152,7 +157,7 @@ class EngineTest {
 
     @Test
     fun aClickWithoutSourceOnTheSearchScreenIsNotAGridTap() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         engine.onSearchField(true, 1_000)
         engine.onClicked(null, 10_000)
@@ -161,7 +166,7 @@ class EngineTest {
 
     @Test
     fun theEnginesOwnClickOnTheSearchFieldIsNotAGridTap() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.FocusSearch, engine.onTabSelected(search, 0, 0))
         engine.onClicked(null, 600)
         assertEquals(Move.None, engine.onOtherWindowShown(900))
@@ -169,7 +174,7 @@ class EngineTest {
 
     @Test
     fun aClickWithoutSourceOutsideTheSearchTabIsNotAGridTap() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(profile, 0, 0)
         engine.onClicked(null, 10_000)
         assertEquals(Move.None, engine.onOtherWindowShown(10_300))
@@ -177,7 +182,7 @@ class EngineTest {
 
     @Test
     fun aWindowThatOpensLongAfterAnExplorerTapIsLeftAlone() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         engine.onClicked(cell, 10_000)
         assertEquals(Move.None, engine.onOtherWindowShown(12_100))
@@ -185,7 +190,7 @@ class EngineTest {
 
     @Test
     fun clicksOutsideTheSearchTabAreNotLookedAt() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertFalse(engine.wantsClickSource(5_000))
         assertEquals(Move.None, engine.onClicked(cell, 10_000))
@@ -194,7 +199,7 @@ class EngineTest {
 
     @Test
     fun otherClicksInTheSearchTabDoNotCount() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         engine.onClicked("com.instagram.android:id/action_bar_search_edit_text", 10_000)
         assertEquals(Move.None, engine.onOtherWindowShown(10_300))
@@ -202,7 +207,7 @@ class EngineTest {
 
     @Test
     fun aLoopAgainstInstagramEndsInAPauseThenResumes() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         assertEquals(click, engine.onTabSelected(home, 100, 100))
         engine.onTabSelected(search, 200, 200)
@@ -221,7 +226,7 @@ class EngineTest {
 
     @Test
     fun backAndRedirectsShareTheSameBreaker() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         engine.onTabSelected(home, 100, 100)
         assertEquals(Move.Leave, engine.onTick(350))
@@ -235,7 +240,7 @@ class EngineTest {
 
     @Test
     fun theFirstReelOfAViewerIsLeftAlone() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, -1, true, 1_000))
         assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, 4, true, 2_000))
@@ -243,7 +248,7 @@ class EngineTest {
 
     @Test
     fun goingOnToTheNextReelClosesTheViewer() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         engine.onPagerScrolled(pager, 0, 0, -1, true, 1_000)
         assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 3, true, 5_000))
@@ -251,7 +256,7 @@ class EngineTest {
 
     @Test
     fun strayEventsAfterTheBackAreIgnoredUntilAViewerOpensAgain() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 7, true, 5_000))
         assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 7, true, 5_100))
@@ -262,7 +267,7 @@ class EngineTest {
 
     @Test
     fun aViewerThatSurvivedTheBackIsClosedAgainOnceTheGuardEnds() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 7, true, 5_000))
         assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 7, true, 7_900))
@@ -271,14 +276,14 @@ class EngineTest {
 
     @Test
     fun aViewerRestoredOnALaterPageIsClosed() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, -1, true, 5_000))
     }
 
     @Test
     fun theHiddenPagerOfTheReelsTabAndOtherPagersAreIgnored() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(profile, 0, 0)
         assertEquals(Move.None, engine.onPagerScrolled(pager, 2, 2, 6, false, 1_000))
         assertEquals(Move.None, engine.onPagerScrolled("com.instagram.android:id/profile_viewpager", 2, 2, 4, true, 2_000))
@@ -288,14 +293,14 @@ class EngineTest {
 
     @Test
     fun onTheReelsTabThePagerIsLeftToTheTabRule() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(click, engine.onTabSelected(reels, 0, 0))
         assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 6, true, 100))
     }
 
     @Test
     fun aReelThatOpensRightAfterATapOnAnExplorerCellIsClosed() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         engine.onClicked(cell, 10_000)
         assertEquals(Move.Back, engine.onPagerScrolled(pager, 0, 0, -1, true, 10_300))
@@ -305,7 +310,7 @@ class EngineTest {
 
     @Test
     fun aReelThatOpensLongAfterAnExplorerTapIsLeftAlone() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         engine.onClicked(cell, 10_000)
         assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, -1, true, 12_500))
@@ -313,14 +318,14 @@ class EngineTest {
 
     @Test
     fun aReelOpenedFromAProfileIsLeftAlone() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(profile, 0, 0)
         assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, -1, true, 10_000))
     }
 
     @Test
     fun pagerClosuresShareTheBreaker() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         for (round in 0 until 4) {
             val t = round * 200L
@@ -334,14 +339,14 @@ class EngineTest {
 
     @Test
     fun theSearchFieldIsClickedOnceForTheTwoEventsOfOneSelection() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.FocusSearch, engine.onTabSelected(search, 1_000, 1_000))
         assertEquals(Move.None, engine.onTabSelected(search, 1_030, 1_030))
     }
 
     @Test
     fun theSearchFieldIsClickedAgainOnLaterVisitsButNotRightAfterALaunch() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.FocusSearch, engine.onMainWindowShown(Tab.SEARCH, 1_000))
         // The tab selection that Instagram reports just after the window is the same arrival.
         assertEquals(Move.None, engine.onTabSelected(search, 1_200, 1_200))
@@ -351,7 +356,7 @@ class EngineTest {
 
     @Test
     fun tappingTheSearchTabAgainClicksTheFieldAgain() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.FocusSearch, engine.onTabSelected(search, 1_000, 1_000))
         // The click that goes with the selection is the same arrival...
         assertEquals(Move.None, engine.onClicked(search, 1_050))
@@ -361,7 +366,7 @@ class EngineTest {
 
     @Test
     fun aSearchTabClickFromAnotherTabIsLeftToTheSelection() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.None, engine.onClicked(search, 100))
     }
@@ -373,7 +378,7 @@ class EngineTest {
 
     @Test
     fun theSearchFieldIsLeftAloneWhileTheBreakerPausesTheEngine() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         runAway(engine)
         assertTrue(engine.isPaused(2_600))
@@ -382,7 +387,7 @@ class EngineTest {
 
     @Test
     fun theUserIsToldOnceWhenTheBreakerTrips() {
-        val engine = Engine()
+        val engine = newEngine()
         assertFalse(engine.takePauseNotice())
         engine.onTabSelected(messages, 0, 0)
         for (i in 0 until 3) engine.onTabSelected(reels, 1_000L + i * 500, 1_000L + i * 500)
@@ -402,7 +407,7 @@ class EngineTest {
 
     @Test
     fun tappingTheBlockedTabsAsFastAsPossibleNeverTripsTheBreaker() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         for (i in 0 until 20) {
             assertEquals("tap $i", click, tabTap(engine, if (i % 2 == 0) reels else home, 1_000L + i * 450))
@@ -413,7 +418,7 @@ class EngineTest {
 
     @Test
     fun swipingToTheBlockedTabsAsFastAsPossibleNeverTripsTheBreaker() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         for (i in 0 until 20) {
             val t = 1_000L + i * 450
@@ -425,7 +430,7 @@ class EngineTest {
 
     @Test
     fun aTapWhileTheBreakerPausesTheEngineIsStillRedirected() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         runAway(engine)
         assertTrue(engine.isPaused(2_600))
@@ -437,7 +442,7 @@ class EngineTest {
 
     @Test
     fun aRedirectTheUserCausedIsTakenOffTheBreakersBooks() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         // Three redirects nobody asked for, then a tap whose redirect would have been the fourth.
         for (i in 0 until 3) engine.onTabSelected(reels, 1_000L + i * 500, 1_000L + i * 500)
@@ -451,11 +456,11 @@ class EngineTest {
 
     @Test
     fun aSwitchedOffRuleLeavesItsTabAlone() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.HOME, false)
         assertEquals(Move.None, engine.onTabSelected(home, 0, 0))
         assertEquals(click, engine.onTabSelected(reels, 1_000, 1_000))
-        engine.rules = BlockingRules().with(Rule.REELS, false)
+        engine.rules = homeBlocked.with(Rule.REELS, false)
         assertEquals(Move.None, engine.onTabSelected(reels, 5_000, 5_000))
         assertEquals(Move.None, engine.onMainWindowShown(Tab.REELS, 6_000))
         assertEquals(click, engine.onMainWindowShown(Tab.HOME, 7_000))
@@ -463,8 +468,8 @@ class EngineTest {
 
     @Test
     fun withoutTheOneReelRuleTheViewerMayScroll() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.ONE_REEL, false)
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.ONE_REEL, false)
         engine.onTabSelected(messages, 0, 0)
         engine.onPagerScrolled(pager, 0, 0, -1, true, 1_000)
         assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 3, true, 5_000))
@@ -472,8 +477,8 @@ class EngineTest {
 
     @Test
     fun withoutTheExplorerRuleItsCellsOpenWhateverTheyOpen() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.EXPLORER, false)
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.EXPLORER, false)
         engine.onTabSelected(search, 0, 0)
         engine.onClicked(cell, 10_000)
         assertEquals(Move.None, engine.onOtherWindowShown(10_400))
@@ -482,8 +487,8 @@ class EngineTest {
 
     @Test
     fun withoutTheSearchRuleTheFieldIsNotClicked() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.SEARCH_FIELD, false)
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.SEARCH_FIELD, false)
         assertEquals(Move.None, engine.onTabSelected(search, 0, 0))
         assertEquals(Move.None, engine.onClicked(search, 5_000))
         assertEquals(Move.None, engine.onMainWindowShown(Tab.SEARCH, 9_000))
@@ -491,8 +496,8 @@ class EngineTest {
 
     @Test
     fun withoutTheBackRuleBackFromMessagesStaysOnMessages() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.BACK_EXIT, false)
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.BACK_EXIT, false)
         engine.onTabSelected(messages, 0, 0)
         // Back selects Home with no click: nothing waits, the user is sent straight back to Messages.
         assertEquals(click, engine.onTabSelected(home, 1_000, 1_000))
@@ -503,7 +508,7 @@ class EngineTest {
 
     @Test
     fun aLaunchOnAnotherTabSendsTheUserToMessagesAndKeepsAskingUntilMessagesShows() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(click, engine.onMainWindowShown(Tab.SEARCH, 0, quiet = true))
         assertTrue(engine.isProbing(100))
         // The click was not taken yet: the next looks do not click again before the cooldown ends.
@@ -517,7 +522,7 @@ class EngineTest {
 
     @Test
     fun aLaunchWithoutTabBarWaitsForTheBarAndThenRedirects() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.None, engine.onMainWindowShown(null, 0, quiet = true))
         for (t in 100L..1_000L step 100) assertEquals(Move.None, engine.onProbe(null, t))
         assertTrue(engine.isProbing(1_000))
@@ -530,7 +535,7 @@ class EngineTest {
     fun aLaunchOnATabBarWithNoTabSelectedClicksMessagesAfterAShortWait() {
         // ENG-DEM-01 on the A23 (build 31): the feed shows, the bar is there and no tab is selected, for
         // over 13 s; no selection event ever comes.
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.None, engine.onMainWindowShown(null, 0, quiet = true, barShown = true))
         for (t in 100L..400L step 100) assertEquals(Move.None, engine.onProbe(null, t, barShown = true))
         assertEquals(click, engine.onProbe(null, 500, barShown = true))
@@ -544,7 +549,7 @@ class EngineTest {
 
     @Test
     fun aTabBarThatAppearsBeforeTheWaitIsOverIsNotClickedBlindly() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0, quiet = true, barShown = true)
         assertEquals(Move.None, engine.onProbe(null, 300, barShown = true))
         // Home gets selected on its own: the usual redirect, not a blind click.
@@ -553,7 +558,7 @@ class EngineTest {
 
     @Test
     fun noTabBarMeansNoBlindClick() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0, quiet = true, barShown = false)
         for (t in 100L..3_000L step 100) assertEquals(Move.None, engine.onProbe(null, t, barShown = false))
         // A bar that comes and goes starts the wait again.
@@ -566,20 +571,20 @@ class EngineTest {
 
     @Test
     fun blindClicksAreFewAndOnlyDuringALaunch() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0, quiet = true, barShown = true)
         var clicks = 0
         for (t in 100L..7_900L step 100) if (engine.onProbe(null, t, barShown = true) == click) clicks++
         assertEquals(5, clicks)
         // A main window that is not a launch is left alone, whatever the bar shows.
-        val other = Engine()
+        val other = newEngine()
         assertEquals(Move.None, other.onMainWindowShown(null, 0, quiet = false, barShown = true))
         assertEquals(Move.None, other.onProbe(null, 2_000, barShown = true))
     }
 
     @Test
     fun theLaunchGivesUpAfterEightSeconds() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0, quiet = true)
         assertTrue(engine.isProbing(7_900))
         assertFalse(engine.isProbing(8_000))
@@ -588,7 +593,7 @@ class EngineTest {
 
     @Test
     fun aMainWindowInTheMiddleOfNavigationIsNotALaunch() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.None, engine.onMainWindowShown(Tab.PROFILE, 0, quiet = false))
         assertFalse(engine.isProbing(100))
         assertEquals(Move.FocusSearch, engine.onMainWindowShown(Tab.SEARCH, 5_000, quiet = false))
@@ -596,7 +601,7 @@ class EngineTest {
 
     @Test
     fun returningFromAnotherInstagramWindowIsNotALaunchEvenAfterALongSilence() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onOtherWindowShown(0)
         assertEquals(Move.None, engine.onMainWindowShown(Tab.PROFILE, 60_000, quiet = true))
         assertFalse(engine.isProbing(60_100))
@@ -604,8 +609,8 @@ class EngineTest {
 
     @Test
     fun withoutTheLaunchRuleOnlyBlockedTabsAreRedirected() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.LAUNCH, false)
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.LAUNCH, false)
         assertEquals(Move.None, engine.onMainWindowShown(Tab.PROFILE, 0, quiet = true))
         assertFalse(engine.isProbing(100))
         assertEquals(click, engine.onMainWindowShown(Tab.HOME, 5_000, quiet = true))
@@ -613,7 +618,7 @@ class EngineTest {
 
     @Test
     fun aTapOnSearchOrProfileDuringALaunchEndsIt() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0, quiet = true)
         assertEquals(Move.FocusSearch, engine.onTabSelected(search, 400, 400))
         // Selected a moment ago, not yet clicked: the launch waits for the click that proves a finger.
@@ -625,7 +630,7 @@ class EngineTest {
 
     @Test
     fun aSelectionOfSearchOrProfileThatNoTapFollowsIsSentToMessagesAfterAShortWait() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0, quiet = true)
         engine.onTabSelected(profile, 400, 400)
         assertEquals(Move.None, engine.onProbe(Tab.PROFILE, 900))
@@ -634,7 +639,7 @@ class EngineTest {
 
     @Test
     fun aHomeThatInstagramShowsLateAfterALaunchIsRedirectedNotAnExit() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(Tab.MESSAGES, 0, quiet = true)
         engine.onTabSelected(messages, 100, 100)
         // Instagram flips to Home by itself 1.8 s after the launch: no click follows it.
@@ -648,7 +653,7 @@ class EngineTest {
 
     @Test
     fun aColdStartThroughAnotherWindowIsALaunchToo() {
-        val engine = Engine()
+        val engine = newEngine()
         // The launcher activity comes first, the main window 300 ms later (not quiet any more).
         assertEquals(Move.None, engine.onOtherWindowShown(0, quiet = true))
         assertTrue(engine.takeLaunchStarted())
@@ -664,7 +669,7 @@ class EngineTest {
 
     @Test
     fun anotherWindowDuringALaunchDoesNotEndIt() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onOtherWindowShown(0, quiet = true)
         engine.onOtherWindowShown(500)
         assertTrue(engine.isProbing(1_000))
@@ -672,7 +677,7 @@ class EngineTest {
 
     @Test
     fun aLaunchThatNeverReachesMessagesReportsTheTimeout() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(Tab.PROFILE, 0, quiet = true)
         assertEquals(Move.None, engine.onProbe(null, 8_000))
         assertEquals(LaunchResult(LaunchOutcome.TIMEOUT, 8_000), engine.takeLaunchResult())
@@ -681,7 +686,7 @@ class EngineTest {
 
     @Test
     fun aLaunchEndedByATapReportsTheUsersChoice() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0, quiet = true)
         engine.onClicked(profile, 700)
         assertEquals(LaunchResult(LaunchOutcome.USER, 700), engine.takeLaunchResult())
@@ -689,7 +694,7 @@ class EngineTest {
 
     @Test
     fun aMainWindowWithoutTabBarIsWatchedForAShortWhileEvenWithoutALaunch() {
-        val engine = Engine()
+        val engine = newEngine()
         assertEquals(Move.None, engine.onMainWindowShown(null, 0))
         assertTrue(engine.isProbing(100))
         assertEquals(Move.None, engine.onProbe(null, 100))
@@ -703,7 +708,7 @@ class EngineTest {
 
     @Test
     fun theWatchForTheTabBarGivesUpAfterTwoSeconds() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0)
         assertTrue(engine.isProbing(1_900))
         assertFalse(engine.isProbing(2_000))
@@ -712,7 +717,7 @@ class EngineTest {
 
     @Test
     fun theWatchedTabBarOnSearchGetsItsFieldClickedAndAllowedTabsAreLeftAlone() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(null, 0)
         assertEquals(Move.FocusSearch, engine.onProbe(Tab.SEARCH, 300))
         engine.onMainWindowShown(null, 5_000)
@@ -723,7 +728,7 @@ class EngineTest {
 
     @Test
     fun theReloadOfTheReelsTabRightAfterARedirectIsIgnored() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(click, engine.onTabSelected(reels, 1_000, 1_000))
         engine.onTabSelected(messages, 1_200, 1_200)
@@ -738,7 +743,7 @@ class EngineTest {
 
     @Test
     fun spammingTheReelsTabNeverClosesAnything() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         for (i in 0 until 12) {
             val t = 1_000L + i * 450
@@ -753,7 +758,7 @@ class EngineTest {
 
     @Test
     fun theFocusLeavingTheSearchFieldSendsTheUserToMessages() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         assertTrue(engine.wantsSearchFieldEvents())
         assertEquals(Move.None, engine.onSearchField(focused = true, now = 400))
@@ -766,14 +771,14 @@ class EngineTest {
 
     @Test
     fun anUnfocusedFieldNeverSeenFocusedIsLeftAlone() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(search, 0, 0)
         assertEquals(Move.None, engine.onSearchField(focused = false, now = 500))
     }
 
     @Test
     fun theSearchFieldIsOnlyWatchedOnTheSearchTab() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onTabSelected(messages, 0, 0)
         assertFalse(engine.wantsSearchFieldEvents())
         assertEquals(Move.None, engine.onSearchField(focused = true, now = 100))
@@ -788,8 +793,8 @@ class EngineTest {
 
     @Test
     fun withoutTheSearchBackRuleTheFocusIsNotWatched() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.SEARCH_BACK, false)
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.SEARCH_BACK, false)
         engine.onTabSelected(search, 0, 0)
         assertFalse(engine.wantsSearchFieldEvents())
         engine.onSearchField(focused = true, now = 400)
@@ -798,7 +803,7 @@ class EngineTest {
 
     @Test
     fun leavingTheSearchScreenDoesNotCountForTheBreaker() {
-        val engine = Engine()
+        val engine = newEngine()
         for (i in 0 until 10) {
             val t = i * 10_000L
             engine.onTabSelected(search, t, t)
@@ -816,7 +821,7 @@ class EngineTest {
 
     @Test
     fun aRedirectThatDidNotTakeIsRepeatedUntilMessagesShows() {
-        val engine = Engine()
+        val engine = newEngine()
         // The tab bar shows Home when the main window opens; the first click is lost.
         assertEquals(click, engine.onMainWindowShown(Tab.HOME, 0))
         assertTrue(engine.isProbing(100))
@@ -831,7 +836,7 @@ class EngineTest {
 
     @Test
     fun theRepeatsOfARedirectStopAfterTwoAndAHalfSeconds() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(Tab.REELS, 0)
         assertTrue(engine.isProbing(2_400))
         assertFalse(engine.isProbing(2_500))
@@ -840,7 +845,7 @@ class EngineTest {
 
     @Test
     fun aRepeatedRedirectLeavesAnAllowedTabAlone() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(Tab.HOME, 0)
         // The user was quicker than the probe and chose Search.
         assertEquals(Move.None, engine.onProbe(Tab.SEARCH, 200))
@@ -850,7 +855,7 @@ class EngineTest {
 
     @Test
     fun aRepeatedRedirectWaitsWhileABackPressIsBeingToldFromATap() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onMainWindowShown(Tab.HOME, 0)
         engine.onTabSelected(messages, 100, 100)
         // Back from the Messages root: Home shows with no click, and the engine waits for a click.
@@ -860,7 +865,7 @@ class EngineTest {
 
     @Test
     fun aTabSelectionClearsTheMemoryOfAnotherWindowSoTheNextOpeningIsALaunch() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onOtherWindowShown(0)
         engine.onTabSelected(profile, 1_000, 1_000)
         // Left Instagram on the Profile tab, came back after a silence.
@@ -869,16 +874,16 @@ class EngineTest {
 
     @Test
     fun aMainWindowThatFollowsAnotherWindowIsNotAnOpeningEvenAfterASilence() {
-        val engine = Engine()
+        val engine = newEngine()
         engine.onOtherWindowShown(0)
         assertEquals(Move.None, engine.onMainWindowShown(Tab.PROFILE, 60_000, quiet = true))
         assertFalse(engine.isProbing(60_100))
     }
 
     @Test
-    fun homeCanBeConsultedWhenItsRuleIsOff() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+    fun homeCanBeConsultedOnceItsRuleIsSwitchedOff() {
+        val engine = newEngine()
+        engine.rules = homeBlocked.with(Rule.HOME, false)
         engine.onTabSelected(search, 0, 0)
         assertEquals(Move.None, engine.onTabSelected(home, 5_000, 5_000))
         assertEquals(Tab.HOME, engine.currentTab)
@@ -888,9 +893,26 @@ class EngineTest {
     }
 
     @Test
-    fun aTapOnHomeFromMessagesIsLeftAloneWhenHomeIsConsultable() {
+    fun withTheDefaultRulesHomeIsConsultableAndTheFeedIsLimited() {
         val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+        assertTrue(engine.rules.homeLimited)
+        engine.onTabSelected(search, 0, 0)
+        assertEquals(Move.None, engine.onTabSelected(home, 5_000, 5_000))
+        assertEquals(Tab.HOME, engine.currentTab)
+        // Reels is still sent away.
+        assertEquals(click, engine.onTabSelected(reels, 12_000, 12_000))
+    }
+
+    @Test
+    fun withTheDefaultRulesInstagramStillOpensOnMessagesWhateverItWasLeftOn() {
+        assertEquals(click, Engine().onMainWindowShown(Tab.HOME, 0, quiet = true))
+        assertEquals(click, Engine().onMainWindowShown(Tab.SEARCH, 0, quiet = true))
+    }
+
+    @Test
+    fun aTapOnHomeFromMessagesIsLeftAloneWhenHomeIsConsultable() {
+        val engine = newEngine()
+        engine.rules = BlockingRules()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.None, engine.onTabSelected(home, 1_000, 1_100))
         assertEquals(1_350L, engine.deadline)
@@ -901,8 +923,8 @@ class EngineTest {
 
     @Test
     fun backFromTheMessagesRootStillLeavesInstagramWhenHomeIsConsultable() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+        val engine = newEngine()
+        engine.rules = BlockingRules()
         engine.onTabSelected(messages, 0, 0)
         assertEquals(Move.None, engine.onTabSelected(home, 20_000, 20_100))
         assertEquals(Move.Leave, engine.onTick(20_350))
@@ -910,8 +932,8 @@ class EngineTest {
 
     @Test
     fun aViewerOpenedFromAConsultableHomeIsWatchedOnce() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+        val engine = newEngine()
+        engine.rules = BlockingRules()
         engine.onTabSelected(home, 0, 0)
         assertEquals(Move.None, engine.onPagerScrolled("clips_viewer_view_pager", 0, 0, -1, true, 1_000))
         assertEquals(Move.Back, engine.onPagerScrolled("clips_viewer_view_pager", 0, 1, 8, true, 3_000))
@@ -919,24 +941,24 @@ class EngineTest {
 
     @Test
     fun theHomeFeedIsLookedAtOnlyWhileHomeIsConsultableAndLimited() {
-        val engine = Engine()
+        val engine = newEngine()
         // Blocked Home: nothing to watch.
         engine.onTabSelected(home, 0, 0)
         assertFalse(engine.wantsFeedScroll(10_000))
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.rules = BlockingRules()
         assertTrue(engine.wantsFeedScroll(10_000))
-        engine.rules = BlockingRules().with(Rule.HOME, false).with(Rule.HOME_LIMIT, false)
+        engine.rules = BlockingRules().with(Rule.HOME_LIMIT, false)
         assertFalse(engine.wantsFeedScroll(10_000))
         // Another tab shown: nothing to watch either.
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+        engine.rules = BlockingRules()
         engine.onTabSelected(messages, 11_000, 11_000)
         assertFalse(engine.wantsFeedScroll(12_000))
     }
 
     @Test
     fun theHomeTabIsRefreshedOnceTheMarkerRisesAboveTheLimit() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+        val engine = newEngine()
+        engine.rules = BlockingRules()
         engine.onTabSelected(home, 0, 0)
         assertEquals(Move.None, engine.onFeedScrolled(null, 1_200, 1_000))
         assertEquals(Move.None, engine.onFeedScrolled(1_900, 1_200, 1_400))
@@ -951,8 +973,8 @@ class EngineTest {
 
     @Test
     fun theFeedLimitIsNotCountedAgainstTheBreaker() {
-        val engine = Engine()
-        engine.rules = BlockingRules().with(Rule.HOME, false)
+        val engine = newEngine()
+        engine.rules = BlockingRules()
         engine.onTabSelected(home, 0, 0)
         var at = 1_000L
         repeat(8) {

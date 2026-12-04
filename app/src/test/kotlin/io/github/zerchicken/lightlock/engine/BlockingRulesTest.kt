@@ -7,24 +7,50 @@ import org.junit.Test
 
 class BlockingRulesTest {
     @Test
-    fun everyRuleIsOnByDefault() {
+    fun everyRuleStartsAtItsDefaultAndOnlyHomeIsOffByDefault() {
         val rules = BlockingRules()
-        for (rule in Rule.entries) assertTrue(rule.name, rules.isOn(rule))
+        for (rule in Rule.entries) assertEquals(rule.name, rule.defaultOn, rules.isOn(rule))
+        assertEquals(listOf(Rule.HOME), Rule.entries.filter { !it.defaultOn })
+        assertTrue(rules.isOn(Rule.HOME_LIMIT))
     }
 
     @Test
     fun aRuleSwitchedOffStaysOffUntilSwitchedOn() {
         val off = BlockingRules().with(Rule.LAUNCH, false)
         assertFalse(off.isOn(Rule.LAUNCH))
-        assertTrue(off.isOn(Rule.HOME))
+        assertTrue(off.isOn(Rule.REELS))
         assertTrue(off.with(Rule.LAUNCH, true).isOn(Rule.LAUNCH))
     }
 
     @Test
     fun storedNamesComeBackAndUnknownOnesAreDropped() {
         val rules = BlockingRules.fromNames(listOf("SEARCH_BACK", "ONCE_UPON_A_RULE"))
-        assertEquals(setOf(Rule.SEARCH_BACK), rules.disabled)
+        assertFalse(rules.isOn(Rule.SEARCH_BACK))
         assertEquals(setOf("SEARCH_BACK"), rules.disabledNames())
+        assertEquals(emptySet<String>(), rules.enabledNames())
+    }
+
+    @Test
+    fun aRuleOffByDefaultIsStoredOnlyWhenSwitchedOn() {
+        val blocked = BlockingRules().with(Rule.HOME, true)
+        assertTrue(blocked.isOn(Rule.HOME))
+        assertEquals(setOf("HOME"), blocked.enabledNames())
+        assertEquals(emptySet<String>(), blocked.disabledNames())
+        // Back to the default: nothing left to store.
+        assertEquals(BlockingRules(), blocked.with(Rule.HOME, false))
+        assertEquals(emptySet<String>(), blocked.with(Rule.HOME, false).enabledNames())
+        // Storage round trip.
+        val back = BlockingRules.fromNames(blocked.disabledNames(), enabledNames = blocked.enabledNames())
+        assertEquals(blocked, back)
+    }
+
+    @Test
+    fun aSwitchStoredBeforeTheDefaultChangedFallsBackToTheNewDefault() {
+        // Home used to be on by default: a stored "HOME switched off" now says nothing, and Home was never stored when blocked.
+        assertEquals(BlockingRules(), BlockingRules.fromNames(listOf("HOME")))
+        assertEquals(BlockingRules(), BlockingRules.fromNames(emptyList()))
+        // A rule that is on by default and listed as switched on says nothing either.
+        assertEquals(BlockingRules(), BlockingRules.fromNames(emptyList(), enabledNames = listOf("LAUNCH")))
     }
 
     @Test
@@ -41,7 +67,7 @@ class BlockingRulesTest {
         assertFalse(rules.isOn(Rule.SEARCH_FIELD))
         assertFalse(rules.isOn(Rule.SEARCH_BACK))
         assertTrue(rules.ownSwitch(Rule.SEARCH_FIELD))
-        assertTrue(rules.isOn(Rule.HOME))
+        assertTrue(rules.isOn(Rule.REELS))
         assertTrue(rules.withMode(Group.SEARCH, GroupMode.CUSTOM).isOn(Rule.SEARCH_FIELD))
     }
 
@@ -55,7 +81,7 @@ class BlockingRulesTest {
     @Test
     fun groupModesComeBackFromStorageAndUnknownOnesAreDropped() {
         val rules = BlockingRules.fromNames(
-            names = listOf("LAUNCH"),
+            disabledNames = listOf("LAUNCH"),
             modeNames = listOf("REELS:OFF", "HOME:ON", "SEARCH:CUSTOM", "NOPE:ON", "MESSAGES:MAYBE", "garbage"),
         )
         assertEquals(GroupMode.OFF, rules.mode(Group.REELS))
@@ -63,14 +89,15 @@ class BlockingRulesTest {
         assertEquals(GroupMode.CUSTOM, rules.mode(Group.SEARCH))
         assertEquals(GroupMode.CUSTOM, rules.mode(Group.MESSAGES))
         assertEquals(setOf("REELS:OFF", "HOME:ON"), rules.modeNames())
-        assertEquals(setOf(Rule.LAUNCH), rules.disabled)
+        assertEquals(setOf("LAUNCH"), rules.disabledNames())
     }
 
     @Test
     fun homeIsLimitedOnlyWhenItIsConsultableAndTheLimitIsOn() {
-        assertFalse(BlockingRules().homeLimited)
-        assertTrue(BlockingRules().with(Rule.HOME, false).homeLimited)
-        assertFalse(BlockingRules().with(Rule.HOME, false).with(Rule.HOME_LIMIT, false).homeLimited)
+        // The defaults: Home consultable, with the limit.
+        assertTrue(BlockingRules().homeLimited)
+        assertFalse(BlockingRules().with(Rule.HOME, true).homeLimited)
+        assertFalse(BlockingRules().with(Rule.HOME_LIMIT, false).homeLimited)
         // The group off: Home is free, with no limit either.
         assertFalse(BlockingRules().withMode(Group.HOME, GroupMode.OFF).homeLimited)
         assertFalse(BlockingRules().withMode(Group.HOME, GroupMode.ON).homeLimited)
