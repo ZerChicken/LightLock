@@ -16,7 +16,8 @@ import org.junit.Test
  * Plays the events of real sessions recorded on the A23 (Instagram 457.0.0.55.73) through the engine
  * and checks what it would have asked for, case by case. The fixtures come from
  * scripts/extract-fixture.py; run 1 and run 2 are the two automatic passes of 3 December 2026, run 3
- * holds the manual routes P04 and P05 of 4 December.
+ * holds the manual routes P04 and P05 of 4 December, run 4 the engine's search route of the automatic
+ * test of 4 December (build 28).
  *
  * The replay is counterfactual: the sessions were recorded without the engine, so its moves did not
  * change what Instagram did afterwards. It checks the decisions, not their effect.
@@ -103,7 +104,13 @@ class EngineReplayTest {
                             viewerClosed = move == Move.Back || (viewerClosed && itemCount >= 2)
                             record(move)
                         }
-                        "VIEW_CLICKED" -> if (engine.wantsClickSource(t)) record(engine.onClicked(src, t))
+                        "VIEW_CLICKED" -> {
+                            // As the host: no clicks of a list or of a text field.
+                            val cls = row["cls"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                            if (!cls.endsWith("RecyclerView") && !cls.endsWith("EditText") && engine.wantsClickSource(t)) {
+                                record(engine.onClicked(src, t))
+                            }
+                        }
                         "WINDOW_STATE_CHANGED" ->
                             if (row["cls"]?.jsonPrimitive?.contentOrNull == mainActivity) {
                                 record(engine.onMainWindowShown(engine.currentTab, t, quiet = quiet))
@@ -194,6 +201,14 @@ class EngineReplayTest {
         // (REE-01, REE-13, MSG-08) and everything done inside it (comments, share, mute) is left alone.
         val expected = listOf("REE-07:back", "REE-09:back", "REE-05:back", "MSG-10:back")
         assertEquals(expected, backs("run3-P04"))
+    }
+
+    @Test
+    fun theLongVideoOfAnExplorerTapIsClosedEvenWhenTheClickLostItsSource() {
+        // ENG-REE-15 on the A23 in the engine run of 4 December (run 4): the tap on the grid reached the
+        // service as a click with no source, and the long-video window opened 11 ms later. The engine
+        // of that run let it be; it now closes it, once (a second event of the window follows).
+        assertEquals(listOf("ENG-REE-15:back"), backs("run4-AUTO-ENG-SEARCH"))
     }
 
     @Test

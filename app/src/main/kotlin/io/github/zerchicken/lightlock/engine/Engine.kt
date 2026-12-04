@@ -333,12 +333,22 @@ class Engine(
         if (tab != null && isBlocked(tab)) return onBlockedTabTapped(tab, now)
         // Tapping the Search tab again changes no selection, but it can bring the grid back (REC-07).
         if (tab == Tab.SEARCH && currentTab == Tab.SEARCH) return focusSearch(now)
-        if (tab == null && currentTab == Tab.SEARCH && rules.isOn(Rule.EXPLORER) &&
-            ViewIds.bare(viewId) in EXPLORER_CELL_IDS
-        ) {
-            lastExplorerClickAt = now
-        }
+        if (tab == null && tapsOnExplorerGrid(viewId, now)) lastExplorerClickAt = now
         return Move.None
+    }
+
+    /**
+     * Whether a click that is no tab's is a tap on the Explorer grid. A click that arrives late loses its
+     * source (A23, ENG-REE-15: the window of the long video opened 60 ms after a click with none), so a
+     * click without a view id counts too while the grid is showing, that is, while the search screen
+     * is not open; the engine's own click on the search field is not one.
+     */
+    private fun tapsOnExplorerGrid(viewId: String?, now: Long): Boolean {
+        if (currentTab != Tab.SEARCH || !rules.isOn(Rule.EXPLORER)) return false
+        if (viewId != null) return ViewIds.bare(viewId) in EXPLORER_CELL_IDS
+        if (searchScreenOpen) return false
+        val focused = lastFocusAt
+        return focused == null || now - focused >= focusCooldownMs
     }
 
     /**

@@ -4,6 +4,9 @@
 Keeps the markers, the automatic actions, the tab-selection and activity-change events, and
 the clicks whose source is a tab or an Explorer grid cell, and the page events of the reel viewer
 (index, item count, visibility), reduced to time, delivery lag, type, class and source view id.
+Clicks that reached the service with no source at all are kept too (`"src": null`), except those of a
+list: the engine takes them for taps on the Explorer grid (fixtures run4 and later; the older
+fixtures were made before and have none).
 No Instagram text is ever in a session, so nothing sensitive can end up in a fixture.
 
 Usage: extract-fixture.py <session.jsonl> <fixture.jsonl>
@@ -55,10 +58,14 @@ def main(src, dst):
                 row.get("type") in KEEP
                 or (
                     row.get("type") == "TYPE_VIEW_CLICKED"
-                    and ((row.get("src") or {}).get("id") or "").removeprefix(PREFIX) in CLICK_SOURCES
+                    and (
+                        ((row.get("src") or {}).get("id") or "").removeprefix(PREFIX) in CLICK_SOURCES
+                        or (not row.get("src") and not (row.get("cls") or "").endswith("RecyclerView"))
+                    )
                 )
             ):
                 source = (row.get("src") or {}).get("id") or ""
+                sourceless_click = row["type"] == "TYPE_VIEW_CLICKED" and not row.get("src")
                 out.append({
                     "k": "e",
                     "t": row["t"],
@@ -66,7 +73,7 @@ def main(src, dst):
                     "lag": row.get("lag"),
                     "type": row["type"].replace("TYPE_", ""),
                     "cls": row.get("cls"),
-                    "src": source.removeprefix(PREFIX),
+                    "src": None if sourceless_click else source.removeprefix(PREFIX),
                 })
     with open(dst, "w", encoding="utf-8") as f:
         for row in out:

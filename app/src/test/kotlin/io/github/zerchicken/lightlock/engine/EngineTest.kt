@@ -142,6 +142,40 @@ class EngineTest {
     }
 
     @Test
+    fun aTapOnTheGridWhoseSourceWasLostIsStillClosed() {
+        // ENG-REE-15 on the A23: the click reached the service with no source, the long video 60 ms later.
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        assertEquals(Move.None, engine.onClicked(null, 29_323))
+        assertEquals(Move.Back, engine.onOtherWindowShown(29_383))
+    }
+
+    @Test
+    fun aClickWithoutSourceOnTheSearchScreenIsNotAGridTap() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        engine.onSearchField(true, 1_000)
+        engine.onClicked(null, 10_000)
+        assertEquals(Move.None, engine.onOtherWindowShown(10_300))
+    }
+
+    @Test
+    fun theEnginesOwnClickOnTheSearchFieldIsNotAGridTap() {
+        val engine = Engine()
+        assertEquals(Move.FocusSearch, engine.onTabSelected(search, 0, 0))
+        engine.onClicked(null, 600)
+        assertEquals(Move.None, engine.onOtherWindowShown(900))
+    }
+
+    @Test
+    fun aClickWithoutSourceOutsideTheSearchTabIsNotAGridTap() {
+        val engine = Engine()
+        engine.onTabSelected(profile, 0, 0)
+        engine.onClicked(null, 10_000)
+        assertEquals(Move.None, engine.onOtherWindowShown(10_300))
+    }
+
+    @Test
     fun aWindowThatOpensLongAfterAnExplorerTapIsLeftAlone() {
         val engine = Engine()
         engine.onTabSelected(search, 0, 0)

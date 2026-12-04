@@ -89,8 +89,9 @@ internal class EngineHost(
             }
 
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-                // Thread scrolling floods clicks from the message list; they are never of interest.
-                if (!engine.wantsClickSource(now) || isRecyclerView(event)) return
+                // Thread scrolling floods clicks from the message list; they are never of interest. Nor are
+                // those of a text field: the Explorer grid has none, and the search field's own click is not a tap on it.
+                if (!engine.wantsClickSource(now) || isRecyclerView(event) || isEditText(event)) return
                 val id = sourceViewId(event)
                 note("clk") { id ?: "?" }
                 perform(engine.onClicked(id, now))
@@ -494,6 +495,9 @@ internal class EngineHost(
     private fun isRecyclerView(event: AccessibilityEvent): Boolean =
         event.className?.toString()?.endsWith("RecyclerView") == true
 
+    private fun isEditText(event: AccessibilityEvent): Boolean =
+        event.className?.toString()?.endsWith("EditText") == true
+
     /** Nodes must be recycled below API 33; from 33 on the call is a no-op and deprecated. */
     @Suppress("DEPRECATION")
     private fun recycle(node: AccessibilityNodeInfo) {
@@ -529,9 +533,10 @@ internal class EngineHost(
         const val CLICK_REPORT_GAP_MS = 3_000L
 
         /**
-         * Views of the « Vous êtes à jour » unit of the Home feed. NOT MEASURED on the A23: these names
-         * are a guess, to be replaced with what a snapshot of that unit shows (Volume haut in the
-         * development edition). The development edition says when one of them is found.
+         * Views of the « Vous êtes à jour » unit of the Home feed. The container is the one seen in the
+         * snapshots of ENG-ACC-01 on the A23 (Instagram 457); the title was not seen and is only a spare.
+         * The unit stays in the tree, off screen, while another tab is shown, which is why only a visible
+         * one counts ([findVisible]).
          */
         val FEED_END_IDS = listOf("end_of_feed_demarcator_container", "end_of_feed_demarcator_title")
 
