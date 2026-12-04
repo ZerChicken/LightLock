@@ -58,7 +58,9 @@ data class LaunchResult(val outcome: LaunchOutcome, val ms: Long)
  *   goes through a launcher activity) or the main window, unless the main window follows another
  *   Instagram window. The launch sends the user to Messages whichever tab Instagram opened on, and the
  *   host keeps asking for the selected tab, every [probeIntervalMs], until Messages shows or
- *   [launchProbeMs] have passed (DEM-01, DEM-02). Home or Reels is never answered with Back then.
+ *   [launchProbeMs] have passed (DEM-01, DEM-02). Home or Reels is never answered with Back then. A tab
+ *   bar with no tab selected, which Instagram can show for a long time, gets a click on Messages after
+ *   [unselectedBarMs].
  * - **Search.** Whenever the Search tab comes up or is tapped again, its field is clicked so that the Explorer grid, a
  *   feed of recommended videos, is replaced by the search screen (REC-01, NAV-09). Taps on the grid,
  *   once Back has brought it back, are handled by the Explorer rule below.
@@ -103,6 +105,8 @@ class Engine(
     private val verifyMs: Long = 2_500,
     private val feedCheckMs: Long = 300,
     private val feedRefreshCooldownMs: Long = 2_000,
+    private val unselectedBarMs: Long = 500,
+    private val maxBlindClicks: Int = 5,
 ) {
     /** The rules in force; the host replaces it when the user flips a switch. */
     @Volatile
@@ -133,6 +137,8 @@ class Engine(
     private var launchHoldUntil = 0L
     private var launchStartedAt = 0L
     private var launchStartedPending = false
+    private var unselectedSince: Long? = null
+    private var blindClicks = 0
     private var launchResult: LaunchResult? = null
     private var barWatchUntil: Long? = null
     private var verifyUntil: Long? = null
@@ -198,19 +204,20 @@ class Engine(
 
     /**
      * The host's answer to one question about the selected tab ([selected] is null while Instagram
-     * shows no tab bar yet, and the host passes null without looking once time is up). During a launch
-     * anything but Messages sends the user to Messages, and the probing ends when Messages is selected.
+     * shows no tab bar yet, or shows one with no tab selected: [barShown] tells which; the host passes
+     * null without looking once time is up). During a launch anything but Messages sends the user to
+     * Messages, and the probing ends when Messages is selected.
      * After a main window that showed no tab bar, the first tab bar found is treated as the main window
      * showing it: Home and Reels are sent away, Search gets its field clicked.
      */
-    fun onProbe(selected: Tab?, now: Long): Move {
+    fun onProbe(selected: Tab?, now: Long, barShown: Boolean = selected != null): Move {
         val launch = launchUntil
         if (launch != null) {
             if (now >= launch) {
                 endLaunch(LaunchOutcome.TIMEOUT, now)
                 return Move.None
             }
-            return probe(selected, now)
+            return probe(selected, now, barShown)
         }
         val verify = verifyUntil
         if (verify != null) {
@@ -245,8 +252,9 @@ class Engine(
         return redirect(selected, now, user = true, verify = false)
     }
 
-    private fun probe(selected: Tab?, now: Long): Move {
-        if (selected == null) return Move.None
+    private fun probe(selected: Tab?, now: Long, barShown: Boolean = selected != null): Move {
+        if (selected == null) return if (barShown) probeUnselectedBar(now) else idleProbe()
+        unselectedSince = null
         currentTab = selected
         if (selected == target) {
             endLaunch(LaunchOutcome.MESSAGES, now)
@@ -257,7 +265,29 @@ class Engine(
         return redirect(selected, now, user = true)
     }
 
+    private fun idleProbe(): Move {
+        unselectedSince = null
+        return Move.None
+    }
+
+    /**
+     * Instagram can open on its feed with the tab bar shown and no tab selected, and stay so until the user
+     * taps one (A23, ENG-DEM-01, build 31: over 13 s): nothing then says which tab is showing, and no
+     * selection event comes. After [unselectedBarMs] of it, during a launch, Messages is clicked all the same,
+     * a few times at most.
+     */
+    private fun probeUnselectedBar(now: Long): Move {
+        val since = unselectedSince ?: now.also { unselectedSince = it }
+        if (now - since < unselectedBarMs || now < launchHoldUntil || blindClicks >= maxBlindClicks) return Move.None
+        blindClicks++
+        val move = redirect(Tab.HOME, now, user = true)
+        if (move == Move.None) blindClicks--
+        return move
+    }
+
     private fun startLaunch(now: Long) {
+        unselectedSince = null
+        blindClicks = 0
         launchUntil = now + launchProbeMs
         launchGraceUntil = now + launchGraceMs
         launchHoldUntil = 0L
@@ -375,7 +405,7 @@ class Engine(
      * tell. [quiet] says that this event is the first one after a long silence: Instagram was just
      * opened or brought back (unless it follows another Instagram window, which was then still showing).
      */
-    fun onMainWindowShown(selected: Tab?, now: Long, quiet: Boolean = false): Move {
+    fun onMainWindowShown(selected: Tab?, now: Long, quiet: Boolean = false, barShown: Boolean = selected != null): Move {
         val launch = quiet && !otherWindowShown
         otherWindowShown = false
         lastMainShownAt = now
@@ -386,7 +416,7 @@ class Engine(
         verifyUntil = null
         if (launch && rules.isOn(Rule.LAUNCH)) startLaunch(now)
         // A launch under way (this event or an earlier one, such as a launcher activity) is answered first.
-        if (launchUntil != null) return probe(selected, now)
+        if (launchUntil != null) return probe(selected, now, barShown)
         if (selected == null) {
             barWatchUntil = now + barWatchMs
             return Move.None

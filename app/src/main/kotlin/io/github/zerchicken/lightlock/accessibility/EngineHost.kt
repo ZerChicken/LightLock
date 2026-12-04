@@ -171,9 +171,10 @@ internal class EngineHost(
     }
 
     private fun onMainWindow(now: Long, quiet: Boolean) {
-        val selected = selectedTab()
-        note("main") { "sel=${selected?.name ?: "none"}" }
-        perform(engine.onMainWindowShown(selected, now, quiet))
+        val look = lookAtTabs()
+        val selected = look.selected
+        note("main") { "sel=${selected?.name ?: "none"} bar=${look.barShown}" }
+        perform(engine.onMainWindowShown(selected, now, quiet, look.barShown))
         scheduleProbe()
     }
 
@@ -193,9 +194,10 @@ internal class EngineHost(
         val now = SystemClock.uptimeMillis()
         // Once time is up the engine only needs to hear it: no look at Instagram.
         val probing = engine.isProbing(now)
-        val selected = if (probing) selectedTab() else null
-        note("probe") { "sel=${selected?.name ?: "none"} probing=$probing" }
-        perform(engine.onProbe(selected, now))
+        val look = if (probing) lookAtTabs() else TabLook(null, false)
+        val selected = look.selected
+        note("probe") { "sel=${selected?.name ?: "none"} bar=${look.barShown} probing=$probing" }
+        perform(engine.onProbe(selected, now, look.barShown))
         reportLaunch()
         schedule()
         scheduleProbe()
@@ -433,12 +435,18 @@ internal class EngineHost(
         }
     }
 
-    /** The tab whose bar item is selected, or null when the tab bar is not on screen yet. */
-    private fun selectedTab(): Tab? {
-        val root = instagramRoot() ?: return null
+    /** What one look at the tab bar found: the selected tab, and whether the bar is there at all. */
+    private class TabLook(val selected: Tab?, val barShown: Boolean)
+
+    /**
+     * The tab whose bar item is selected, or none; the bar can be shown with no tab selected, which is not
+     * the same as no bar yet (ENG-DEM-01, build 31).
+     */
+    private fun lookAtTabs(): TabLook {
+        val root = instagramRoot() ?: return TabLook(null, false)
         try {
             // One look tells whether the bar is there at all, which saves four more while it is not.
-            if (!hasNode(root, Tab.HOME.viewId)) return null
+            if (!hasNode(root, Tab.HOME.viewId)) return TabLook(null, false)
             for (tab in Tab.entries) {
                 val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/${tab.viewId}")
                 if (nodes.isNullOrEmpty()) continue
@@ -447,9 +455,9 @@ internal class EngineHost(
                     if (node.isSelected) selected = true
                     recycle(node)
                 }
-                if (selected) return tab
+                if (selected) return TabLook(tab, true)
             }
-            return null
+            return TabLook(null, true)
         } finally {
             recycle(root)
         }
