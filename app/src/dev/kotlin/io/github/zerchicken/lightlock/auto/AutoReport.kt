@@ -13,16 +13,25 @@ class AutoTally(private val maxFailures: Int = MAX_FAILURES) {
         private set
     var failed = 0
         private set
+
+    /** The engine tests' checks (`expect` actions) that held, and those that did not. */
+    var checksOk = 0
+        private set
+    var checksFailed = 0
+        private set
     private val kept = ArrayList<AutoFailure>()
     val failures: List<AutoFailure> get() = kept
 
     fun add(caseId: String, record: ActionRecord) {
+        if (record.action is AutoAction.Expect) {
+            if (record.ok) checksOk++ else checksFailed++
+        }
         if (record.ok) {
             ok++
             return
         }
         failed++
-        if (kept.size < maxFailures) kept.add(AutoFailure(caseId, record.action.kind, record.why ?: "?"))
+        if (kept.size < maxFailures) kept.add(AutoFailure(caseId, record.action.label, record.why ?: "?"))
     }
 
     companion object {
@@ -38,6 +47,8 @@ data class AutoReport(
     val stepsTotal: Int,
     val actionsOk: Int,
     val actionsFailed: Int,
+    val checksOk: Int = 0,
+    val checksFailed: Int = 0,
     val failures: List<AutoFailure>,
     /** Case being played when Instagram left the screen (outcome INSTAGRAM_LOST). */
     val lostAt: String?,

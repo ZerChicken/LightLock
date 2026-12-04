@@ -16,8 +16,11 @@ sealed interface Move {
     /** Press the system Back button once (closes the viewer that just opened). */
     data object Back : Move
 
-    /** Scroll the Home feed back by one page, so that nothing past the « Vous êtes à jour » marker shows. */
-    data object FeedBack : Move
+    /**
+     * Tap the Home tab while Home is showing, which brings the feed back to its top and reloads it: the
+     * way out when the user has scrolled past the « Vous êtes à jour » marker.
+     */
+    data object RefreshFeed : Move
 
     /**
      * Leave Instagram for the phone's home screen. The host first selects the allowed tab again, so
@@ -99,7 +102,7 @@ class Engine(
     private val reelsReloadMs: Long = 2_500,
     private val verifyMs: Long = 2_500,
     private val feedCheckMs: Long = 300,
-    private val feedBackCooldownMs: Long = 500,
+    private val feedRefreshCooldownMs: Long = 2_000,
 ) {
     /** The rules in force; the host replaces it when the user flips a switch. */
     @Volatile
@@ -134,7 +137,7 @@ class Engine(
     private var barWatchUntil: Long? = null
     private var verifyUntil: Long? = null
     private var lastFeedCheckAt = Long.MIN_VALUE / 2
-    private var lastFeedBackAt = Long.MIN_VALUE / 2
+    private var lastFeedRefreshAt = Long.MIN_VALUE / 2
     private var searchScreenOpen = false
 
     init {
@@ -456,14 +459,14 @@ class Engine(
     /**
      * The result of the host's look for the « Vous êtes à jour » marker: [markerTop] is its top edge on
      * screen, null if it is not showing, and [limit] the line it must not rise above. Past the line the
-     * feed is scrolled back; the user is not counted against the breaker, since they are the cause.
+     * Home tab is refreshed; the user is not counted against the breaker, since they are the cause.
      */
     fun onFeedScrolled(markerTop: Int?, limit: Int, now: Long): Move {
         lastFeedCheckAt = now
         if (markerTop == null || markerTop >= limit) return Move.None
-        if (now - lastFeedBackAt < feedBackCooldownMs) return Move.None
-        lastFeedBackAt = now
-        return Move.FeedBack
+        if (now - lastFeedRefreshAt < feedRefreshCooldownMs) return Move.None
+        lastFeedRefreshAt = now
+        return Move.RefreshFeed
     }
 
     /** The host calls this at [deadline]. */

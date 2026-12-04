@@ -178,6 +178,17 @@ object Recorder : RecorderController {
         return true
     }
 
+    /**
+     * Writes an `eng` line: a decision of the blocking engine's host during an engine test (what it saw, what
+     * it asked for, how a click ended). Codes only, never anything Instagram shows.
+     */
+    fun onTrace(what: String, detail: String) {
+        val w = writer ?: return
+        val line = JsonObj().str("k", "eng").long("t", SystemClock.uptimeMillis() - startUptime)
+            .str("w", what).str("d", detail).toString()
+        w.append(line)
+    }
+
     /** Writes the `a` line for a scripted action of an automatic run. */
     fun logAction(record: ActionRecord) {
         val w = writer ?: return

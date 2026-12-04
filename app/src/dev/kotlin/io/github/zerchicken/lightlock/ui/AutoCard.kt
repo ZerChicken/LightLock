@@ -61,10 +61,12 @@ fun AutoCard(
 private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingId: String?) {
     val context = LocalContext.current
     val canGestures = RecorderService.instance?.automation?.canPerformGestures() == true
-    val cases = autoRoutes.sumOf { route -> route.steps.count { !it.caseId.startsWith("SCAN-") } }
+    val steps = autoRoutes.flatMap { it.steps }.map { it.caseId }
+    val cases = steps.count { !it.startsWith("SCAN-") && !it.startsWith("ENG-") }
+    val engineTests = steps.count { it.startsWith("ENG-") }
     val minutes = (AutoScripts.estimatedMs(autoRoutes.flatMap { it.steps }) / 60_000.0).toInt().coerceAtLeast(1)
 
-    Muted(text = stringResource(R.string.auto_meta, cases, autoRoutes.size, minutes))
+    Muted(text = stringResource(R.string.auto_meta, cases, engineTests, minutes))
     if (!connected) {
         Muted(text = stringResource(R.string.auto_need_service))
     } else if (!canGestures) {
@@ -112,6 +114,12 @@ private fun AutoReportView(report: AutoReport) {
             style = MaterialTheme.typography.labelLarge,
         )
     }
+    if (report.checksOk + report.checksFailed > 0) {
+        Text(
+            text = stringResource(R.string.auto_checks, report.checksOk, report.checksFailed),
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
     if (report.failures.isNotEmpty()) {
         Text(text = stringResource(R.string.auto_failures_title), style = MaterialTheme.typography.titleSmall)
         for (failure in report.failures.take(MAX_FAILURES_SHOWN)) {
@@ -147,5 +155,10 @@ private fun outcomeText(report: AutoReport): String = when (report.outcome) {
     AutoOutcome.NO_SERVICE -> stringResource(R.string.auto_outcome_no_service)
     AutoOutcome.NO_GESTURES -> stringResource(R.string.auto_outcome_no_gestures)
     AutoOutcome.NO_INSTAGRAM -> stringResource(R.string.auto_outcome_no_instagram)
-    AutoOutcome.LAUNCH_TIMEOUT -> stringResource(R.string.auto_outcome_launch)
+    AutoOutcome.LAUNCH_TIMEOUT ->
+        if (report.lostAt != null) {
+            stringResource(R.string.auto_outcome_launch_case, report.lostAt)
+        } else {
+            stringResource(R.string.auto_outcome_launch)
+        }
 }

@@ -43,7 +43,7 @@ class EngineReplayTest {
                 Move.Leave -> moves += "$case:leave"
                 is Move.ClickTab -> moves += "$case:click-${move.tab.viewId}"
                 Move.FocusSearch -> moves += "$case:focus-search"
-                Move.FeedBack -> moves += "$case:feed-back"
+                Move.RefreshFeed -> moves += "$case:feed-refresh"
             }
         }
 

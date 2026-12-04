@@ -1,5 +1,293 @@
 [
  {
+  "id": "AUTO-ENG-LAUNCH",
+  "title": "Moteur actif : ouverture d'Instagram",
+  "engine": true,
+  "steps": [
+   {
+    "case": "ENG-DEM-01",
+    "actions": [
+     "await",
+     "expect:tab=MESSAGES@10000",
+     "wait:1500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-DEM-03",
+    "actions": [
+     "toMain",
+     "rules:default,home=off",
+     "click:feed_tab",
+     "wait:1500",
+     "expect:tab=HOME@3000",
+     "rules:default",
+     "home",
+     "wait:7000",
+     "launch",
+     "expect:tab=MESSAGES@10000",
+     "wait:1500",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-DEM-04",
+    "actions": [
+     "toMain",
+     "home",
+     "wait:2500",
+     "kill",
+     "wait:3500",
+     "launch",
+     "expect:tab=MESSAGES@10000",
+     "wait:1500",
+     "snapshot"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AUTO-ENG-TABS",
+  "title": "Moteur actif : onglets et Retour",
+  "engine": true,
+  "steps": [
+   {
+    "case": "ENG-NAV-06",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "click:feed_tab",
+     "wait:1500",
+     "expect:tab=MESSAGES@2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-NAV-07",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "click:clips_tab",
+     "wait:1500",
+     "expect:tab=MESSAGES@2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-NAV-08",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "click:direct_tab",
+     "wait:800",
+     "click:direct_tab",
+     "wait:1000",
+     "expect:tab=MESSAGES@2000"
+    ]
+   },
+   {
+    "case": "ENG-NAV-04",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "swipe:right",
+     "wait:1500",
+     "expect:tab=MESSAGES@2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-NAV-05",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "swipe:left",
+     "wait:1500",
+     "expect:tab=SEARCH@2000",
+     "expect:focus=action_bar_search_edit_text@3000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-PRO-01",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "click:profile_tab",
+     "wait:1500",
+     "expect:tab=PROFILE@2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-ROB-05",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "click:clips_tab",
+     "wait:300",
+     "click:search_tab",
+     "wait:300",
+     "click:profile_tab",
+     "wait:300",
+     "click:feed_tab",
+     "wait:300",
+     "click:clips_tab",
+     "wait:300",
+     "click:feed_tab",
+     "wait:2000",
+     "expect:tab=MESSAGES@3000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-MASTER",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "rules:master=off",
+     "click:feed_tab",
+     "wait:1500",
+     "expect:tab=HOME@2000",
+     "rules:default,master=on",
+     "click:direct_tab",
+     "wait:1500",
+     "expect:tab=MESSAGES@2000"
+    ]
+   },
+   {
+    "case": "ENG-NAV-03",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "wait:300",
+     "back",
+     "wait:1500",
+     "expect:out@4000"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AUTO-ENG-SEARCH",
+  "title": "Moteur actif : recherche",
+  "engine": true,
+  "steps": [
+   {
+    "case": "ENG-REC-01",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "click:search_tab",
+     "wait:1500",
+     "expect:tab=SEARCH@2000",
+     "expect:focus=action_bar_search_edit_text@3000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-REC-07",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "click:search_tab",
+     "wait:1500",
+     "click:search_tab",
+     "wait:1500",
+     "expect:focus=action_bar_search_edit_text@3000"
+    ]
+   },
+   {
+    "case": "ENG-REC-02",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "click:search_tab",
+     "wait:2000",
+     "back",
+     "wait:1200",
+     "back",
+     "wait:1500",
+     "expect:tab=MESSAGES@2000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-REE-15",
+    "actions": [
+     "toMain",
+     "rules:search_field=off",
+     "click:direct_tab",
+     "wait:1200",
+     "click:search_tab",
+     "wait:2000",
+     "snapshot",
+     "tap:0.25,0.35",
+     "wait:2500",
+     "expect:tab=SEARCH@2000",
+     "expect:noview=clips_viewer_view_pager@2000",
+     "snapshot",
+     "back",
+     "wait:1200",
+     "rules:default"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AUTO-ENG-HOME",
+  "title": "Moteur actif : Accueil consultable",
+  "engine": true,
+  "steps": [
+   {
+    "case": "ENG-ACC-01",
+    "actions": [
+     "toMain",
+     "rules:default,home=off",
+     "click:direct_tab",
+     "wait:1000",
+     "click:feed_tab",
+     "wait:2500",
+     "expect:tab=HOME@3000",
+     "snapshot",
+     "loop:40",
+     "swipe:up",
+     "wait:500",
+     "swipe:up",
+     "wait:500",
+     "snapshot",
+     "end"
+    ]
+   },
+   {
+    "case": "ENG-ACC-02",
+    "actions": [
+     "toMain",
+     "loop:10",
+     "swipe:up",
+     "wait:600",
+     "end",
+     "wait:1500",
+     "snapshot",
+     "expect:tab=HOME@2000",
+     "rules:default"
+    ]
+   }
+  ]
+ },
+ {
   "id": "AUTO-NAV",
   "title": "Navigation et onglets",
   "steps": [

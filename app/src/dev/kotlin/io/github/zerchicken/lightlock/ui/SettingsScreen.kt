@@ -7,15 +7,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -23,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import io.github.zerchicken.lightlock.AppVersion
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.recorder.DeviceInfo
+import io.github.zerchicken.lightlock.recorder.EngineLog
+import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.settings.RecorderSettings
 import io.github.zerchicken.lightlock.settings.SettingsStore
 
@@ -85,6 +91,8 @@ fun SettingsScreen(connected: Boolean, recording: Boolean, modifier: Modifier = 
             )
         }
         item { HorizontalDivider() }
+        item { EngineLogCard() }
+        item { HorizontalDivider() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
@@ -106,6 +114,32 @@ fun SettingsScreen(connected: Boolean, recording: Boolean, modifier: Modifier = 
                     },
                 )
             }
+        }
+    }
+}
+
+/** The engine's recent decisions, kept in memory: what it did during real use, saved on request as a session. */
+@Composable
+private fun EngineLogCard() {
+    val context = LocalContext.current
+    val count by EngineLog.count.collectAsState()
+    var saved by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = stringResource(R.string.enginelog_title), style = MaterialTheme.typography.titleMedium)
+        Muted(text = stringResource(R.string.enginelog_hint, count))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { saved = EngineLog.saveAsSession(context, Recorder.sessionsDir)?.name.orEmpty() },
+                enabled = count > 0,
+            ) {
+                Text(stringResource(R.string.enginelog_save))
+            }
+            OutlinedButton(onClick = { EngineLog.clear(); saved = null }, enabled = count > 0) {
+                Text(stringResource(R.string.enginelog_clear))
+            }
+        }
+        saved?.let { name ->
+            Muted(text = if (name.isEmpty()) stringResource(R.string.enginelog_failed) else stringResource(R.string.enginelog_saved, name))
         }
     }
 }

@@ -68,7 +68,7 @@
     <string name="route_toast_done">Parcours terminé. Reviens dans LightLock et appuie sur Arrêter.</string>
 
     <string name="auto_title">Tests automatiques</string>
-    <string name="auto_meta">%1$d cas · %2$d parcours · environ %3$d min, sans toucher au téléphone.</string>
+    <string name="auto_meta">%1$d cas et %2$d tests du moteur actif · environ %3$d min, sans toucher au téléphone.</string>
     <string name="auto_start">Lancer les tests automatiques</string>
     <string name="auto_need_service">Active d\'abord le service d\'accessibilité.</string>
     <string name="auto_need_gestures">Cette version demande une autorisation de plus (gestes). Désactive puis réactive le service LightLock dans Accessibilité.</string>
@@ -83,7 +83,9 @@
     <string name="auto_outcome_no_gestures">Le service n\'a pas l\'autorisation de faire des gestes : désactive-le puis réactive-le dans Accessibilité.</string>
     <string name="auto_outcome_no_instagram">Instagram n\'est pas installé.</string>
     <string name="auto_outcome_launch">Instagram ne s\'est pas ouvert à temps. Relance les tests.</string>
+    <string name="auto_outcome_launch_case">Instagram n\'est pas revenu à l\'écran avant le cas %1$s : le reste n\'a pas été joué. Android refuse peut-être qu\'un service rouvre une app : envoie-moi l\'archive.</string>
     <string name="auto_result">%1$d actions réussies · %2$d échecs · %3$d min</string>
+    <string name="auto_checks">Vérifications du moteur : %1$d réussies · %2$d échouées</string>
     <string name="auto_failures_title">Actions qui ont échoué</string>
     <string name="auto_failure_row">%1$s · %2$s · %3$s</string>
     <string name="auto_failures_more">… et d\'autres (voir les lignes « a » des sessions)</string>
@@ -91,6 +93,12 @@
     <string name="auto_zip_ready">Archive prête : %1$s</string>
     <string name="auto_share">Partager l\'archive</string>
     <string name="auto_close">Fermer</string>
+    <string name="enginelog_title">Journal du moteur</string>
+    <string name="enginelog_hint">%1$d décisions gardées en mémoire (les 600 dernières). Ouvre Instagram comme d\'habitude, reviens ici, puis enregistre : le journal apparaît dans Sessions (MOTEUR_…).</string>
+    <string name="enginelog_save">Enregistrer comme session</string>
+    <string name="enginelog_clear">Vider</string>
+    <string name="enginelog_saved">Enregistré : %1$s. Exporte-le depuis Sessions.</string>
+    <string name="enginelog_failed">Rien n\'a pu être enregistré.</string>
     <string name="auto_toast_done">Tests terminés. Reviens dans LightLock.</string>
 
     <string name="sessions_title">Sessions enregistrées</string>

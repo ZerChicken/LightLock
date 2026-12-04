@@ -30,6 +30,15 @@ internal const val ENGINE_EVENT_TYPES: Int =
         AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED
 
 /**
+ * Where the development edition's host reports what it decides, so that a test session can show why
+ * something did or did not happen. [what] is a short name and [detail] holds codes only (tab names, view
+ * ids, numbers), never anything Instagram displays. The normal edition passes none.
+ */
+internal fun interface EngineTrace {
+    fun note(what: String, detail: String)
+}
+
+/**
  * Connects the [Engine] to an accessibility service: feeds it the four kinds of event it needs and
  * carries out its moves. Everything runs on the main thread.
  *
@@ -44,6 +53,8 @@ internal class EngineHost(
     private val engine: Engine = Engine(),
     /** Told, by a short code and never with anything Instagram shows, why a click found no target. */
     private val diagnostics: ((String) -> Unit)? = null,
+    /** Told every decision, for the test sessions of the development edition. */
+    private val trace: EngineTrace? = null,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { onTick() }
@@ -54,23 +65,35 @@ internal class EngineHost(
     private var lastClickReportAt = Long.MIN_VALUE / 2
     private var feedMarkerReported = false
     private val focus = Runnable { onFocusSearch() }
+    private val refreshAgain = Runnable { onRefreshAgain() }
+
+    private inline fun note(what: String, detail: () -> String) {
+        val sink = trace ?: return
+        sink.note(what, detail())
+    }
 
     /** The service delivers every event of its three subscribed types here. */
     fun onEvent(event: AccessibilityEvent) {
         if (!RulesStore.enabled.value) return
         val now = SystemClock.uptimeMillis()
-        val quiet = lastEventAt?.let { now - it >= QUIET_MS } ?: true
+        val gap = lastEventAt?.let { now - it }
+        val quiet = gap == null || gap >= QUIET_MS
         lastEventAt = now
         val rules = RulesStore.current
         if (engine.rules !== rules) engine.rules = rules
         when (event.eventType) {
-            AccessibilityEvent.TYPE_VIEW_SELECTED ->
-                perform(engine.onTabSelected(sourceViewId(event), event.eventTime, now))
+            AccessibilityEvent.TYPE_VIEW_SELECTED -> {
+                val id = sourceViewId(event)
+                if (Tab.fromViewId(id) != null) note("sel") { id.orEmpty() }
+                perform(engine.onTabSelected(id, event.eventTime, now))
+            }
 
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 // Thread scrolling floods clicks from the message list; they are never of interest.
                 if (!engine.wantsClickSource(now) || isRecyclerView(event)) return
-                perform(engine.onClicked(sourceViewId(event), now))
+                val id = sourceViewId(event)
+                note("clk") { id ?: "?" }
+                perform(engine.onClicked(id, now))
             }
 
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
@@ -79,19 +102,27 @@ internal class EngineHost(
                 // only while Home is consultable and limited.
                 if (!isViewPager(event)) {
                     if (engine.wantsFeedScroll(now)) {
-                        perform(engine.onFeedScrolled(feedMarkerTop(), feedLimit(), now))
+                        val top = feedMarkerTop()
+                        val limit = feedLimit()
+                        note("feed") { "top=${top ?: "none"} limit=$limit" }
+                        perform(engine.onFeedScrolled(top, limit, now))
                     }
                     return
                 }
                 val source = event.source ?: return
                 try {
+                    val visible = source.isVisibleToUser
+                    note("pager") {
+                        "${source.viewIdResourceName} from=${event.fromIndex} to=${event.toIndex} " +
+                            "count=${event.itemCount} visible=$visible"
+                    }
                     perform(
                         engine.onPagerScrolled(
                             viewId = source.viewIdResourceName,
                             fromIndex = event.fromIndex,
                             toIndex = event.toIndex,
                             itemCount = event.itemCount,
-                            visible = source.isVisibleToUser,
+                            visible = visible,
                             now = now,
                         ),
                     )
@@ -113,13 +144,19 @@ internal class EngineHost(
                 }
             }
 
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ->
-                if (event.className?.toString() == MAIN_ACTIVITY) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                val main = event.className?.toString() == MAIN_ACTIVITY
+                note("win") {
+                    "${if (main) "main" else "other"} quiet=$quiet gap=${gap ?: -1} " +
+                        "cls=${event.className?.toString()?.substringAfterLast('.')}"
+                }
+                if (main) {
                     onMainWindow(now, quiet)
                 } else {
                     perform(engine.onOtherWindowShown(now, quiet))
                     scheduleProbe()
                 }
+            }
         }
         reportLaunch()
         schedule()
@@ -134,6 +171,7 @@ internal class EngineHost(
 
     private fun onMainWindow(now: Long, quiet: Boolean) {
         val selected = selectedTab()
+        note("main") { "sel=${selected?.name ?: "none"}" }
         perform(engine.onMainWindowShown(selected, now, quiet))
         scheduleProbe()
     }
@@ -153,7 +191,9 @@ internal class EngineHost(
         probeScheduled = false
         val now = SystemClock.uptimeMillis()
         // Once time is up the engine only needs to hear it: no look at Instagram.
-        val selected = if (engine.isProbing(now)) selectedTab() else null
+        val probing = engine.isProbing(now)
+        val selected = if (probing) selectedTab() else null
+        note("probe") { "sel=${selected?.name ?: "none"} probing=$probing" }
         perform(engine.onProbe(selected, now))
         reportLaunch()
         schedule()
@@ -162,9 +202,14 @@ internal class EngineHost(
 
     /** Development edition: says on screen that a launch was seen and how it ended (codes only). */
     private fun reportLaunch() {
-        val report = diagnostics ?: return
-        if (engine.takeLaunchStarted()) report("ouverture détectée")
+        if (diagnostics == null && trace == null) return
+        if (engine.takeLaunchStarted()) {
+            note("launch") { "started" }
+            diagnostics?.invoke("ouverture détectée")
+        }
         val result = engine.takeLaunchResult() ?: return
+        note("launch") { "${result.outcome.name} ${result.ms}ms" }
+        val report = diagnostics ?: return
         report(
             when (result.outcome) {
                 LaunchOutcome.MESSAGES -> "Messages après ${result.ms} ms"
@@ -186,13 +231,14 @@ internal class EngineHost(
     }
 
     private fun perform(move: Move) {
+        if (move != Move.None) note("move") { "${describe(move)} tab=${engine.currentTab?.name ?: "none"}" }
         try {
             when (move) {
                 Move.None -> Unit
                 is Move.ClickTab -> clickTab(move.tab)
                 Move.FocusSearch -> startFocusSearch()
                 Move.Back -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-                Move.FeedBack -> scrollFeedBack()
+                Move.RefreshFeed -> refreshFeed()
                 Move.Leave -> {
                     // Messages first, so that Instagram does not wait on Home the next time.
                     clickTab(Tab.MESSAGES)
@@ -203,8 +249,18 @@ internal class EngineHost(
             // The service may have been disconnected between the event and the action: nothing to do.
         }
         if (engine.takePauseNotice()) {
+            note("pause") { "breaker" }
             Toast.makeText(service, R.string.engine_paused_notice, Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun describe(move: Move): String = when (move) {
+        Move.None -> "None"
+        is Move.ClickTab -> "ClickTab ${move.tab.name}"
+        Move.FocusSearch -> "FocusSearch"
+        Move.Back -> "Back"
+        Move.RefreshFeed -> "RefreshFeed"
+        Move.Leave -> "Leave"
     }
 
     /** The field is not always ready when the tab is selected: wait a little, and try once more. */
@@ -232,6 +288,7 @@ internal class EngineHost(
         } catch (ignored: RuntimeException) {
             FocusOutcome.REFUSED
         }
+        note("focus") { "${outcome.name} left=$focusTriesLeft" }
         when {
             outcome == FocusOutcome.DONE -> focusTriesLeft = 0
             focusTriesLeft > 0 -> scheduleFocus()
@@ -289,12 +346,13 @@ internal class EngineHost(
         } catch (ignored: RuntimeException) {
             FocusOutcome.REFUSED
         }
+        note("click") { "${tab.name} ${outcome.name}" }
         if (outcome == FocusOutcome.DONE) return
         val report = diagnostics ?: return
         val now = SystemClock.uptimeMillis()
         if (now - lastClickReportAt < CLICK_REPORT_GAP_MS) return
         lastClickReportAt = now
-        report("clic Messages : ${outcome.code}")
+        report("clic ${tab.name.lowercase()} : ${outcome.code}")
     }
 
     private fun tryClickTab(tab: Tab): FocusOutcome {
@@ -355,41 +413,22 @@ internal class EngineHost(
     /** The line the marker may not rise above: half way up the screen. */
     private fun feedLimit(): Int = (service.resources.displayMetrics.heightPixels * FEED_LIMIT_FRACTION).toInt()
 
-    /** Scrolls the list that holds the marker back by one page. */
-    private fun scrollFeedBack() {
-        val root = instagramRoot() ?: return
-        try {
-            for (id in FEED_END_IDS) {
-                val node = findVisible(root, id) ?: continue
-                try {
-                    scrollBackFrom(node)
-                } finally {
-                    recycle(node)
-                }
-                return
-            }
-        } finally {
-            recycle(root)
-        }
+    /**
+     * Taps the Home tab, which brings the feed back to its top, then once more a moment later, at the top,
+     * which reloads it. The second tap is skipped if the user has left Home in the meantime.
+     */
+    private fun refreshFeed() {
+        clickTab(Tab.HOME)
+        handler.removeCallbacks(refreshAgain)
+        handler.postDelayed(refreshAgain, REFRESH_GAP_MS)
     }
 
-    /** Scrolls back the node or the first scrollable ancestor within a few levels. */
-    private fun scrollBackFrom(node: AccessibilityNodeInfo): Boolean {
-        var current: AccessibilityNodeInfo = node
-        var depth = 0
-        while (true) {
-            val owned = current !== node
-            if (current.isScrollable && current.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) {
-                if (owned) recycle(current)
-                return true
-            }
-            val parent = current.parent
-            if (owned) recycle(current)
-            if (parent == null || ++depth > MAX_SCROLL_ANCESTORS) {
-                if (parent != null) recycle(parent)
-                return false
-            }
-            current = parent
+    private fun onRefreshAgain() {
+        if (engine.currentTab != Tab.HOME) return
+        try {
+            clickTab(Tab.HOME)
+        } catch (ignored: RuntimeException) {
+            // The service may have been disconnected meanwhile.
         }
     }
 
@@ -483,8 +522,8 @@ internal class EngineHost(
         /** Views up the tree that may carry the click when the field itself is not clickable. */
         const val MAX_CLICK_ANCESTORS = 3
 
-        /** Levels up from the marker to look for the list that scrolls. */
-        const val MAX_SCROLL_ANCESTORS = 8
+        /** Time between the two taps of a refresh: long enough for the feed to have reached its top. */
+        const val REFRESH_GAP_MS = 900L
 
         /** Least time between two reports of a failed tab click, in the development edition. */
         const val CLICK_REPORT_GAP_MS = 3_000L

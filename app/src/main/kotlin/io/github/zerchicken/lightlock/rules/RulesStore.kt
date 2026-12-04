@@ -51,6 +51,9 @@ object RulesStore {
 
     fun set(rule: Rule, on: Boolean) = save(mutableRules.value.with(rule, on))
 
+    /** Replaces every rule and group mode at once (the development edition's tests set and restore them). */
+    fun replace(next: BlockingRules) = save(next)
+
     /** Sets a group's own switch; the switches of its rules are left as they are. */
     fun setMode(group: Group, mode: GroupMode) = save(mutableRules.value.withMode(group, mode))
 

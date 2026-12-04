@@ -33,6 +33,26 @@ class ActionFormatTest {
     }
 
     @Test
+    fun checksAndRulesLines() {
+        val expect = parse(
+            ActionFormat.line(
+                9,
+                ActionRecord(AutoAction.Expect(Check.TabIs(io.github.zerchicken.lightlock.engine.Tab.MESSAGES), 3_000), false, why = "got:HOME"),
+            ),
+        )
+        assertEquals("expect", expect["do"]!!.jsonPrimitive.content)
+        assertEquals("tab=MESSAGES", expect["exp"]!!.jsonPrimitive.content)
+        assertEquals("3000", expect["to"]!!.jsonPrimitive.content)
+        assertEquals("got:HOME", expect["why"]!!.jsonPrimitive.content)
+        val rules = parse(ActionFormat.line(9, ActionRecord(AutoScripts.action("rules:default,home=off"), true)))
+        assertEquals("rules", rules["do"]!!.jsonPrimitive.content)
+        assertEquals("default,home=off", rules["rules"]!!.jsonPrimitive.content)
+        val launch = parse(ActionFormat.line(9, ActionRecord(AutoAction.Launch, true, via = "intent", ms = 800)))
+        assertEquals("launch", launch["do"]!!.jsonPrimitive.content)
+        assertEquals("intent", launch["via"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun tapSwipeAndSetTextLines() {
         val tap = parse(ActionFormat.line(1, ActionRecord(AutoAction.Tap(0.5f, 0.45f), true, via = "tap")))
         assertEquals("0.500", tap["x"]!!.jsonPrimitive.content)

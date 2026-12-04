@@ -2,6 +2,15 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.9
+
+Tests automatiques avec le moteur actif, journal du moteur, Accueil actualisé au lieu de remonté.
+
+- **Édition dev : tests du moteur en un clic.** Le bouton « Lancer les tests automatiques » joue maintenant en premier quatre parcours `AUTO-ENG-…` où le **moteur travaille pour de vrai** pendant que la session enregistre tout : ouverture d'Instagram (à froid depuis le bouton, à chaud après un départ sur l'Accueil, après arrêt du processus), onglets et Retour (Accueil, Reels, re-appui, balayages, appuis rapides, profil, interrupteur général, Retour depuis la racine des Messages), recherche (champ cliqué, Retour, Explorer) et Accueil consultable (défilement jusqu'au bout du fil, snapshots pour relever l'encart « Vous êtes à jour »). Les parcours d'observation d'avant (moteur en pause) suivent. Chaque test vérifie son résultat (`expect:` : onglet affiché, champ actif, vue absente, Instagram quitté) ; l'écran de fin donne le nombre de vérifications réussies et échouées, et la liste des échecs (« ENG-NAV-06 · expect tab=MESSAGES · got:HOME »).
+- **Journal des décisions du moteur** : lignes `eng` dans les sessions (fenêtres vues et durée de silence, onglet lu à chaque sondage, mouvements demandés, issue de chaque clic, mesure de l'encart, règles en vigueur). Réglages > Journal du moteur garde les 600 dernières décisions en mémoire **hors de tout test**, sur l'usage réel d'Instagram, et les enregistre comme session `MOTEUR_…`. C'est de quoi diagnostiquer une ouverture qui ne va pas sur Messages.
+- Nouvelles actions de script : `await`, `launch` (le service rouvre Instagram ; sinon la liste des applications récentes), `home`, `kill` (arrête le processus d'Instagram, permission `KILL_BACKGROUND_PROCESSES`, dev seulement), `expect:`, `rules:` (règles et interrupteur général, rendus à la fin du test), `loop:`/`end`.
+- **Accueil consultable, limite** : passé l'encart « Vous êtes à jour », le moteur **actualise l'Accueil** (appui sur l'onglet Accueil, qui ramène le fil en haut, puis un second appui qui le recharge) au lieu de le remonter d'une page. L'identifiant de l'encart reste à confirmer par les snapshots du test.
+
 ## 0.8
 
 Interface par groupes, Accueil autorisable avec une limite, ouverture plus fiable.

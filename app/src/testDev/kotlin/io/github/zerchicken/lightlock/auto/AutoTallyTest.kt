@@ -19,6 +19,20 @@ class AutoTallyTest {
     }
 
     @Test
+    fun countsTheChecksOfTheEngineTestsApart() {
+        val tally = AutoTally()
+        val check = AutoAction.Expect(Check.Out, 1_000)
+        tally.add("ENG-NAV-03", ActionRecord(check, true))
+        tally.add("ENG-NAV-06", ActionRecord(AutoAction.Expect(Check.TabIs(io.github.zerchicken.lightlock.engine.Tab.MESSAGES), 1_000), false, why = "got:HOME"))
+        tally.add("ENG-NAV-06", ko("notFound"))
+        assertEquals(1, tally.checksOk)
+        assertEquals(1, tally.checksFailed)
+        assertEquals(1, tally.ok)
+        assertEquals(2, tally.failed)
+        assertEquals("expect tab=MESSAGES", tally.failures.first().action)
+    }
+
+    @Test
     fun keepsOnlyTheFirstFailuresButCountsAll() {
         val tally = AutoTally(maxFailures = 2)
         repeat(5) { tally.add("A-$it", ko("notFound")) }

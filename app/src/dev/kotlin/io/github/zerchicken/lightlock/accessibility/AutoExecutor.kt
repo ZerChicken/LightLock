@@ -3,11 +3,16 @@ package io.github.zerchicken.lightlock.accessibility
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
+import android.app.ActivityManager
+import android.content.Intent
 import android.graphics.Path
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import io.github.zerchicken.lightlock.auto.AutoAction
+import io.github.zerchicken.lightlock.auto.Check
 import io.github.zerchicken.lightlock.auto.Direction
+import io.github.zerchicken.lightlock.engine.Tab
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -40,7 +45,135 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
         is AutoAction.Swipe -> swipe(action.direction)
         AutoAction.Back -> back()
         is AutoAction.SetText -> setText(action.id, action.value)
-        is AutoAction.Wait, AutoAction.Snapshot -> Outcome(false, why = "notAnExecutorAction")
+        AutoAction.Await -> awaitInstagram()
+        AutoAction.Launch -> launch()
+        AutoAction.Home -> home()
+        AutoAction.Kill -> killInstagram()
+        is AutoAction.Expect -> expect(action.check, action.timeoutMs)
+        is AutoAction.Wait, AutoAction.Snapshot, is AutoAction.Rules -> Outcome(false, why = "notAnExecutorAction")
+    }
+
+    private fun home(): Outcome =
+        if (service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)) {
+            Outcome(true, via = "global")
+        } else {
+            Outcome(false, why = "rejected")
+        }
+
+    /** Waits for Instagram to come to the front, for as long as [timeoutMs]. */
+    private suspend fun awaitInstagram(timeoutMs: Long = LAUNCH_WAIT_MS): Outcome {
+        val begin = SystemClock.uptimeMillis()
+        while (SystemClock.uptimeMillis() - begin < timeoutMs) {
+            if (instagramInForeground()) return Outcome(true, via = "front")
+            delay(POLL_MS)
+        }
+        return Outcome(false, why = "timeout")
+    }
+
+    /**
+     * Makes sure Instagram is on screen. If it is not, the service opens it (an accessibility service may start
+     * an activity from the background, but not every Android version lets it): the launcher intent first and, if
+     * Instagram has not come after a few seconds, the list of recent apps, where the card of the app just left is
+     * the one in the middle.
+     */
+    private suspend fun launch(): Outcome {
+        if (instagramInForeground()) return Outcome(true, via = "already")
+        val intent = service.packageManager.getLaunchIntentForPackage(PACKAGE)
+            ?: return Outcome(false, why = "noLaunchIntent")
+        try {
+            service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: RuntimeException) {
+            return Outcome(false, why = "refused")
+        }
+        if (awaitInstagram(LAUNCH_FALLBACK_MS).ok) return Outcome(true, via = "intent")
+        if (!service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)) {
+            return Outcome(false, why = "intentIgnored")
+        }
+        delay(RECENTS_SETTLE_MS)
+        tapPx(width() * 0.5f, height() * 0.45f, "tap")
+        val result = awaitInstagram()
+        return if (result.ok) Outcome(true, via = "recents") else Outcome(false, why = "timeout")
+    }
+
+    /** Ends Instagram's process if it is in the background; Android ignores the request for the app in front. */
+    fun killInstagram(): Outcome {
+        if (instagramInForeground()) return Outcome(false, why = "inForeground")
+        return try {
+            service.getSystemService(ActivityManager::class.java).killBackgroundProcesses(PACKAGE)
+            Outcome(true, via = "killBackground")
+        } catch (e: RuntimeException) {
+            Outcome(false, why = "refused")
+        }
+    }
+
+    /**
+     * Waits until [check] holds, looking every 100 ms for [timeoutMs] at the most. On success `via` is what was
+     * seen and the time it took is the action's `ms`; on failure `why` is `got:` and what was seen last.
+     */
+    private suspend fun expect(check: Check, timeoutMs: Long): Outcome {
+        val begin = SystemClock.uptimeMillis()
+        var outStreak = 0
+        while (true) {
+            val reading = read(check)
+            // Instagram can be unreadable for a moment while a screen changes: "out" must hold for half a second.
+            outStreak = if (check == Check.Out && reading.holds) outStreak + 1 else 0
+            val passed = if (check == Check.Out) outStreak >= OUT_STREAK else reading.holds
+            if (passed) return Outcome(true, via = reading.seen)
+            if (SystemClock.uptimeMillis() - begin >= timeoutMs) return Outcome(false, why = "got:${reading.seen}")
+            delay(POLL_MS)
+        }
+    }
+
+    private class Reading(val holds: Boolean, val seen: String)
+
+    private fun read(check: Check): Reading {
+        if (check == Check.Out) {
+            val inFront = instagramInForeground()
+            return Reading(!inFront, if (inFront) "instagram" else "out")
+        }
+        val root = instagramRoot() ?: return Reading(false, "notInstagram")
+        try {
+            return when (check) {
+                is Check.TabIs -> {
+                    val tab = selectedTab(root)
+                    Reading(tab == check.tab, tab?.name ?: "none")
+                }
+                is Check.ViewShown -> {
+                    val node = find(root, check.id)
+                    node?.let { NodeSupport.recycle(it) }
+                    Reading(node != null, if (node != null) "shown" else "absent")
+                }
+                is Check.ViewGone -> {
+                    val node = find(root, check.id)
+                    node?.let { NodeSupport.recycle(it) }
+                    Reading(node == null, if (node != null) "shown" else "absent")
+                }
+                is Check.Focused -> {
+                    val node = find(root, check.id)
+                    val focused = node?.isFocused == true
+                    node?.let { NodeSupport.recycle(it) }
+                    Reading(focused, if (node == null) "absent" else if (focused) "focused" else "notFocused")
+                }
+                Check.Out -> Reading(false, "?")
+            }
+        } finally {
+            NodeSupport.recycle(root)
+        }
+    }
+
+    /** The tab whose bar item is selected, or null when no tab bar is showing. */
+    private fun selectedTab(root: AccessibilityNodeInfo): Tab? {
+        for (tab in Tab.entries) {
+            val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/${tab.viewId}")
+            if (nodes.isNullOrEmpty()) continue
+            var selected = false
+            for (node in nodes) {
+                if (node.isSelected) selected = true
+                NodeSupport.recycle(node)
+            }
+            if (selected) return tab
+        }
+        return null
     }
 
     private fun back(): Outcome =
@@ -210,6 +343,11 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
     private companion object {
         const val PACKAGE = "com.instagram.android"
         const val MAX_BACKS = 6
+        const val POLL_MS = 100L
+        const val OUT_STREAK = 5
+        const val LAUNCH_WAIT_MS = 20_000L
+        const val LAUNCH_FALLBACK_MS = 4_000L
+        const val RECENTS_SETTLE_MS = 1_200L
         const val BACK_SETTLE_MS = 700L
         const val TAP_MS = 50L
         const val SWIPE_MS = 350L

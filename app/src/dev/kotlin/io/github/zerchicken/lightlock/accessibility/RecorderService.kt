@@ -10,6 +10,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import io.github.zerchicken.lightlock.R
+import io.github.zerchicken.lightlock.recorder.EngineLog
 import io.github.zerchicken.lightlock.recorder.KeyCommand
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.VolumeKeyMapper
@@ -30,7 +31,7 @@ import kotlinx.coroutines.launch
  *
  * Three states, which exclude one another:
  * - recording (a session or an automatic test): every event type, key filter on, no blocking, so the
- *   recording shows what Instagram does on its own;
+ *   recording shows what Instagram does on its own (except in an engine test, see [setEngineTest]);
  * - blocking (the default, while the master switch is on, see [RulesStore.enabled]): the five event
  *   types the engine needs, no key filter, same engine as the normal edition;
  * - neither: no event type, no key filter, no work at all.
@@ -41,6 +42,7 @@ class RecorderService : AccessibilityService() {
     private var host: EngineHost? = null
     private var recording = false
     private var autoRun = false
+    private var engineTest = false
     private var scope: CoroutineScope? = null
 
     /** Plays scripted actions for the automatic test run; unused otherwise. */
@@ -51,6 +53,7 @@ class RecorderService : AccessibilityService() {
         instance = this
         recording = false
         autoRun = false
+        engineTest = false
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         this.scope = scope
         ActiveNotice.attach(this)
@@ -72,6 +75,9 @@ class RecorderService : AccessibilityService() {
             compact = SettingsStore.current.compact,
         )
         Recorder.onEvent(extracted.line, extracted.typeName, extracted.atMs, extracted.sourceId)
+        // An engine test records everything and blocks at the same time; the engine hears only its five
+        // types, as it does in the normal edition (it takes the time of the last event it heard as silence).
+        if (event.eventType and ENGINE_EVENT_TYPES != 0) host?.onEvent(event)
     }
 
     /**
@@ -114,16 +120,35 @@ class RecorderService : AccessibilityService() {
         refresh()
     }
 
+    /**
+     * An engine test of the automatic run starts or ends: the blocking engine works while the session
+     * records every event, and its decisions go into the session (see [Recorder.onTrace]). The host lives as
+     * long as the test, so that what it takes for silence is the real thing: Instagram being out of sight.
+     */
+    fun setEngineTest(on: Boolean) {
+        engineTest = on
+        refresh()
+    }
+
     /** Applies the master switch and the recorder state; runs at every change of either. */
     fun refresh() {
         val blocking = RulesStore.enabled.value && !recording && !autoRun
-        if (blocking && host == null) host = EngineHost(this, diagnostics = ::announce)
-        if (!blocking) {
+        val engine = blocking || engineTest
+        if (engine && host == null) {
+            host = EngineHost(this, diagnostics = ::announce, trace = EngineTrace { what, detail -> traceToSession(what, detail) })
+        }
+        if (!engine) {
             host?.stop()
             host = null
         }
-        applyInfo(recording, blocking)
+        applyInfo(recording, engine)
         ActiveNotice.sync()
+    }
+
+    /** Every decision of the engine goes into the engine log, and into the session if one is recording. */
+    private fun traceToSession(what: String, detail: String) {
+        EngineLog.add(what, detail)
+        Recorder.onTrace(what, detail)
     }
 
     /** Development edition only: says on screen why a rule could not do its job (a short code, no text). */
@@ -152,11 +177,11 @@ class RecorderService : AccessibilityService() {
         return inForeground
     }
 
-    private fun applyInfo(recording: Boolean, blocking: Boolean) {
+    private fun applyInfo(recording: Boolean, engine: Boolean) {
         val info = serviceInfo ?: return
         info.eventTypes = when {
             recording -> AccessibilityEvent.TYPES_ALL_MASK
-            blocking -> ENGINE_EVENT_TYPES
+            engine -> ENGINE_EVENT_TYPES
             else -> 0
         }
         val settings = SettingsStore.current

@@ -849,18 +849,19 @@ class EngineTest {
     }
 
     @Test
-    fun theFeedIsScrolledBackOnceTheMarkerRisesAboveTheLimit() {
+    fun theHomeTabIsRefreshedOnceTheMarkerRisesAboveTheLimit() {
         val engine = Engine()
         engine.rules = BlockingRules().with(Rule.HOME, false)
         engine.onTabSelected(home, 0, 0)
         assertEquals(Move.None, engine.onFeedScrolled(null, 1_200, 1_000))
         assertEquals(Move.None, engine.onFeedScrolled(1_900, 1_200, 1_400))
-        assertEquals(Move.FeedBack, engine.onFeedScrolled(1_100, 1_200, 1_800))
-        // Looked at at most every 300 ms, undone at most every 500 ms.
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(1_100, 1_200, 1_800))
+        // Looked at at most every 300 ms, refreshed at most every 2 s (the refresh needs time to bring the feed up).
         assertFalse(engine.wantsFeedScroll(1_900))
         assertTrue(engine.wantsFeedScroll(2_100))
         assertEquals(Move.None, engine.onFeedScrolled(600, 1_200, 2_100))
-        assertEquals(Move.FeedBack, engine.onFeedScrolled(600, 1_200, 2_400))
+        assertEquals(Move.None, engine.onFeedScrolled(600, 1_200, 3_700))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(600, 1_200, 3_900))
     }
 
     @Test
@@ -870,8 +871,8 @@ class EngineTest {
         engine.onTabSelected(home, 0, 0)
         var at = 1_000L
         repeat(8) {
-            assertEquals(Move.FeedBack, engine.onFeedScrolled(100, 1_200, at))
-            at += 600
+            assertEquals(Move.RefreshFeed, engine.onFeedScrolled(100, 1_200, at))
+            at += 2_100
         }
         assertFalse(engine.isPaused(at))
     }

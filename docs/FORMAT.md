@@ -13,6 +13,7 @@ Tous les temps sont en millisecondes depuis le démarrage de la session (horloge
 | `cc` | Mode compact : changements de contenu comptés par seconde et par vue |
 | `m` | Un marqueur posé par l'utilisateur (ou, en test automatique, le début d'un cas) |
 | `a` | Une action jouée par un test automatique |
+| `eng` | Une décision du moteur de blocage (tests du moteur, et journal `MOTEUR_…`) |
 | `s` | Un snapshot : la structure de l'écran d'Instagram à un instant |
 | `cap` | Plafond de taille atteint : les lignes suivantes sont ignorées |
 | `end` | Résumé, dernière ligne |
@@ -37,9 +38,29 @@ Remplace les événements `TYPE_WINDOW_CONTENT_CHANGED` : `t` (début de la seco
 Dans une session de parcours, un marqueur sert à passer au cas suivant : `case` donne l'identifiant du cas qui **commence** à cet instant. Le premier (`t` ≈ 0) est écrit au démarrage ; l'appui qui suit le dernier cas écrit `done` à `true` au lieu de `case`. Les événements entre deux marqueurs appartiennent au cas du premier.
 
 ### `a` (tests automatiques seulement)
-Une action scriptée de `assets/auto.json`, jouée par LightLock dans Instagram. `t` : début de l'action ; `do` : `toMain` (Retour jusqu'à voir la barre d'onglets), `click`, `tap`, `swipe`, `back`, `setText`, `snapshot` ; la cible : `id` (identifiant de vue, jamais un texte), `x` et `y` (fractions de l'écran), `dir` (`up`, `down`, `left`, `right` : sens du doigt), `len` (longueur du texte saisi, qui n'est pas écrit) ; `ok` ; `via` (`action` = clic d'accessibilité, `tap` = geste, `swipe`, `global`, `already`, `backN`) ; `why` si l'action a échoué (`notFound`, `notInstagram`, `noTabBar`, `cancelled`, `rejected`, `noSnapshot`, `noGestureCapability`) ; `ms` : durée de l'action. Les attentes ne sont pas journalisées : les `t` des actions suivantes les montrent. Les événements d'accessibilité causés par l'action suivent dans les lignes `e`.
+Une action scriptée de `assets/auto.json`, jouée par LightLock dans Instagram. `t` : début de l'action ; `do` : `toMain` (Retour jusqu'à voir la barre d'onglets), `click`, `tap`, `swipe`, `back`, `setText`, `snapshot`, et pour les tests du moteur `await` (attendre qu'Instagram soit à l'écran), `launch` (le rouvrir si besoin), `home`, `kill`, `expect`, `rules` ; la cible : `id` (identifiant de vue, jamais un texte), `x` et `y` (fractions de l'écran), `dir` (`up`, `down`, `left`, `right` : sens du doigt), `len` (longueur du texte saisi, qui n'est pas écrit) ; `ok` ; `via` (`action` = clic d'accessibilité, `tap` = geste, `swipe`, `global`, `already`, `backN`) ; `why` si l'action a échoué (`notFound`, `notInstagram`, `noTabBar`, `cancelled`, `rejected`, `noSnapshot`, `noGestureCapability`) ; `ms` : durée de l'action. Pour `expect` : `exp` (ce qui est attendu : `tab=MESSAGES`, `view=<id>`, `noview=<id>`, `focus=<id>`, `out`), `to` (délai en ms), `ok`, `via` (ce qui a été vu quand c'est réussi), `why` = `got:<ce qui a été vu>` sinon (`got:HOME`, `got:notInstagram`, `got:absent`, `got:notFocused`, `got:instagram`) ; `ms` est le temps mis à voir le résultat. Pour `launch` : `via` = `already`, `intent` (le service a rouvert Instagram), `recents`, ou `button` (le bouton du test, au début) ; `why` = `timeout`, `refused`, `intentIgnored`. Pour `rules` : `rules` (le texte du script). Les attentes ne sont pas journalisées : les `t` des actions suivantes les montrent. Les événements d'accessibilité causés par l'action suivent dans les lignes `e`.
 
 Dans une session automatique, le marqueur `m` de début de cas n'a pas de vibration ni de bulle. Les cas dont l'identifiant commence par `SCAN-` ne sont pas des cas du tableau : ce sont des étapes de découverte (écrans dont les identifiants de vues ne sont pas encore connus), enregistrées avec des snapshots.
+
+### `eng` (tests du moteur et journal du moteur)
+Une décision du moteur ou de son hôte : `t` (ms depuis le début de la session ; dans un journal `MOTEUR_…`, depuis la première entrée, avec `wall` pour l'heure murale), `w` (nature) et `d` (détail, des codes seulement : onglets, identifiants de vues, nombres ; jamais un texte d'Instagram).
+
+| `w` | `d` |
+|---|---|
+| `win` | fenêtre d'Instagram annoncée : `main` ou `other`, `quiet=` (premier événement après 5 s de silence), `gap=` (silence en ms, -1 au tout premier événement), `cls=` (nom court de la classe) |
+| `main` | onglet sélectionné lu à l'arrivée de la fenêtre principale (`sel=HOME`, `none` si pas de barre d'onglets) |
+| `sel`, `clk` | onglet sélectionné, clic reçu (id de la vue) |
+| `pager` | défilement d'un conteneur de pages : id, `from`, `to`, `count`, `visible` |
+| `launch` | `started`, puis `MESSAGES`, `TIMEOUT` ou `USER` avec la durée |
+| `probe` | sondage de l'onglet pendant une ouverture ou après une redirection : `sel=` l'onglet lu, `probing=` |
+| `move` | mouvement demandé (`ClickTab MESSAGES`, `Back`, `Leave`, `FocusSearch`, `RefreshFeed`) avec `tab=` l'onglet que le moteur croit affiché |
+| `click` | issue du clic sur un onglet : `MESSAGES DONE`, `ABSENT` (vue introuvable), `REFUSED` (clic refusé), `NO_WINDOW` (fenêtre d'Instagram absente) |
+| `focus` | issue d'un essai de clic sur le champ de la Recherche, avec `left=` les essais restants |
+| `feed` | recherche de l'encart « Vous êtes à jour » : `top=` bord haut ou `none`, `limit=` la ligne à ne pas dépasser |
+| `pause` | le disjoncteur a arrêté le moteur |
+| `rules` | règles en vigueur : `master=`, `off=` règles coupées, `modes=` groupes hors « Au choix » |
+
+Dans un test du moteur, ces lignes se mêlent aux lignes `e` : le moteur entend les mêmes événements que l'enregistreur (ses cinq types), et les décisions suivent l'événement qui les cause. Les sessions `MOTEUR_…` (Réglages > Journal du moteur) ne contiennent que ces lignes, plus `hdr` (`engineLog` vaut `true`) et `end` (`reason` = `engine_log`).
 
 ### `s`
 Pris par Volume haut (ou par l'action `snapshot` d'un test automatique), seulement si Instagram est au premier plan, au plus un par seconde.

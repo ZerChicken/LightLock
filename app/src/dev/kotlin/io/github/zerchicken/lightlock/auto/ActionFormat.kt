@@ -25,7 +25,11 @@ object ActionFormat {
             is AutoAction.Tap -> o.raw("x", fraction(a.x)).raw("y", fraction(a.y))
             is AutoAction.Swipe -> o.str("dir", a.direction.name.lowercase(Locale.ROOT))
             is AutoAction.Wait -> o.long("wait", a.ms)
-            AutoAction.ToMain, AutoAction.Back, AutoAction.Snapshot -> Unit
+            is AutoAction.Expect -> o.str("exp", a.check.spec).long("to", a.timeoutMs)
+            is AutoAction.Rules -> o.str("rules", a.spec)
+            AutoAction.ToMain, AutoAction.Back, AutoAction.Snapshot,
+            AutoAction.Await, AutoAction.Launch, AutoAction.Home, AutoAction.Kill,
+            -> Unit
         }
         o.bool("ok", rec.ok).str("via", rec.via).str("why", rec.why).long("ms", rec.ms)
         return o.toString()
