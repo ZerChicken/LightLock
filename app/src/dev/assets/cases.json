@@ -6,7 +6,7 @@
   "priority": "P0",
   "toValidate": "Délai avant que la barre d'onglets soit cliquable ; ACTION_CLICK réussit-il sur l'onglet ?",
   "category": "Démarrage",
-  "observed": "Mesuré (moteur actif, build 28) : à l'ouverture depuis le bouton du test, Accueil sélectionné, clic demandé 33 ms après la fenêtre, Messages sélectionné à 715 ms ; le clic par identifiant réussit. L'ouverture ratée signalée dans l'usage réel n'est pas reproduite : journal du moteur à consulter après un raté. Build 31 : Instagram s'est ouvert sur le fil avec la barre d'onglets visible et aucun onglet sélectionné pendant plus de 13 s (aucun événement de sélection) : le moteur de 0.11 abandonnait après 8 s, celui de 0.12 clique Messages à l'aveugle"
+  "observed": "Mesuré (moteur actif, build 28) : à l'ouverture depuis le bouton du test, Accueil sélectionné, clic demandé 33 ms après la fenêtre, Messages sélectionné à 715 ms ; le clic par identifiant réussit. L'ouverture ratée signalée dans l'usage réel n'est pas reproduite : journal du moteur à consulter après un raté. Build 31 : Instagram s'est ouvert sur le fil avec la barre d'onglets visible et aucun onglet sélectionné pendant plus de 13 s (aucun événement de sélection) : le moteur de 0.11 abandonnait après 8 s, celui de 0.12 clique Messages à l'aveugle : build 32, même état, Messages sélectionné 724 ms après le début de l'ouverture"
  },
  {
   "id": "DEM-02",

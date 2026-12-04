@@ -4,10 +4,13 @@
 
 ## 0.12
 
-Le test automatique du build 31 (A23, 4 décembre 2026) a reproduit le raté d'ouverture signalé en usage réel.
+Le test automatique du build 31 (A23, 4 décembre 2026) a reproduit le raté d'ouverture signalé en usage réel ; celui du build 32 confirme la correction.
+
+Le logo est aussi au sommet du `README.md` (`docs/logo.png`, copie aplatie de `LightLock_icon.png`).
 
 - **Ouverture : barre d'onglets sans onglet sélectionné.** Instagram peut s'ouvrir sur le fil avec la barre d'onglets visible et aucun onglet sélectionné, pendant plus de 13 s ; aucun événement de sélection n'arrive. Le moteur attendait une sélection (8 s) puis abandonnait : Instagram restait sur l'Accueil (ENG-DEM-01). Pendant une ouverture, il clique maintenant Messages après 0,5 s dans cet état, puis toutes les 400 ms, cinq fois au plus, sans compter pour le disjoncteur. Le journal du moteur dit `bar=true` quand la barre est là sans onglet sélectionné.
-- **Mesuré** : 22 vérifications sur 23 (ENG-DEM-01 seule échoue) ; la règle de l'Explorer ferme la vidéo longue dans ENG-REE-15, cette fois sur un clic avec source ; les parcours onglets, recherche et Accueil passent sans échec.
+- **Confirmé au build 32** : 23 vérifications sur 23. L'état « barre d'onglets sans onglet sélectionné » est revenu à l'ouverture depuis le bouton ; le moteur a cliqué Messages à l'aveugle (470 ms après avoir vu l'état) et Messages était sélectionné 724 ms après le début de l'ouverture.
+- **Au build 31** : 22 vérifications sur 23 (ENG-DEM-01 seule échoue) ; la règle de l'Explorer ferme la vidéo longue dans ENG-REE-15, cette fois sur un clic avec source ; les parcours onglets, recherche et Accueil passent sans échec.
 
 ## 0.11
 
