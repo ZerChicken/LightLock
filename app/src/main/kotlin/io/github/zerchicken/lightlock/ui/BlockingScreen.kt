@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.engine.Rule
-import io.github.zerchicken.lightlock.settings.RulesStore
+import io.github.zerchicken.lightlock.rules.RulesStore
 
 /**
  * Home of both editions: whether the service is on, then what LightLock does to Instagram, what it

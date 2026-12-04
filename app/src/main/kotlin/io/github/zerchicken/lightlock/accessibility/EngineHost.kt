@@ -12,7 +12,7 @@ import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.engine.Engine
 import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
-import io.github.zerchicken.lightlock.settings.RulesStore
+import io.github.zerchicken.lightlock.rules.RulesStore
 
 /**
  * The four kinds of event the engine needs, and nothing else. The normal edition declares them in

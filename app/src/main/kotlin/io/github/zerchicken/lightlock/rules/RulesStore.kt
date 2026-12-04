@@ -1,4 +1,4 @@
-package io.github.zerchicken.lightlock.settings
+package io.github.zerchicken.lightlock.rules
 
 import android.content.Context
 import android.content.SharedPreferences

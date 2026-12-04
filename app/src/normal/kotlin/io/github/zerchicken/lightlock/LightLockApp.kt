@@ -1,7 +1,7 @@
 package io.github.zerchicken.lightlock
 
 import android.app.Application
-import io.github.zerchicken.lightlock.settings.RulesStore
+import io.github.zerchicken.lightlock.rules.RulesStore
 
 class LightLockApp : Application() {
     override fun onCreate() {
