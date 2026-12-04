@@ -43,7 +43,7 @@ fun SettingsScreen(connected: Boolean, recording: Boolean, modifier: Modifier = 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = stringResource(R.string.settings_capture_title), style = MaterialTheme.typography.titleMedium)
-                Muted(text = stringResource(if (recording) R.string.settings_locked else R.string.settings_applies_next))
+                if (recording) Muted(text = stringResource(R.string.settings_locked))
             }
         }
         item {
@@ -95,10 +95,8 @@ fun SettingsScreen(connected: Boolean, recording: Boolean, modifier: Modifier = 
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Muted(text = stringResource(R.string.device_model, device.manufacturer, device.model))
-                Muted(text = stringResource(R.string.device_android, device.release, device.sdk))
-                Muted(text = stringResource(R.string.device_locale, device.locale))
-                Muted(text = stringResource(R.string.device_display, device.dpi, device.fontScale))
+                Muted(text = stringResource(R.string.device_line, device.manufacturer, device.model, device.release, device.sdk))
+                Muted(text = stringResource(R.string.device_display, device.locale, device.dpi, device.fontScale))
                 val code = device.instagramCode
                 Muted(
                     text = if (code != null) {

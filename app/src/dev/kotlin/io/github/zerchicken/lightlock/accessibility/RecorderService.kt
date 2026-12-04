@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityEvent
 import io.github.zerchicken.lightlock.recorder.KeyCommand
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.VolumeKeyMapper
+import io.github.zerchicken.lightlock.settings.RecorderSettings
 import io.github.zerchicken.lightlock.settings.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,11 +19,20 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Accessibility service restricted to Instagram (see res/xml/accessibility_service_config.xml).
- * While no session is running it subscribes to no event type and filters no key, so it does no work.
+ *
+ * Three states, which exclude one another:
+ * - recording (a session or an automatic test): every event type, key filter on, no blocking, so the
+ *   recording shows what Instagram does on its own;
+ * - blocking (the default, see [RecorderSettings.blocking]): the four event types the engine needs,
+ *   no key filter, same engine as the normal edition;
+ * - neither: no event type, no key filter, no work at all.
  */
 class RecorderService : AccessibilityService() {
     private val keys = VolumeKeyMapper()
     private val handler = Handler(Looper.getMainLooper())
+    private var host: EngineHost? = null
+    private var recording = false
+    private var autoRun = false
 
     /** Plays scripted actions for the automatic test run; unused otherwise. */
     val automation: AutoExecutor by lazy { AutoExecutor(this) }
@@ -30,12 +40,18 @@ class RecorderService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
-        applyInfo(recording = false)
+        recording = false
+        autoRun = false
+        refresh()
         mutableConnected.value = true
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || !Recorder.isRecording) return
+        if (event == null) return
+        if (!Recorder.isRecording) {
+            host?.onEvent(event)
+            return
+        }
         val extracted = EventExtractor.extract(
             event,
             Recorder.startUptime,
@@ -73,8 +89,29 @@ class RecorderService : AccessibilityService() {
         super.onDestroy()
     }
 
-    /** Switches between "idle" (no events, no key filter) and "recording" (all events, key filter). */
-    fun setRecording(recording: Boolean) = applyInfo(recording)
+    /** A session starts or ends: "recording" listens to everything and pauses the blocking. */
+    fun setRecording(recording: Boolean) {
+        this.recording = recording
+        refresh()
+    }
+
+    /** An automatic test run starts or ends; blocking stays paused in the gaps between its sessions. */
+    fun setAutoRun(running: Boolean) {
+        autoRun = running
+        refresh()
+    }
+
+    /** Applies the settings: call it after the blocking switch changes. */
+    fun refresh() {
+        val blocking = SettingsStore.current.blocking && !recording && !autoRun
+        if (blocking && host == null) host = EngineHost(this)
+        if (!blocking) {
+            host?.stop()
+            host = null
+        }
+        applyInfo(recording, blocking)
+        mutableBlocking.value = blocking
+    }
 
     /** Captures the active window if it belongs to Instagram; null otherwise. */
     fun captureSnapshot(startUptime: Long): SnapshotCapture.Result? {
@@ -97,9 +134,13 @@ class RecorderService : AccessibilityService() {
         return inForeground
     }
 
-    private fun applyInfo(recording: Boolean) {
+    private fun applyInfo(recording: Boolean, blocking: Boolean) {
         val info = serviceInfo ?: return
-        info.eventTypes = if (recording) AccessibilityEvent.TYPES_ALL_MASK else 0
+        info.eventTypes = when {
+            recording -> AccessibilityEvent.TYPES_ALL_MASK
+            blocking -> ENGINE_EVENT_TYPES
+            else -> 0
+        }
         val settings = SettingsStore.current
         info.notificationTimeout = if (recording) settings.timeoutMs else 0L
         var flags = info.flags
@@ -118,9 +159,12 @@ class RecorderService : AccessibilityService() {
 
     private fun release() {
         handler.removeCallbacksAndMessages(null)
+        host?.stop()
+        host = null
         if (instance === this) {
             instance = null
             mutableConnected.value = false
+            mutableBlocking.value = false
             Recorder.onServiceLost()
         }
     }
@@ -132,5 +176,10 @@ class RecorderService : AccessibilityService() {
 
         private val mutableConnected = MutableStateFlow(false)
         val connected: StateFlow<Boolean> = mutableConnected.asStateFlow()
+
+        private val mutableBlocking = MutableStateFlow(false)
+
+        /** True while the engine is really running (switch on, and no recording or test playing). */
+        val blocking: StateFlow<Boolean> = mutableBlocking.asStateFlow()
     }
 }

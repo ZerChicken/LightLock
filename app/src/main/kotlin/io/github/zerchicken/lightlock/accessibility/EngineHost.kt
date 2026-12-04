@@ -12,6 +12,16 @@ import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
 
 /**
+ * The four kinds of event the engine needs, and nothing else. The normal edition declares them in
+ * its service configuration; the development edition subscribes to them at run time while it blocks.
+ */
+internal const val ENGINE_EVENT_TYPES: Int =
+    AccessibilityEvent.TYPE_VIEW_SELECTED or
+        AccessibilityEvent.TYPE_VIEW_CLICKED or
+        AccessibilityEvent.TYPE_VIEW_SCROLLED or
+        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+
+/**
  * Connects the [Engine] to an accessibility service: feeds it the four kinds of event it needs and
  * carries out its moves. Everything runs on the main thread.
  *

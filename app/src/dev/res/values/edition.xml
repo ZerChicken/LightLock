@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">LightLock Dev</string>
     <string name="service_label">LightLock (enregistreur)</string>
-    <string name="service_description">Enregistre localement, pendant un test seulement, les événements d\'accessibilité émis par Instagram. Aucune donnée ne quitte le téléphone et aucun texte affiché n\'est lu.</string>
+    <string name="service_description">Bloque les reels dans Instagram comme l\'édition normale et, pendant un test seulement, enregistre localement les événements d\'accessibilité. Aucune donnée ne quitte le téléphone et aucun texte affiché n\'est lu.</string>
 </resources>

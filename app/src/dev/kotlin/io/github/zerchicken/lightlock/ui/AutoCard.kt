@@ -64,7 +64,6 @@ private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingI
     val cases = autoRoutes.sumOf { route -> route.steps.count { !it.caseId.startsWith("SCAN-") } }
     val minutes = (AutoScripts.estimatedMs(autoRoutes.flatMap { it.steps }) / 60_000.0).toInt().coerceAtLeast(1)
 
-    Muted(text = stringResource(R.string.auto_intro))
     Muted(text = stringResource(R.string.auto_meta, cases, autoRoutes.size, minutes))
     if (!connected) {
         Muted(text = stringResource(R.string.auto_need_service))
@@ -81,7 +80,6 @@ private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingI
     ) {
         Text(stringResource(R.string.auto_start))
     }
-    Muted(text = stringResource(R.string.auto_hint))
 }
 
 @Composable

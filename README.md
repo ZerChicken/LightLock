@@ -10,10 +10,10 @@ LightLock est une application Android open source qui ne laisse utilisables dans
 
 ## État
 
-Projet en phase d'analyse. Deux versions de l'app (voir [`CHANGELOG.md`](CHANGELOG.md)) :
+Le moteur de blocage est écrit (version 0.4, voir [`CHANGELOG.md`](CHANGELOG.md)) mais pas encore éprouvé sur le téléphone de test. Deux versions de l'app, qui bloquent toutes deux par défaut :
 
-- **Normale** : l'application réelle, avec seulement ses vraies fonctionnalités. Pour l'instant une coque : le moteur de blocage n'est pas encore écrit.
-- **Développement** : la normale plus les outils de test, c'est-à-dire un **enregistreur** qui collecte, sur un téléphone réel, ce qu'Instagram expose au service d'accessibilité, cas de test par cas de test, et des tests automatiques. Le moteur de blocage sera écrit à partir de ces enregistrements.
+- **Normale** : l'application réelle, avec seulement ses vraies fonctionnalités.
+- **Développement** : la normale plus les outils de test, c'est-à-dire un **enregistreur** qui collecte, sur un téléphone réel, ce qu'Instagram expose au service d'accessibilité, cas de test par cas de test, et des tests automatiques. Le blocage y est mis en pause pendant un enregistrement.
 
 - Aucune permission réseau, aucune télémétrie : la CI vérifie à chaque build que l'APK n'en déclare aucune.
 - Android uniquement pour l'instant (iOS ne permet pas ce blocage fin).

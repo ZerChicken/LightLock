@@ -78,16 +78,16 @@
   "priority": "P0",
   "toValidate": "Identifiant de l'onglet ; l'état « sélectionné » est-il exposé ?",
   "category": "Navigation",
-  "observed": ""
+  "observed": "Mesuré : `direct_tab` sélectionné, boîte de réception de 240 nœuds environ"
  },
  {
   "id": "NAV-03",
   "scenario": "Retour système depuis la racine de la messagerie : Instagram repasse sur l'Accueil",
-  "expected": "Ne pas piéger l'utilisateur : détecter « Accueil atteint sans interaction tactile depuis la messagerie », puis refaire Retour pour quitter (décision D1)",
+  "expected": "Retour depuis la racine de la messagerie : Instagram se ferme vers l'écran d'accueil du téléphone, sans piéger l'utilisateur ni boucle (décision D1)",
   "priority": "P0",
   "toValidate": "Instagram revient-il bien à l'Accueil ? Les événements d'interaction tactile distinguent-ils un retour d'un clic ?",
   "category": "Navigation",
-  "observed": ""
+  "observed": "Mesuré : Retour depuis la racine des Messages sélectionne l'Accueil sans clic ; moteur écrit (attente de 250 ms), pas encore essayé sur le téléphone"
  },
  {
   "id": "NAV-04",
@@ -96,7 +96,7 @@
   "priority": "P0",
   "toValidate": "Événement émis pendant le glissement ? Latence, durée d'exposition du reel, son audible ?",
   "category": "Navigation",
-  "observed": ""
+  "observed": "Mesuré : le glissement change d'onglet (Reels) et émet TYPE_VIEW_SELECTED sans clic"
  },
  {
   "id": "NAV-05",
@@ -105,7 +105,7 @@
   "priority": "P1",
   "toValidate": "Même question que NAV-04",
   "category": "Navigation",
-  "observed": ""
+  "observed": "Mesuré : le glissement change d'onglet (Recherche) et émet TYPE_VIEW_SELECTED sans clic"
  },
  {
   "id": "NAV-06",
@@ -114,7 +114,7 @@
   "priority": "P0",
   "toValidate": "Latence et exposition du fil d'accueil",
   "category": "Navigation",
-  "observed": ""
+  "observed": "Mesuré : le clic ouvre l'Accueil ; redirection écrite, pas encore essayée sur le téléphone"
  },
  {
   "id": "NAV-07",
@@ -123,7 +123,7 @@
   "priority": "P0",
   "toValidate": "Latence, lecture automatique du premier reel, son",
   "category": "Navigation",
-  "observed": ""
+  "observed": "Mesuré : le clic ouvre Reels ; redirection écrite, pas encore essayée sur le téléphone"
  },
  {
   "id": "NAV-08",
@@ -132,7 +132,7 @@
   "priority": "P2",
   "toValidate": "Un événement est-il émis ?",
   "category": "Navigation",
-  "observed": ""
+  "observed": "Mesuré : re-taper l'onglet actif donne un clic sans changement de sélection"
  },
  {
   "id": "NAV-09",
@@ -141,7 +141,7 @@
   "priority": "P1",
   "toValidate": "Les identifiants disparaissent-ils de l'arbre ?",
   "category": "Navigation",
-  "observed": ""
+  "observed": "Mesuré : champ de recherche actif, plus aucun onglet visible"
  },
  {
   "id": "NAV-10",
@@ -159,7 +159,7 @@
   "priority": "P0",
   "toValidate": "Aucune fausse redirection pendant le défilement et la saisie",
   "category": "Messagerie",
-  "observed": ""
+  "observed": "Mesuré : la boîte de réception défile"
  },
  {
   "id": "MSG-02",
@@ -168,7 +168,7 @@
   "priority": "P0",
   "toValidate": "Écran et événements de base",
   "category": "Messagerie",
-  "observed": ""
+  "observed": "Mesuré : une conversation s'ouvre dans `ModalActivity`"
  },
  {
   "id": "MSG-03",
@@ -182,7 +182,7 @@
  {
   "id": "MSG-04",
   "scenario": "Demandes de messages (inconnus)",
-  "expected": "Autorisé ; reels reçus de non-amis : décision D3",
+  "expected": "Autorisé ; reels reçus de non-amis bloqués (décision D3, priorité basse, pas encore écrit)",
   "priority": "P1",
   "toValidate": "Écran distinct de l'inbox ? Provenance détectable ?",
   "category": "Messagerie",
@@ -204,7 +204,7 @@
   "priority": "P0",
   "toValidate": "Quel nœud est cliqué ? Quel est l'écran précédent ?",
   "category": "Messagerie",
-  "observed": ""
+  "observed": "Mesuré (P04) : la carte s'ouvre dans une `TransparentModalActivity`"
  },
  {
   "id": "MSG-07",
@@ -227,7 +227,7 @@
  {
   "id": "MSG-09",
   "scenario": "Story partagée ou réponse à une story",
-  "expected": "Selon la décision D2 (stories)",
+  "expected": "Autorisée (décision D2) ; une story ne passe pas par la règle des reels",
   "priority": "P1",
   "toValidate": "Écran de la story ; sortie par Retour",
   "category": "Messagerie",
@@ -236,7 +236,7 @@
  {
   "id": "MSG-10",
   "scenario": "Blend : fil de reels qui défile dans la conversation",
-  "expected": "Bloqué (décision D10), ou règle « un seul reel » en repli",
+  "expected": "Bloqué (décision D10) ; repli : règle « un seul reel »",
   "priority": "P0",
   "toValidate": "Écran ou icône propre ? Défilement dans la fenêtre de chat ou visionneuse dédiée ?",
   "category": "Messagerie",
@@ -263,7 +263,7 @@
  {
   "id": "MSG-13",
   "scenario": "Canaux de diffusion (contenu de créateurs)",
-  "expected": "Bloqué (décision D6)",
+  "expected": "Ignoré pour le moment (décision D6)",
   "priority": "P1",
   "toValidate": "Existent-ils sur ton compte ? Provenance d'un reel venu d'un canal",
   "category": "Messagerie",
@@ -272,7 +272,7 @@
  {
   "id": "MSG-14",
   "scenario": "Meta AI dans la messagerie",
-  "expected": "Selon la décision D7",
+  "expected": "À désactiver si c'est possible, au mieux : l'interface de Meta AI change souvent (décision D7, priorité basse)",
   "priority": "P2",
   "toValidate": "Existe-t-elle sur ton compte ?",
   "category": "Messagerie",
@@ -294,7 +294,7 @@
   "priority": "P2",
   "toValidate": "La feuille de partage ne provoque pas de faux changement de page",
   "category": "Messagerie",
-  "observed": ""
+  "observed": "Mesuré (P04) : aucun changement de page"
  },
  {
   "id": "REE-01",
@@ -303,7 +303,7 @@
   "priority": "P0",
   "toValidate": "Écran précédent ; états transitoires entre le fil et la visionneuse",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : `TransparentModalActivity` puis TYPE_VIEW_SCROLLED du pager (fromIndex = toIndex = 0, sans nombre d'éléments) ; règle écrite, à vérifier sur le téléphone"
  },
  {
   "id": "REE-02",
@@ -312,7 +312,7 @@
   "priority": "P1",
   "toValidate": "Mêmes signaux que REE-01 ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : même signature que REE-01"
  },
  {
   "id": "REE-03",
@@ -321,7 +321,7 @@
   "priority": "P0",
   "toValidate": "Quel événement signale le changement de page ? Quel délai ? Le 2e reel est-il visible ou audible avant le retour ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : TYPE_VIEW_SCROLLED du pager avec fromIndex ≥ 1 et nombre d'éléments ; le moteur envoie Retour (à vérifier sur le téléphone)"
  },
  {
   "id": "REE-04",
@@ -330,7 +330,7 @@
   "priority": "P1",
   "toValidate": "Aucune fausse détection",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : un balayage vers le bas depuis le premier reel n'émet rien"
  },
  {
   "id": "REE-05",
@@ -339,7 +339,7 @@
   "priority": "P1",
   "toValidate": "Que se passe-t-il à gauche et à droite (profil, caméra) ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : même signature que REE-03"
  },
  {
   "id": "REE-06",
@@ -348,7 +348,7 @@
   "priority": "P1",
   "toValidate": "L'option existe-t-elle ? Un événement est-il émis sans toucher l'écran ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : aucun événement pendant 17 s ; l'option n'a pas joué ou n'existe pas sur ce compte"
  },
  {
   "id": "REE-07",
@@ -357,7 +357,7 @@
   "priority": "P0",
   "toValidate": "Compter les événements de page sur 60 s ; lesquels ressemblent à un changement de reel ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : aucun événement de page pendant 60 s d'immobilité, donc aucun faux positif"
  },
  {
   "id": "REE-08",
@@ -366,7 +366,7 @@
   "priority": "P1",
   "toValidate": "La feuille ne produit pas de faux changement de page",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : une feuille, aucun changement de page"
  },
  {
   "id": "REE-09",
@@ -375,7 +375,7 @@
   "priority": "P1",
   "toValidate": "Le reel est-il rechargé au retour ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : le profil de l'auteur s'ouvre dans une `ModalActivity` ; Retour ramène au même reel"
  },
  {
   "id": "REE-10",
@@ -393,7 +393,7 @@
   "priority": "P2",
   "toValidate": "Existent-ils dans la visionneuse ouverte depuis un DM ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : le pager contient les reels suggérés ; même signature que REE-03"
  },
  {
   "id": "REE-12",
@@ -402,7 +402,7 @@
   "priority": "P2",
   "toValidate": "Aucune interférence",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : aucun changement de page"
  },
  {
   "id": "REE-13",
@@ -411,16 +411,16 @@
   "priority": "P1",
   "toValidate": "La remise à zéro est-elle fiable ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P04) : même signature à chaque ouverture, nouvel identifiant de fenêtre"
  },
  {
   "id": "REE-14",
   "scenario": "Visionneuse ouverte depuis une vignette de profil",
-  "expected": "Fermée immédiatement",
+  "expected": "Autorisé, un seul reel, jamais de défilement (décision D5)",
   "priority": "P0",
   "toValidate": "Délai de fermeture ; flash visible ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré (P05) : la vignette (`preview_clip_thumbnail`) ouvre la visionneuse dans la fenêtre principale, sans TYPE_WINDOW_STATE_CHANGED, même signature qu'un message ; règle D5 écrite, à vérifier sur le téléphone"
  },
  {
   "id": "REE-15",
@@ -429,25 +429,25 @@
   "priority": "P0",
   "toValidate": "Mêmes mesures que REE-14",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré : vidéo longue depuis l'Explorer dans `LongformVideoActivity`, fermée par Retour en 100 ms ; un reel s'y ouvre dans la fenêtre principale (signature du pager) ; règles écrites, pas encore essayées sur le téléphone"
  },
  {
   "id": "REE-16",
   "scenario": "Publication vidéo d'un profil (une vidéo = un reel)",
-  "expected": "Fermée immédiatement",
+  "expected": "Autorisé, un seul reel, jamais de défilement (décision D5)",
   "priority": "P0",
   "toValidate": "Quelle visionneuse s'ouvre depuis le profil ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Non vu (P05) : aucun clic ni ouverture de visionneuse pendant ce cas"
  },
  {
   "id": "REE-17",
   "scenario": "Depuis Enregistrés, Archive ou Votre activité",
-  "expected": "Fermée (toggle)",
+  "expected": "Autorisé, un seul reel, jamais de défilement (décision D5)",
   "priority": "P2",
   "toValidate": "Chemins d'accès existants",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Non vu (P05) : aucun clic ni ouverture de visionneuse pendant ce cas"
  },
  {
   "id": "REE-18",
@@ -456,12 +456,12 @@
   "priority": "P2",
   "toValidate": "Provenance « story »",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Mesuré : la story est une `TransparentModalActivity` à `reel_viewer_root`"
  },
  {
   "id": "REE-19",
   "scenario": "Depuis un lien externe (autre app, navigateur)",
-  "expected": "Selon la décision D4 (défaut : un seul reel)",
+  "expected": "Un seul reel (décision D4)",
   "priority": "P0",
   "toValidate": "L'app démarre-t-elle directement dans la visionneuse ? Aucun écran précédent n'existe",
   "category": "Visionneuse de reels",
@@ -470,7 +470,7 @@
  {
   "id": "REE-20",
   "scenario": "Depuis une notification (commentaire ou mention sur un reel)",
-  "expected": "Selon la décision D4",
+  "expected": "Un seul reel (décision D4)",
   "priority": "P1",
   "toValidate": "Provenance « notification »",
   "category": "Visionneuse de reels",
@@ -479,11 +479,11 @@
  {
   "id": "REE-21",
   "scenario": "Son propre reel ouvert depuis son profil",
-  "expected": "Selon la décision D5 (défaut : fermé)",
+  "expected": "Autorisé, un seul reel, jamais de défilement (décision D5)",
   "priority": "P2",
   "toValidate": "Même écran que REE-14 ?",
   "category": "Visionneuse de reels",
-  "observed": ""
+  "observed": "Non vu (P05) : aucun clic ni ouverture de visionneuse pendant ce cas"
  },
  {
   "id": "REC-01",
@@ -492,7 +492,7 @@
   "priority": "P0",
   "toValidate": "Nœud à cliquer ; flash de la grille ; Meta AI intercepte-t-elle le clic ?",
   "category": "Recherche",
-  "observed": ""
+  "observed": "Partiel : grille Explorer vue, le clic automatique sur le champ est faisable (100 à 300 ms)"
  },
  {
   "id": "REC-02",
@@ -501,7 +501,7 @@
   "priority": "P0",
   "toValidate": "Signal « grille visible » ou « champ actif » ; latence",
   "category": "Recherche",
-  "observed": ""
+  "observed": "Mesuré : un premier Retour ne ferme que le clavier ; la grille n'apparaît qu'au second"
  },
  {
   "id": "REC-03",
@@ -510,7 +510,7 @@
   "priority": "P0",
   "toValidate": "Quels onglets de résultats existent ? Les vignettes sont-elles cliquables ?",
   "category": "Recherche",
-  "observed": ""
+  "observed": "Partiel : résultats de comptes vus ; les vignettes de reel ne sont pas testées"
  },
  {
   "id": "REC-04",
@@ -528,7 +528,7 @@
   "priority": "P1",
   "toValidate": "Quel écran apparaît ?",
   "category": "Recherche",
-  "observed": ""
+  "observed": "Mesuré : un premier Retour ne ferme que le clavier ; la grille n'apparaît qu'au second"
  },
  {
   "id": "REC-06",
@@ -537,7 +537,7 @@
   "priority": "P2",
   "toValidate": "Contenu algorithmique ou non ?",
   "category": "Recherche",
-  "observed": ""
+  "observed": "Mesuré"
  },
  {
   "id": "REC-07",
@@ -546,12 +546,12 @@
   "priority": "P2",
   "toValidate": "Un événement est-il émis ?",
   "category": "Recherche",
-  "observed": ""
+  "observed": "Mesuré"
  },
  {
   "id": "REC-08",
   "scenario": "Meta AI dans la barre de recherche",
-  "expected": "Selon la décision D7",
+  "expected": "À désactiver si c'est possible, au mieux : l'interface de Meta AI change souvent (décision D7, priorité basse)",
   "priority": "P1",
   "toValidate": "Le champ ouvre-t-il Meta AI ou la recherche ?",
   "category": "Recherche",
@@ -573,7 +573,7 @@
   "priority": "P0",
   "toValidate": "Écran et identifiants ; aucune redirection",
   "category": "Profils",
-  "observed": ""
+  "observed": "Mesuré : `profile_tab` sélectionné, 284 nœuds"
  },
  {
   "id": "PRO-02",
@@ -596,11 +596,11 @@
  {
   "id": "PRO-04",
   "scenario": "Cercle de story ou Highlights",
-  "expected": "Selon la décision D2",
+  "expected": "Autorisé (décision D2) ; une story ne passe pas par la règle des reels",
   "priority": "P1",
   "toValidate": "La visionneuse de story est-elle reconnaissable ?",
   "category": "Profils",
-  "observed": ""
+  "observed": "Mesuré : la story est une `TransparentModalActivity` à `reel_viewer_root`"
  },
  {
   "id": "PRO-05",
@@ -636,12 +636,12 @@
   "priority": "P2",
   "toValidate": "Ouvre le bon fil",
   "category": "Profils",
-  "observed": ""
+  "observed": "Mesuré (P05) : le bouton Message ouvre un fil (`ModalActivity`)"
  },
  {
   "id": "PRO-09",
   "scenario": "Créer (publication, story, caméra)",
-  "expected": "Selon la décision D8",
+  "expected": "Autorisé (décision D8)",
   "priority": "P2",
   "toValidate": "Accès depuis le profil ou le coin supérieur",
   "category": "Profils",
@@ -816,7 +816,7 @@
   "priority": "P1",
   "toValidate": "Idempotence des redirections",
   "category": "Robustesse",
-  "observed": ""
+  "observed": "Mesuré : aucune action en double"
  },
  {
   "id": "ROB-06",
@@ -870,7 +870,7 @@
   "priority": "P0",
   "toValidate": "Nombre d'événements par seconde pour chaque scénario",
   "category": "Performance",
-  "observed": ""
+  "observed": "Partiel : 1 500 à 2 600 événements en 45 à 75 s, pic à 84 par seconde, délai de notification 0 ms ; à refaire avec 200 ms"
  },
  {
   "id": "PER-03",

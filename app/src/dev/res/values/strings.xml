@@ -7,6 +7,12 @@
     <string name="tab_sessions">Sessions</string>
     <string name="tab_settings">Réglages</string>
 
+    <string name="blocking_label">Blocage</string>
+    <string name="blocking_on">Actif : Instagram ne garde que Messages, Profil et Recherche.</string>
+    <string name="blocking_paused">En pause pendant un enregistrement ou un test.</string>
+    <string name="blocking_off">Coupé.</string>
+    <string name="blocking_waiting">Démarre avec le service d\'accessibilité.</string>
+
     <string name="search_label">Rechercher un cas</string>
     <string name="filters">Filtres</string>
     <string name="filters_active">Filtres (%1$d)</string>
@@ -49,7 +55,8 @@
 
     <string name="routes_title">Parcours</string>
     <string name="routes_manual">Parcours manuels</string>
-    <string name="route_row_meta">%1$d cas · %2$d OK · %3$d session(s)</string>
+    <string name="route_row_meta">%1$d cas · %2$d OK</string>
+    <string name="route_row_sessions"> · %1$d session(s)</string>
     <string name="route_recording_now">Enregistrement en cours</string>
     <string name="route_prep_label">Avant de démarrer</string>
     <string name="route_hint">Appuie sur Démarrer, ouvre Instagram et joue le premier cas. Quand tu as fini un cas, appuie sur Volume bas (dans Instagram) : le cas suivant commence, une bulle l\'affiche. Volume haut = snapshot.</string>
@@ -62,9 +69,7 @@
     <string name="route_toast_done">Parcours terminé. Reviens dans LightLock et appuie sur Arrêter.</string>
 
     <string name="auto_title">Tests automatiques</string>
-    <string name="auto_intro">Joue seul, dans Instagram, les scénarios qui ne demandent personne d\'autre. Rien n\'est envoyé ni publié.</string>
-    <string name="auto_meta">%1$d cas · %2$d parcours · environ %3$d min</string>
-    <string name="auto_hint">Ensuite, ne touche plus au téléphone.</string>
+    <string name="auto_meta">%1$d cas · %2$d parcours · environ %3$d min, sans toucher au téléphone.</string>
     <string name="auto_start">Lancer les tests automatiques</string>
     <string name="auto_need_service">Active d\'abord le service d\'accessibilité.</string>
     <string name="auto_need_gestures">Cette version demande une autorisation de plus (gestes). Désactive puis réactive le service LightLock dans Accessibilité.</string>
@@ -103,23 +108,20 @@
     <string name="export_failed">Échec de l\'export.</string>
 
     <string name="settings_title">Réglages</string>
-    <string name="settings_capture_title">Enregistrement</string>
-    <string name="settings_applies_next">Appliqué au prochain enregistrement.</string>
+    <string name="settings_capture_title">Enregistreur</string>
     <string name="settings_locked">Verrouillé pendant un enregistrement.</string>
     <string name="timeout_label">Délai de notification</string>
     <string name="timeout_value">%1$d ms</string>
     <string name="compact_label">Mode compact</string>
-    <string name="compact_hint">Les changements de contenu sont comptés par seconde et par vue ; les autres événements restent bruts.</string>
+    <string name="compact_hint">Compte les changements de contenu par seconde et par vue.</string>
     <string name="non_important_label">Inclure les vues non importantes</string>
-    <string name="non_important_hint">Plus de nœuds visibles, mais plus de bruit et de charge dans Instagram.</string>
+    <string name="non_important_hint">Plus de nœuds, plus de charge dans Instagram.</string>
     <string name="cap_label">Plafond de taille par session</string>
     <string name="cap_value">%1$d Mo</string>
     <string name="about_title">À propos</string>
     <string name="about_version">LightLock %1$s</string>
-    <string name="device_model">Modèle : %1$s %2$s</string>
-    <string name="device_android">Android %1$s (API %2$d)</string>
-    <string name="device_locale">Langue : %1$s</string>
-    <string name="device_display">Densité : %1$d dpi · police ×%2$.2f</string>
+    <string name="device_line">%1$s %2$s · Android %3$s (API %4$d)</string>
+    <string name="device_display">Langue %1$s · %2$d dpi · police ×%3$.2f</string>
     <string name="device_instagram">Instagram : %1$s (%2$d)</string>
     <string name="device_instagram_missing">Instagram : introuvable</string>
 </resources>

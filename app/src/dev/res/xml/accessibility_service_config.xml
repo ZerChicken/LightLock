@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Restricted to Instagram: the system delivers nothing from any other app.
-    No accessibilityEventTypes here on purpose: the service subscribes to events
-    only while a test session is recording (see RecorderService.setRecording).
+    No accessibilityEventTypes here on purpose: the service chooses them at run time
+    (see RecorderService.refresh): the four types the blocking engine needs while it blocks
+    (the default), every type while a test session records, none when blocking is switched off.
     The key-filter capability is declared, but the flag that turns it on is set only
     while recording (Volume down = marker, Volume up = snapshot).
     canPerformGestures is used only by the automatic test run (taps and swipes inside Instagram).

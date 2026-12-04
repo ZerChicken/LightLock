@@ -80,6 +80,7 @@ object AutoRun {
             return
         }
         // The service must listen before Instagram opens, or the system does not report the active window.
+        service.setAutoRun(true)
         service.setRecording(true)
         instagram.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(instagram)
@@ -158,7 +159,7 @@ object AutoRun {
                     else -> "auto_abort"
                 }
                 endSession(reason, sessions)
-                if (!Recorder.isRecording) service.setRecording(false)
+                service.setAutoRun(false)
                 wake?.let { if (it.isHeld) it.release() }
                 val report = finish(app, outcome, lostAt, tally, sessions, startedAt, stepsPlayed, stepsTotal)
                 mutableState.value = State.Finished(report)

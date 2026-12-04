@@ -2,6 +2,15 @@
 
 Numérotation `MAJEUR.MINEUR`. La version est `versionName` dans `app/build.gradle.kts` ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.4
+
+Le blocage est activé par défaut dans les deux éditions, et l'interface est allégée.
+
+- L'édition de développement bloque comme la normale (même moteur, `EngineHost`) : réglage « Blocage » sur l'écran d'accueil, activé par défaut. Il est mis en pause pendant un enregistrement et pendant un test automatique, pour que les enregistrements montrent ce qu'Instagram fait seul ; il reprend ensuite. Au repos, le service de la dev écoute les quatre types d'événements du moteur (aucun si le blocage est coupé).
+- Les deux éditions bloquent : n'activer qu'un seul service à la fois.
+- Interface : l'accueil de la normale tient en une phrase et une remarque ; l'accueil de la dev gagne l'interrupteur de blocage et perd les textes d'aide de la carte des tests automatiques ; la liste des parcours n'affiche le nombre de sessions que s'il y en a ; Réglages : textes d'aide raccourcis, informations sur l'appareil en deux lignes.
+- Licence GPL-3.0-or-later (`LICENSE`). Tableau des cas mis à jour d'après P04, P05 et les décisions D1 à D10.
+
 ## 0.3
 
 Un seul reel : la règle est écrite d'après les parcours P04 et P05 enregistrés sur le A23.

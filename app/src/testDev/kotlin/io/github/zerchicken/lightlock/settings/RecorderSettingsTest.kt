@@ -7,10 +7,17 @@ class RecorderSettingsTest {
     @Test
     fun defaultsMatchTheSpecification() {
         val s = RecorderSettings()
+        assertEquals(true, s.blocking)
         assertEquals(0L, s.timeoutMs)
         assertEquals(false, s.compact)
         assertEquals(false, s.includeNotImportant)
         assertEquals(20L * 1024 * 1024, s.maxBytes)
+    }
+
+    @Test
+    fun blockingStaysOffOnlyWhenSwitchedOff() {
+        assertEquals(false, RecorderSettings(blocking = false).normalized().blocking)
+        assertEquals(true, RecorderSettings().normalized().blocking)
     }
 
     @Test
