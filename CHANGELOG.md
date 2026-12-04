@@ -2,6 +2,13 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.12
+
+Le test automatique du build 31 (A23, 4 décembre 2026) a reproduit le raté d'ouverture signalé en usage réel.
+
+- **Ouverture : barre d'onglets sans onglet sélectionné.** Instagram peut s'ouvrir sur le fil avec la barre d'onglets visible et aucun onglet sélectionné, pendant plus de 13 s ; aucun événement de sélection n'arrive. Le moteur attendait une sélection (8 s) puis abandonnait : Instagram restait sur l'Accueil (ENG-DEM-01). Pendant une ouverture, il clique maintenant Messages après 0,5 s dans cet état, puis toutes les 400 ms, cinq fois au plus, sans compter pour le disjoncteur. Le journal du moteur dit `bar=true` quand la barre est là sans onglet sélectionné.
+- **Mesuré** : 22 vérifications sur 23 (ENG-DEM-01 seule échoue) ; la règle de l'Explorer ferme la vidéo longue dans ENG-REE-15, cette fois sur un clic avec source ; les parcours onglets, recherche et Accueil passent sans échec.
+
 ## 0.11
 
 Mise à jour d'après le passage automatique à moteur actif du build 28 (A23, 4 décembre 2026 : 387 actions, 19 vérifications sur 23 réussies).
