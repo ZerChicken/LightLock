@@ -24,6 +24,10 @@ Règle : rien de ce qui sert uniquement aux tests ne doit entrer dans la normale
 - **Pas écrit, faute de mesures** : reels des demandes de messages (D3), Meta AI (D7), Blend, disposition d'onglets classique. Reste à voir : reels ouverts par un lien ou une notification (P07).
 - **Enregistreur** (v0, complet) : outil de diagnostic permanent, qui a servi à écrire le moteur. Parcours manuels restants : P01, P02, P03, P06 à P10 (surtout P07 et P02).
 
+## Identité visuelle
+
+Logo : `LightLock_icon.png` (cadenas blanc neige, glace bleue). L'icône de l'app en est tirée (`res/drawable-nodpi/ic_launcher_logo.webp`, silhouette `ic_launcher_monochrome.xml`). Palette dans `ui/Theme.kt` : glace #8999FF à #D0D6FF pour les tuiles, blanc neige pour les blocs, texte bleu nuit, teintes plus profondes de la même teinte pour les commandes. Deux matières dans `ui/Components.kt` : la **glace** (`IceSlab` : tuiles irrégulières, coins coupés) et la **neige** (`SnowBlock` : coins arrondis inégaux). Rester sobre : la glace sert au titre, la neige aux groupes, rien d'autre n'est décoré.
+
 ## Contraintes non négociables
 
 1. **Aucune permission INTERNET** (ni ACCESS_NETWORK_STATE). La CI vérifie le manifeste fusionné.

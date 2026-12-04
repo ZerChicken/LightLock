@@ -2,6 +2,15 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.10
+
+Icône et identité visuelle d'après le logo (`LightLock_icon.png`).
+
+- **Icône de l'app** : le logo (cadenas blanc neige sur glace bleue) en icône adaptative, avec une silhouette unie pour les icônes à thème d'Android 13+. Une seule image de 31 Ko, pas de variantes par densité. Les deux éditions ont la même icône ; seul le nom change (« LightLock » / « LightLock Dev »).
+- **Thème** : la palette du logo remplace le noir et blanc. Page bleu glace très pâle, blocs blanc neige, texte bleu nuit, commandes dans un bleu plus profond de la même teinte (contrastes conformes WCAG AA) ; thème sombre en bleu nuit avec la glace en accent. Coins plus arrondis partout.
+- **Formes** : la glace est anguleuse et carrelée (le bandeau du titre : tuiles irrégulières aux teintes du logo, joints clairs, coins coupés, dessinées une fois, sans animation) ; la neige est douce et irrégulière (chaque groupe de règles est un bloc aux quatre coins arrondis inégaux, différents d'un groupe à l'autre).
+- Fond de fenêtre aux couleurs du thème : plus d'éclair blanc à l'ouverture.
+
 ## 0.9
 
 Tests automatiques avec le moteur actif, journal du moteur, Accueil actualisé au lieu de remonté.

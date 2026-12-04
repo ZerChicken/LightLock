@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo's padlock as a plain silhouette, for the themed (monochrome) launcher icon. Drawn inside the 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.9"
+        android:scaleY="0.9">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M33.55,50H74.45a4,4 0 0 1 4,4V76.6a4,4 0 0 1 -4,4H33.55a4,4 0 0 1 -4,-4V54a4,4 0 0 1 4,-4z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M36.6,52V42.5a17.4,15.2 0 0 1 34.8,0V52"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="6.1" />
+    </group>
+</vector>
