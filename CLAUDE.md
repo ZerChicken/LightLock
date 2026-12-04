@@ -93,7 +93,7 @@ Pour le cas où les identifiants de vues seraient absents (VAR-08) : capture du 
 
 État : les étapes 1 à 5 sont faites (la v0 est complète), plus les parcours et les tests automatiques. Deux passages automatiques ont été joués sur le A23 (build 15 : 0 échec sur 144 actions) ; leurs mesures sont dans `docs/OBSERVATIONS.md`. Restent les parcours manuels, surtout P04 (reels reçus en message) et P05 (reels à fermer), sans lesquels la règle « un seul reel » ne peut pas être écrite.
 
-La phase suivante (hors v0) : le moteur de règles décrit dans `docs/DESIGN.md`. Les expériences d'actions sont faites pour l'essentiel (clic sur un onglet par id, Retour, focus de la recherche : tous réussis ; latence estimée dans le design). Le noyau de la règle d'onglets est écrit dans le paquet `engine` (`src/main`, logique pure, testée par rejeu d'extraits des enregistrements du A23) mais n'est branché à aucun service : le reste du moteur attend les parcours P04 et P05 et les décisions D1 à D10.
+La phase suivante (hors v0) : le moteur de règles décrit dans `docs/DESIGN.md`. Les expériences d'actions sont faites pour l'essentiel (clic sur un onglet par id, Retour, focus de la recherche : tous réussis ; latence estimée dans le design). Le noyau de la règle d'onglets est écrit dans le paquet `engine` (`src/main`, logique pure, testée par rejeu d'extraits des enregistrements du A23) mais n'est branché à aucun service : le reste du moteur attend les parcours P04 et P05 ; les décisions D1 à D10 sont prises (`docs/DESIGN.md`).
 
 ## Version
 

@@ -23,12 +23,15 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 | Messagerie, fils, demandes | Autorisé |
 | Accueil, onglet Reels | Redirection vers Messages |
 | Visionneuse depuis une carte de DM | Un seul reel ; au moindre changement de page, Retour |
-| Visionneuse depuis profil, recherche, Explorer, story, audio | Fermée immédiatement |
-| Reel par lien externe ou notification | Décision D4 (un seul reel par défaut) |
+| Visionneuse depuis un profil (le sien, celui d'un ami, ses reels enregistrés ou aimés) | Un seul reel, comme depuis un DM (D5) |
+| Visionneuse depuis recherche, Explorer, story, audio | Fermée immédiatement |
+| Reel par lien externe ou notification | Un seul reel (D4) |
 | Recherche | Clic automatique sur le champ ; si Retour fait apparaître la grille Explorer, redirection vers Messages |
-| Profils | Autorisés ; toute vignette de reel ou vidéo ouvre une visionneuse fermée |
-| Stories, caméra, paramètres | Décisions D2 et D8 |
-| Blend | Bloqué (D10) |
+| Profils | Autorisés ; toute vignette de reel ou vidéo ouvre une visionneuse limitée à un reel (D5) |
+| Stories, caméra, paramètres | Autorisés, sans règle propre (D2, D8) |
+| Blend | Bloqué ; repli : la règle « un seul reel » (D10) |
+
+**Règle générale : chaque fois qu'un reel est permis, le défilement est empêché.** Une visionneuse autorisée ne montre jamais qu'un reel.
 
 ## Moteur (à construire après l'analyse)
 
@@ -36,27 +39,29 @@ Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout l
 - **Signaux mesurés** (détail dans `docs/OBSERVATIONS.md`) : le changement d'onglet se lit dans `TYPE_VIEW_SELECTED` dont la source est `*_tab` (émis deux fois à 30 ms d'écart : dédoublonner) ; les conversations et les visionneuses ouvertes depuis l'Explorer sont des activités distinctes (`TYPE_WINDOW_STATE_CHANGED` : `ModalActivity`, `LongformVideoActivity`), alors qu'un changement d'onglet n'en produit aucun ; hors des onglets (champ de recherche actif, conversation), la barre d'onglets n'est plus visible. Le moteur peut donc n'écouter que `TYPE_VIEW_SELECTED` et `TYPE_WINDOW_STATE_CHANGED` au repos.
 - **Budget de réaction** (A23, délai de notification 0, pendant un enregistrement complet) : la bascule d'onglet suit le clic de 30 à 90 ms, l'événement arrive 15 ms (glissement) à 150 ms (clic) plus tard en médiane, 400 ms à 1,4 s au pire sous forte charge, et `performAction(ACTION_CLICK)` rend la main en 30 à 230 ms. Un onglet interdit reste donc affiché environ 0,2 à 0,5 s avant d'être remplacé, 1,5 s au pire : acceptable sans overlay (D9) mais à remesurer avec le vrai moteur, qui écoutera moins de types d'événements.
 - **Provenance du reel** : écran stable précédent (fil de DM, profil, recherche, externe), en ignorant les états transitoires.
-- **Un seul reel** : à partir de l'ouverture depuis un DM, tout changement de page de la visionneuse déclenche Retour. Fermer puis rouvrir une carte remet le compteur à zéro (REE-13).
+- **Un seul reel** : à partir de l'ouverture depuis un DM, un profil ou un lien, tout changement de page de la visionneuse déclenche Retour. Fermer puis rouvrir une carte remet le compteur à zéro (REE-13).
 - **Redirection** : clic sur l'onglet Messages (ou l'ancêtre cliquable) ; replis : Retour, puis intent. Réessai sur l'événement suivant, jamais par minuteur (DEM-07, ROB-01).
-- **Retour depuis la racine de la messagerie** (D1, NAV-03) : si Instagram repasse à l'Accueil sans interaction tactile depuis la messagerie, refaire Retour pour quitter Instagram au lieu de rediriger en boucle.
+- **Retour depuis la racine de la messagerie** (D1, NAV-03) : si Instagram repasse à l'Accueil sans interaction tactile depuis la messagerie, refaire Retour pour quitter Instagram vers l'écran d'accueil du téléphone, au lieu de rediriger en boucle (D1).
 - **Disjoncteur** : trois actions en deux secondes sans changement d'écran, puis mode neutre pendant 60 s et message bref (ROB-02).
 - **Règles en données** : JSON embarqué (identifiants, dispositions, versions), importable à la main, schéma fermé (actions autorisées : Retour, clic sur onglet, focus de la recherche ; paquet Instagram uniquement) (ROB-09).
 - **Processus** : service dans son propre processus, UI séparée, config lue depuis un petit fichier surveillé.
 
-## Décisions proposées (défauts à confirmer)
+## Décisions (prises le 4 décembre 2026)
 
-| ID | Sujet | Défaut |
-|---|---|---|
-| D1 | Retour depuis la racine de la messagerie | Quitter Instagram |
-| D2 | Stories | Autorisées |
-| D3 | Reels reçus via demandes de messages | Bloqués |
-| D4 | Reel via lien externe ou notification | Un seul reel |
-| D5 | Ses propres reels depuis son profil | Bloqués |
-| D6 | Canaux de diffusion | Bloqués |
-| D7 | Meta AI | Bloquée si possible, sinon tolérée |
-| D8 | Créer (caméra, publication, story) | Autorisé |
-| D9 | Overlay anti-flash | Absent ; toggle expérimental seulement si besoin |
-| D10 | Blend | Bloqué ; règle « un seul reel » en repli |
+| ID | Sujet | Décision | Priorité |
+|---|---|---|---|
+| D1 | Retour depuis la racine de la messagerie | Quitter Instagram, vers l'écran d'accueil du téléphone | Avec la règle d'onglets |
+| D2 | Stories | Autorisées, on n'y touche pas : l'Accueil étant inaccessible, leur bandeau l'est aussi | Aucune |
+| D3 | Reels reçus via les demandes de messages | Bloqués | Basse |
+| D4 | Reel via lien externe ou notification | Un seul reel | Avec la règle « un seul reel » |
+| D5 | Reels vus depuis un profil (le sien, un ami, ses reels enregistrés ou aimés) | Autorisés, un seul reel, jamais de défilement | Avec la règle « un seul reel » |
+| D6 | Canaux de diffusion | Ignorés pour le moment | Aucune |
+| D7 | Meta AI | À désactiver si c'est possible, au mieux : son interface change souvent | Basse |
+| D8 | Créer (caméra, publication, story) | Autorisé | Aucune |
+| D9 | Overlay anti-flash | Absent, sans réglage expérimental | Aucune |
+| D10 | Blend | Bloqué ; repli : la règle « un seul reel » | Après P04 |
+
+Cas du tableau à mettre à jour, car leur comportement attendu date d'avant ces décisions : REE-14 et REE-16 (visionneuse depuis un profil : un seul reel, plus fermée), REE-17 (Enregistrés, et à préciser pour Archive et Votre activité), REE-21 (ses propres reels : un seul reel), MSG-13 (canaux : ignorés).
 
 ## Risques principaux
 
