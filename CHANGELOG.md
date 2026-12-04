@@ -2,6 +2,14 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.11
+
+Mise à jour d'après le passage automatique à moteur actif du build 28 (A23, 4 décembre 2026 : 387 actions, 19 vérifications sur 23 réussies).
+
+- **Moteur : règle de l'Explorer.** Le clic d'un appui sur la grille peut arriver sans source quand il est livré en retard (600 ms) ; la fenêtre de la vidéo longue s'ouvrait alors 10 ms après et n'était pas refermée (ENG-REE-15). Un clic sans identifiant compte désormais comme un appui sur la grille, tant que l'écran de recherche n'est pas ouvert et hors du clic du moteur sur le champ. L'hôte ignore les clics de champ de saisie. Test de rejeu tiré de ce passage (`run4-AUTO-ENG-SEARCH`).
+- **Mesuré** : l'encart « Vous êtes à jour » est `end_of_feed_demarcator_container` (l'Accueil est actualisé comme prévu : 24 fois sur 90 balayages) ; l'ouverture, la reprise après un départ sur l'Accueil du téléphone ou depuis Messages et la réouverture par le service aboutissent toutes sur Messages. Le raté d'ouverture signalé dans l'usage réel n'est **pas reproduit** : voir Réglages > Journal du moteur après un raté. Détails : `docs/OBSERVATIONS.md`.
+- **Tests automatiques** : les trois vérifications ratées venaient des scripts (la barre d'onglets est masquée tant que le champ de recherche a le focus : plus d'attente `tab=SEARCH` ni de clic sur un onglet pendant la saisie). ENG-REC-07 et ENG-DEM-04 sortent des parcours automatiques (non automatisables). L'action `kill` et la permission `KILL_BACKGROUND_PROCESSES` sont retirées : Android n'arrête pas Instagram, la reprise reste une reprise à chaud.
+
 ## 0.10
 
 Icône et identité visuelle d'après le logo (`LightLock_icon.png`).
