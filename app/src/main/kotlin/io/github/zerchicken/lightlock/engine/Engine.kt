@@ -23,6 +23,21 @@ sealed interface Move {
     data object Leave : Move
 }
 
+/** How a launch (Instagram opened, see [Engine.onMainWindowShown]) ended. */
+enum class LaunchOutcome {
+    /** Messages was selected. */
+    MESSAGES,
+
+    /** The time ran out with another tab, or no tab bar, on screen. */
+    TIMEOUT,
+
+    /** The user tapped Search or Profile: their choice. */
+    USER,
+}
+
+/** A finished launch and how long it took, for the development edition's diagnostics. */
+data class LaunchResult(val outcome: LaunchOutcome, val ms: Long)
+
 /**
  * The blocking rules that need no knowledge of how Instagram opens a reel (docs/DESIGN.md):
  *
@@ -31,10 +46,11 @@ sealed interface Move {
  * - **Back from the Messages root (D1).** Instagram answers it by showing Home, with no click on the
  *   tab. A Home selection that follows Messages and is not followed by a click within [backWaitMs]
  *   is that Back press, so the engine asks to leave Instagram.
- * - **Launch and resume.** A main-window event that is the first thing Instagram does after a quiet
- *   spell (the host tells: Instagram sends nothing while it is not on screen, and every navigation
- *   within it starts with a click or a scroll) and does not follow another Instagram window sends
- *   the user to Messages whichever tab Instagram opened on, and the
+ * - **Launch and resume.** A window event that is the first thing Instagram does after a quiet
+ *   spell (the host tells: Instagram sends nothing while it is not on screen, and most navigation
+ *   within it starts with a click or a scroll) starts a launch: another window first (a cold start
+ *   goes through a launcher activity) or the main window, unless the main window follows another
+ *   Instagram window. The launch sends the user to Messages whichever tab Instagram opened on, and the
  *   host keeps asking for the selected tab, every [probeIntervalMs], until Messages shows or
  *   [launchProbeMs] have passed (DEM-01, DEM-02). Home or Reels is never answered with Back then.
  * - **Search.** Whenever the Search tab comes up or is tapped again, its field is clicked so that the Explorer grid, a
@@ -76,6 +92,7 @@ class Engine(
     private val userInputWindowMs: Long = 800,
     private val launchProbeMs: Long = 8_000,
     private val launchGraceMs: Long = 4_000,
+    private val barWatchMs: Long = 2_000,
     private val reelsReloadMs: Long = 2_500,
 ) {
     /** The rules in force; the host replaces it when the user flips a switch. */
@@ -105,6 +122,10 @@ class Engine(
     private var launchUntil: Long? = null
     private var launchGraceUntil: Long? = null
     private var launchHoldUntil = 0L
+    private var launchStartedAt = 0L
+    private var launchStartedPending = false
+    private var launchResult: LaunchResult? = null
+    private var barWatchUntil: Long? = null
     private var searchScreenOpen = false
 
     init {
@@ -133,38 +154,82 @@ class Engine(
         return at != null && now - at < userInputWindowMs
     }
 
-    /** True while the host should keep asking for the selected tab: a launch that is not on Messages yet. */
+    /** True while the host should keep asking for the selected tab: a launch that is not on Messages yet, or a main window still without tab bar. */
     fun isProbing(now: Long): Boolean {
-        val until = launchUntil ?: return false
-        return now < until
+        val launch = launchUntil
+        if (launch != null && now < launch) return true
+        val watch = barWatchUntil
+        return watch != null && now < watch
     }
 
     /** How often the host asks for the selected tab while [isProbing]. */
     val probeIntervalMs: Long = 100
 
+    /** True once after a launch started, for the development edition's diagnostics. */
+    fun takeLaunchStarted(): Boolean {
+        val pending = launchStartedPending
+        launchStartedPending = false
+        return pending
+    }
+
+    /** How the last launch ended, once, for the development edition's diagnostics; null while none ended. */
+    fun takeLaunchResult(): LaunchResult? {
+        val result = launchResult
+        launchResult = null
+        return result
+    }
+
     /**
-     * The host's answer to one question about the selected tab during a launch ([selected] is null
-     * while Instagram shows no tab bar yet). Anything but Messages sends the user to Messages; once
-     * Messages is selected the probing ends.
+     * The host's answer to one question about the selected tab ([selected] is null while Instagram
+     * shows no tab bar yet, and the host passes null without looking once time is up). During a launch
+     * anything but Messages sends the user to Messages, and the probing ends when Messages is selected.
+     * After a main window that showed no tab bar, the first tab bar found is treated as the main window
+     * showing it: Home and Reels are sent away, Search gets its field clicked.
      */
     fun onProbe(selected: Tab?, now: Long): Move {
-        if (!isProbing(now)) {
-            launchUntil = null
+        val launch = launchUntil
+        if (launch != null) {
+            if (now >= launch) {
+                endLaunch(LaunchOutcome.TIMEOUT, now)
+                return Move.None
+            }
+            return probe(selected, now)
+        }
+        val watch = barWatchUntil ?: return Move.None
+        if (now >= watch) {
+            barWatchUntil = null
             return Move.None
         }
-        return probe(selected, now)
+        if (selected == null) return Move.None
+        barWatchUntil = null
+        currentTab = selected
+        return afterMainWindow(selected, now)
     }
 
     private fun probe(selected: Tab?, now: Long): Move {
         if (selected == null) return Move.None
         currentTab = selected
         if (selected == target) {
-            launchUntil = null
+            endLaunch(LaunchOutcome.MESSAGES, now)
             return Move.None
         }
         if (now < launchHoldUntil) return Move.None
         // Asked for by the rules, not by anybody's finger, but bounded by the launch window: never counted.
         return redirect(selected, now, user = true)
+    }
+
+    private fun startLaunch(now: Long) {
+        launchUntil = now + launchProbeMs
+        launchGraceUntil = now + launchGraceMs
+        launchHoldUntil = 0L
+        launchStartedAt = now
+        launchStartedPending = true
+    }
+
+    private fun endLaunch(outcome: LaunchOutcome, now: Long) {
+        if (launchUntil == null) return
+        launchUntil = null
+        launchResult = LaunchResult(outcome, now - launchStartedAt)
     }
 
     /** Whether the host should report the focus state of the search field (see [onSearchField]). */
@@ -197,7 +262,7 @@ class Engine(
         currentTab = tab
         if (tab != Tab.SEARCH) searchScreenOpen = false
         if (tab == target) {
-            launchUntil = null
+            endLaunch(LaunchOutcome.MESSAGES, now)
         } else if (tab.allowed && launchUntil != null) {
             // A tab the user may stay on, selected during a launch: wait for the tap that confirms it.
             launchHoldUntil = now + userInputWindowMs
@@ -217,7 +282,7 @@ class Engine(
     fun onClicked(viewId: String?, now: Long): Move {
         val tab = Tab.fromViewId(viewId)
         // A tap on a tab the user may stay on, during a launch: they chose it, the launch lets go.
-        if ((tab == Tab.SEARCH || tab == Tab.PROFILE) && launchUntil != null) launchUntil = null
+        if (tab == Tab.SEARCH || tab == Tab.PROFILE) endLaunch(LaunchOutcome.USER, now)
         if (tab == Tab.HOME && deadline != null) {
             deadline = null
             return redirect(Tab.HOME, now, user = true)
@@ -252,9 +317,10 @@ class Engine(
     }
 
     /**
-     * Instagram's main window came to the front (launch, resume, return from a conversation).
-     * [selected] is the selected tab found by the host, or null if it could not tell. [quiet] says
-     * that this event is the first one after a long silence: Instagram was just opened or brought back.
+     * Instagram's main window came to the front (launch, resume, return from a conversation, or any
+     * navigation inside it). [selected] is the selected tab found by the host, or null if it could not
+     * tell. [quiet] says that this event is the first one after a long silence: Instagram was just
+     * opened or brought back (unless it follows another Instagram window, which was then still showing).
      */
     fun onMainWindowShown(selected: Tab?, now: Long, quiet: Boolean = false): Move {
         val launch = quiet && !otherWindowShown
@@ -263,14 +329,18 @@ class Engine(
         currentTab = selected
         deadline = null
         searchScreenOpen = false
-        if (launch && rules.isOn(Rule.LAUNCH)) {
-            // Instagram was opened (not just returned to from one of its own windows): to Messages.
-            launchUntil = now + launchProbeMs
-            launchGraceUntil = now + launchGraceMs
-            launchHoldUntil = 0L
-            return probe(selected, now)
+        barWatchUntil = null
+        if (launch && rules.isOn(Rule.LAUNCH)) startLaunch(now)
+        // A launch under way (this event or an earlier one, such as a launcher activity) is answered first.
+        if (launchUntil != null) return probe(selected, now)
+        if (selected == null) {
+            barWatchUntil = now + barWatchMs
+            return Move.None
         }
-        if (selected == null) return Move.None
+        return afterMainWindow(selected, now)
+    }
+
+    private fun afterMainWindow(selected: Tab, now: Long): Move {
         if (selected == Tab.SEARCH) return focusSearch(now)
         if (!isBlocked(selected)) return Move.None
         return redirect(selected, now)
@@ -320,10 +390,13 @@ class Engine(
         return closeViewer(now)
     }
 
-    /** Another window of Instagram came to the front (a conversation, a viewer, a dialog). */
-    fun onOtherWindowShown(now: Long): Move {
+    /**
+     * Another window of Instagram came to the front (a conversation, a viewer, a dialog, the launcher
+     * activity of a cold start). [quiet] is as for [onMainWindowShown]: the first event after a silence.
+     */
+    fun onOtherWindowShown(now: Long, quiet: Boolean = false): Move {
         otherWindowShown = true
-        launchUntil = null
+        if (quiet && rules.isOn(Rule.LAUNCH)) startLaunch(now)
         if (!rules.isOn(Rule.EXPLORER)) return Move.None
         val clicked = lastExplorerClickAt ?: return Move.None
         if (now - clicked > viewerWindowMs) return Move.None

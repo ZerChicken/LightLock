@@ -561,6 +561,76 @@ class EngineTest {
         assertEquals(Move.Leave, engine.onTick(30_250))
     }
 
+    @Test
+    fun aColdStartThroughAnotherWindowIsALaunchToo() {
+        val engine = Engine()
+        // The launcher activity comes first, the main window 300 ms later (not quiet any more).
+        assertEquals(Move.None, engine.onOtherWindowShown(0, quiet = true))
+        assertTrue(engine.takeLaunchStarted())
+        assertFalse(engine.takeLaunchStarted())
+        assertEquals(Move.None, engine.onMainWindowShown(null, 300, quiet = false))
+        assertTrue(engine.isProbing(400))
+        assertEquals(Move.None, engine.onProbe(null, 700))
+        assertEquals(click, engine.onProbe(Tab.HOME, 900))
+        assertEquals(Move.None, engine.onProbe(Tab.MESSAGES, 1_300))
+        assertEquals(LaunchResult(LaunchOutcome.MESSAGES, 1_300), engine.takeLaunchResult())
+        assertNull(engine.takeLaunchResult())
+    }
+
+    @Test
+    fun anotherWindowDuringALaunchDoesNotEndIt() {
+        val engine = Engine()
+        engine.onOtherWindowShown(0, quiet = true)
+        engine.onOtherWindowShown(500)
+        assertTrue(engine.isProbing(1_000))
+    }
+
+    @Test
+    fun aLaunchThatNeverReachesMessagesReportsTheTimeout() {
+        val engine = Engine()
+        engine.onMainWindowShown(Tab.PROFILE, 0, quiet = true)
+        assertEquals(Move.None, engine.onProbe(null, 8_000))
+        assertEquals(LaunchResult(LaunchOutcome.TIMEOUT, 8_000), engine.takeLaunchResult())
+        assertFalse(engine.isProbing(8_100))
+    }
+
+    @Test
+    fun aLaunchEndedByATapReportsTheUsersChoice() {
+        val engine = Engine()
+        engine.onMainWindowShown(null, 0, quiet = true)
+        engine.onClicked(profile, 700)
+        assertEquals(LaunchResult(LaunchOutcome.USER, 700), engine.takeLaunchResult())
+    }
+
+    @Test
+    fun aMainWindowWithoutTabBarIsWatchedForAShortWhileEvenWithoutALaunch() {
+        val engine = Engine()
+        assertEquals(Move.None, engine.onMainWindowShown(null, 0))
+        assertTrue(engine.isProbing(100))
+        assertEquals(Move.None, engine.onProbe(null, 100))
+        assertEquals(click, engine.onProbe(Tab.HOME, 600))
+        assertFalse(engine.isProbing(700))
+        assertNull(engine.takeLaunchResult())
+    }
+
+    @Test
+    fun theWatchForTheTabBarGivesUpAfterTwoSeconds() {
+        val engine = Engine()
+        engine.onMainWindowShown(null, 0)
+        assertTrue(engine.isProbing(1_900))
+        assertFalse(engine.isProbing(2_000))
+        assertEquals(Move.None, engine.onProbe(Tab.HOME, 2_100))
+    }
+
+    @Test
+    fun theWatchedTabBarOnSearchGetsItsFieldClickedAndAllowedTabsAreLeftAlone() {
+        val engine = Engine()
+        engine.onMainWindowShown(null, 0)
+        assertEquals(Move.FocusSearch, engine.onProbe(Tab.SEARCH, 300))
+        engine.onMainWindowShown(null, 5_000)
+        assertEquals(Move.None, engine.onProbe(Tab.PROFILE, 5_300))
+    }
+
     // ---- Spamming the Reels button: the reload of the Reels tab is not a viewer.
 
     @Test

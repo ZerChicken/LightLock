@@ -96,7 +96,7 @@ class EngineReplayTest {
                             if (row["cls"]?.jsonPrimitive?.contentOrNull == mainActivity) {
                                 record(engine.onMainWindowShown(engine.currentTab, t, quiet = quiet))
                             } else {
-                                record(engine.onOtherWindowShown(t))
+                                record(engine.onOtherWindowShown(t, quiet = quiet))
                             }
                     }
                 }

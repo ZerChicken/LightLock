@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.engine.Engine
+import io.github.zerchicken.lightlock.engine.LaunchOutcome
 import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
 import io.github.zerchicken.lightlock.engine.ViewIds
@@ -46,6 +47,7 @@ internal class EngineHost(
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { onTick() }
     private val probe = Runnable { onProbe() }
+    private var probeScheduled = false
     private var lastEventAt: Long? = null
     private var focusTriesLeft = 0
     private val focus = Runnable { onFocusSearch() }
@@ -106,15 +108,18 @@ internal class EngineHost(
                 if (event.className?.toString() == MAIN_ACTIVITY) {
                     onMainWindow(now, quiet)
                 } else {
-                    perform(engine.onOtherWindowShown(now))
+                    perform(engine.onOtherWindowShown(now, quiet))
+                    scheduleProbe()
                 }
         }
+        reportLaunch()
         schedule()
     }
 
     /** Cancels what is pending; the service is going away. */
     fun stop() {
         handler.removeCallbacksAndMessages(null)
+        probeScheduled = false
     }
 
     private fun onMainWindow(now: Long, quiet: Boolean) {
@@ -123,19 +128,40 @@ internal class EngineHost(
         scheduleProbe()
     }
 
-    /** During a launch the engine asks again every 100 ms until Messages is selected (or time is up). */
+    /**
+     * During a launch (or while a main window shows no tab bar yet) the engine asks again every 100 ms
+     * until Messages is selected or time is up. One look is pending at a time: events arriving in
+     * between do not push it back.
+     */
     private fun scheduleProbe() {
-        handler.removeCallbacks(probe)
-        if (engine.isProbing(SystemClock.uptimeMillis())) handler.postDelayed(probe, engine.probeIntervalMs)
+        if (probeScheduled || !engine.isProbing(SystemClock.uptimeMillis())) return
+        probeScheduled = true
+        handler.postDelayed(probe, engine.probeIntervalMs)
     }
 
     private fun onProbe() {
+        probeScheduled = false
         val now = SystemClock.uptimeMillis()
-        if (engine.isProbing(now)) {
-            perform(engine.onProbe(selectedTab(), now))
-            schedule()
-        }
+        // Once time is up the engine only needs to hear it: no look at Instagram.
+        val selected = if (engine.isProbing(now)) selectedTab() else null
+        perform(engine.onProbe(selected, now))
+        reportLaunch()
+        schedule()
         scheduleProbe()
+    }
+
+    /** Development edition: says on screen that a launch was seen and how it ended (codes only). */
+    private fun reportLaunch() {
+        val report = diagnostics ?: return
+        if (engine.takeLaunchStarted()) report("ouverture détectée")
+        val result = engine.takeLaunchResult() ?: return
+        report(
+            when (result.outcome) {
+                LaunchOutcome.MESSAGES -> "Messages après ${result.ms} ms"
+                LaunchOutcome.TIMEOUT -> "ouverture : Messages non atteint"
+                LaunchOutcome.USER -> "ouverture : onglet choisi"
+            },
+        )
     }
 
     private fun onTick() {
