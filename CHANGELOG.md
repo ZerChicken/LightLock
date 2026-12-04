@@ -2,6 +2,16 @@
 
 Numérotation `MAJEUR.MINEUR`. La version est `versionName` dans `app/build.gradle.kts` ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.3
+
+Un seul reel : la règle est écrite d'après les parcours P04 et P05 enregistrés sur le A23.
+
+- Un reel reçu en message, ouvert depuis un profil ou depuis un lien se regarde une fois : le passage au reel suivant ferme la visionneuse (Retour).
+- Une cellule de la grille de recherche qui ouvre un reel (et pas seulement une vidéo longue) est refermée aussitôt.
+- Le service de la normale écoute un quatrième type d'événement, le défilement, mais ne regarde que les conteneurs de pages (`ViewPager`) ; la CI vérifie la liste des types.
+- Observations de P04 et P05 dans `docs/OBSERVATIONS.md`, deux fixtures de plus pour le rejeu (`run3-P04`, `run3-P05`).
+- Pas encore vérifié : défilement dans une visionneuse ouverte depuis un profil, reels ouverts par un lien ou une notification, et tout ce qui est de la 0.2 (non essayé sur le téléphone).
+
 ## 0.2
 
 L'édition normale bloque pour de bon (première version du moteur).

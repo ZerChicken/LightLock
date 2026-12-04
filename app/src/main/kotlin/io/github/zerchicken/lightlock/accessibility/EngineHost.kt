@@ -12,7 +12,7 @@ import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
 
 /**
- * Connects the [Engine] to an accessibility service: feeds it the three kinds of event it needs and
+ * Connects the [Engine] to an accessibility service: feeds it the four kinds of event it needs and
  * carries out its moves. Everything runs on the main thread.
  *
  * It never reads displayed text: sources are told apart by view id and window by class name. Looking
@@ -40,6 +40,27 @@ internal class EngineHost(
                 // Thread scrolling floods clicks from the message list; they are never of interest.
                 if (!engine.wantsClickSource() || isRecyclerView(event)) return
                 perform(engine.onClicked(sourceViewId(event), now))
+            }
+
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                // Lists scroll all the time and only view pagers matter: they are told apart by
+                // class, which costs no call to Instagram.
+                if (!isViewPager(event)) return
+                val source = event.source ?: return
+                try {
+                    perform(
+                        engine.onPagerScrolled(
+                            viewId = source.viewIdResourceName,
+                            fromIndex = event.fromIndex,
+                            toIndex = event.toIndex,
+                            itemCount = event.itemCount,
+                            visible = source.isVisibleToUser,
+                            now = now,
+                        ),
+                    )
+                } finally {
+                    recycle(source)
+                }
             }
 
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ->
@@ -171,6 +192,9 @@ internal class EngineHost(
             recycle(source)
         }
     }
+
+    private fun isViewPager(event: AccessibilityEvent): Boolean =
+        event.className?.toString()?.endsWith("ViewPager") == true
 
     private fun isRecyclerView(event: AccessibilityEvent): Boolean =
         event.className?.toString()?.endsWith("RecyclerView") == true

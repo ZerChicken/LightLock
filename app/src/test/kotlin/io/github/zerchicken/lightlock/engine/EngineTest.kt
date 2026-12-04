@@ -194,6 +194,107 @@ class EngineTest {
         assertTrue(engine.isPaused(1_000))
     }
 
+    private val pager = "com.instagram.android:id/clips_viewer_view_pager"
+
+    @Test
+    fun theFirstReelOfAViewerIsLeftAlone() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, -1, true, 1_000))
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, 4, true, 2_000))
+    }
+
+    @Test
+    fun goingOnToTheNextReelClosesTheViewer() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        engine.onPagerScrolled(pager, 0, 0, -1, true, 1_000)
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 3, true, 5_000))
+    }
+
+    @Test
+    fun strayEventsAfterTheBackAreIgnoredUntilAViewerOpensAgain() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 7, true, 5_000))
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 7, true, 5_100))
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 2, 2, 7, true, 6_500))
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, -1, true, 7_000))
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 4, true, 9_000))
+    }
+
+    @Test
+    fun aViewerThatSurvivedTheBackIsClosedAgainOnceTheGuardEnds() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 7, true, 5_000))
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 7, true, 7_900))
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 7, true, 8_100))
+    }
+
+    @Test
+    fun aViewerRestoredOnALaterPageIsClosed() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, -1, true, 5_000))
+    }
+
+    @Test
+    fun theHiddenPagerOfTheReelsTabAndOtherPagersAreIgnored() {
+        val engine = Engine()
+        engine.onTabSelected(profile, 0, 0)
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 2, 2, 6, false, 1_000))
+        assertEquals(Move.None, engine.onPagerScrolled("com.instagram.android:id/profile_viewpager", 2, 2, 4, true, 2_000))
+        assertEquals(Move.None, engine.onPagerScrolled("com.instagram.android:id/swipeable_tab_view_pager", 3, 3, 5, true, 3_000))
+        assertEquals(Move.None, engine.onPagerScrolled(null, 3, 3, 5, true, 4_000))
+    }
+
+    @Test
+    fun onTheReelsTabThePagerIsLeftToTheTabRule() {
+        val engine = Engine()
+        assertEquals(click, engine.onTabSelected(reels, 0, 0))
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 6, true, 100))
+    }
+
+    @Test
+    fun aReelThatOpensRightAfterATapOnAnExplorerCellIsClosed() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        engine.onClicked(cell, 10_000)
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 0, 0, -1, true, 10_300))
+        // The click is used up: the next viewer is not the Explorer's.
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, -1, true, 20_000))
+    }
+
+    @Test
+    fun aReelThatOpensLongAfterAnExplorerTapIsLeftAlone() {
+        val engine = Engine()
+        engine.onTabSelected(search, 0, 0)
+        engine.onClicked(cell, 10_000)
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, -1, true, 12_500))
+    }
+
+    @Test
+    fun aReelOpenedFromAProfileIsLeftAlone() {
+        val engine = Engine()
+        engine.onTabSelected(profile, 0, 0)
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 0, 0, -1, true, 10_000))
+    }
+
+    @Test
+    fun pagerClosuresShareTheBreaker() {
+        val engine = Engine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 7, true, 100))
+        engine.onPagerScrolled(pager, 0, 0, -1, true, 200)
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 7, true, 300))
+        engine.onPagerScrolled(pager, 0, 0, -1, true, 400)
+        assertEquals(Move.Back, engine.onPagerScrolled(pager, 1, 1, 7, true, 500))
+        engine.onPagerScrolled(pager, 0, 0, -1, true, 600)
+        assertEquals(Move.None, engine.onPagerScrolled(pager, 1, 1, 7, true, 700))
+        assertTrue(engine.isPaused(800))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun theTargetMustBeAnAllowedTab() {
         Engine(target = Tab.HOME)

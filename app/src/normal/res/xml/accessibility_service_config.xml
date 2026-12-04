@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Restricted to Instagram: the system delivers nothing from any other app.
-    Three event types, the minimum the blocking engine needs: a tab selected, a click (looked at
-    only in the Search tab and just after a tap on Home) and a window change. No gesture, no key
-    filtering, no text. notificationTimeout stays at 0 so that no tab event is thinned out.
+    Four event types, the minimum the blocking engine needs: a tab selected, a click (looked at
+    only in the Search tab and just after a tap on Home), a window change and a scroll (only view
+    pagers are looked at: a new page of the reel viewer). No gesture, no key filtering, no text.
+    notificationTimeout stays at 0 so that no tab event is thinned out.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeViewSelected|typeViewClicked|typeWindowStateChanged"
+    android:accessibilityEventTypes="typeViewSelected|typeViewClicked|typeViewScrolled|typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagReportViewIds"
     android:canRetrieveWindowContent="true"

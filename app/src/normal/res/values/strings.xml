@@ -4,6 +4,6 @@
     <string name="service_label">LightLock</string>
     <string name="service_description">Surveille Instagram sur ce téléphone pour n\'en garder que la messagerie, le profil et la recherche. Aucune donnée ne quitte le téléphone et aucun texte affiché n\'est lu.</string>
     <string name="home_intro">Instagram ne gardera que les messages, le profil et la recherche. Les reels seront bloqués, sauf un reel envoyé par un ami en message.</string>
-    <string name="home_active">Actif : Accueil et Reels te renvoient vers Messages ; Retour depuis Messages quitte Instagram ; une vidéo ouverte depuis la grille de recherche se referme.</string>
-    <string name="home_notice">Pas encore limité : les reels ouverts depuis un message, un profil ou un lien ne sont ni bloqués ni réduits à un seul.</string>
+    <string name="home_active">Actif : Accueil et Reels te renvoient vers Messages ; Retour depuis Messages quitte Instagram ; un reel reçu en message ou ouvert depuis un profil se regarde une fois, passer au suivant le referme ; une vidéo ouverte depuis la grille de recherche se referme.</string>
+    <string name="home_notice">Pas encore vérifié : les reels ouverts par un lien ou une notification.</string>
 </resources>

@@ -2,9 +2,11 @@ package io.github.zerchicken.lightlock.engine
 
 import java.io.File
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,7 +15,8 @@ import org.junit.Test
 /**
  * Plays the events of real sessions recorded on the A23 (Instagram 457.0.0.55.73) through the engine
  * and checks what it would have asked for, case by case. The fixtures come from
- * scripts/extract-fixture.py; run 1 and run 2 are the two automatic passes of 3 December 2026.
+ * scripts/extract-fixture.py; run 1 and run 2 are the two automatic passes of 3 December 2026, run 3
+ * holds the manual routes P04 and P05 of 4 December.
  *
  * The replay is counterfactual: the sessions were recorded without the engine, so its moves did not
  * change what Instagram did afterwards. It checks the decisions, not their effect.
@@ -22,12 +25,14 @@ class EngineReplayTest {
     private val mainActivity = "com.instagram.mainactivity.InstagramMainActivity"
 
     /** The moves the engine asked for, as `case:move`, in order; a move is `click-<tab>`, `back` or `leave`. */
-    private fun replay(name: String): List<String> {
+    private fun replay(name: String, from: Long = 0): List<String> {
         val file = File("src/testDev/fixtures/a23/$name.jsonl")
         assertTrue("missing fixture ${file.path}", file.isFile)
         val engine = Engine()
         var case = "?"
         val moves = mutableListOf<String>()
+        // After a Back that closes the viewer no event of that viewer follows, unlike in the recording.
+        var viewerClosed = false
 
         fun record(move: Move) {
             when (move) {
@@ -49,6 +54,7 @@ class EngineReplayTest {
         for (line in file.readLines()) {
             val row = Json.parseToJsonElement(line).jsonObject
             val t = row["t"]?.jsonPrimitive?.longOrNull ?: continue
+            if (t < from && row["k"]?.jsonPrimitive?.contentOrNull != "m") continue
             when (row["k"]?.jsonPrimitive?.contentOrNull) {
                 "m" -> {
                     tickUntil(t)
@@ -61,6 +67,20 @@ class EngineReplayTest {
                         "VIEW_SELECTED" -> {
                             val eventTime = row["et"]?.jsonPrimitive?.longOrNull ?: continue
                             record(engine.onTabSelected(src, eventTime, t))
+                        }
+                        "VIEW_SCROLLED" -> {
+                            val itemCount = row["ic"]?.jsonPrimitive?.intOrNull ?: -1
+                            if (viewerClosed && itemCount >= 2) continue
+                            val move = engine.onPagerScrolled(
+                                viewId = src,
+                                fromIndex = row["fi"]?.jsonPrimitive?.intOrNull ?: -1,
+                                toIndex = row["ti"]?.jsonPrimitive?.intOrNull ?: -1,
+                                itemCount = itemCount,
+                                visible = row["v"]?.jsonPrimitive?.booleanOrNull ?: false,
+                                now = t,
+                            )
+                            viewerClosed = move == Move.Back || (viewerClosed && itemCount >= 2)
+                            record(move)
                         }
                         "VIEW_CLICKED" -> if (engine.wantsClickSource()) record(engine.onClicked(src, t))
                         "WINDOW_STATE_CHANGED" ->
@@ -110,5 +130,25 @@ class EngineReplayTest {
         )
         check("run1-AUTO-OTHER", expected)
         check("run2-AUTO-OTHER", expected)
+    }
+
+    private fun backs(name: String, from: Long = 0) = replay(name, from).filter { it.endsWith(":back") }
+
+    @Test
+    fun aReelFromAMessageIsClosedWhenTheUserGoesOnToAnotherOne() {
+        // REE-07 and REE-05 scroll to the second reel, REE-09 comes back to a viewer left on it; the
+        // last one is the Explorer's reel (MSG-10 tapped a grid cell). The first reel of each viewer
+        // (REE-01, REE-13, MSG-08) and everything done inside it (comments, share, mute) is left alone.
+        val expected = listOf("REE-07:back", "REE-09:back", "REE-05:back", "MSG-10:back")
+        assertEquals(expected, backs("run3-P04"))
+    }
+
+    @Test
+    fun profilesAndStoriesAreLeftAlone() {
+        // From the second marker on: the session starts on the Reels tab, which the tab rule handles.
+        // The reel opened from a profile thumbnail (REE-14) shows its first page only, and the story
+        // viewer (a different screen) never reaches the pager rule.
+        assertEquals(emptyList<String>(), backs("run3-P05", from = 14_000))
+        assertEquals(listOf("PRO-09:click-direct_tab"), replay("run3-P05", from = 14_000))
     }
 }

@@ -2,9 +2,9 @@
 """Shrinks a recorded session (docs/FORMAT.md) to the lines the engine tests replay.
 
 Keeps the markers, the automatic actions, the tab-selection and activity-change events, and
-the clicks whose source is a tab or an Explorer grid cell, reduced to time, delivery lag, type,
-class and source view id. No Instagram text is
-ever in a session, so nothing sensitive can end up in a fixture.
+the clicks whose source is a tab or an Explorer grid cell, and the page events of the reel viewer
+(index, item count, visibility), reduced to time, delivery lag, type, class and source view id.
+No Instagram text is ever in a session, so nothing sensitive can end up in a fixture.
 
 Usage: extract-fixture.py <session.jsonl> <fixture.jsonl>
 """
@@ -17,6 +17,7 @@ CLICK_SOURCES = {
     "layout_container", "grid_card_layout_container", "image_preview", "image_button",
 }
 PREFIX = "com.instagram.android:id/"
+PAGER = "clips_viewer_view_pager"
 
 
 def main(src, dst):
@@ -32,6 +33,24 @@ def main(src, dst):
                 out.append({"k": "m", "t": row["t"], "case": row.get("case")})
             elif kind == "a":
                 out.append({key: row[key] for key in ("k", "t", "do", "id", "dir", "ok", "via", "ms") if key in row})
+            elif kind == "e" and row.get("type") == "TYPE_VIEW_SCROLLED":
+                src_row = row.get("src") or {}
+                if (src_row.get("id") or "").removeprefix(PREFIX) != PAGER:
+                    continue
+                page = {
+                    "k": "e",
+                    "t": row["t"],
+                    "et": row.get("et"),
+                    "lag": row.get("lag"),
+                    "type": "VIEW_SCROLLED",
+                    "cls": row.get("cls"),
+                    "src": PAGER,
+                    "v": "v" in (src_row.get("fl") or ""),
+                }
+                for key in ("fi", "ti", "ic"):
+                    if key in row:
+                        page[key] = row[key]
+                out.append(page)
             elif kind == "e" and (
                 row.get("type") in KEEP
                 or (

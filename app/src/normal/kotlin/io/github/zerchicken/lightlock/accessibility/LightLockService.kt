@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Accessibility service of the normal edition, restricted to Instagram (see
- * res/xml/accessibility_service_config.xml). It listens to three kinds of event, which it hands to
+ * res/xml/accessibility_service_config.xml). It listens to four kinds of event, which it hands to
  * the blocking engine (see [EngineHost]); outside Instagram the system delivers nothing.
  */
 class LightLockService : AccessibilityService() {

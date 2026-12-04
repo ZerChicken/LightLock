@@ -28,7 +28,11 @@ sealed interface Move {
  * - **Launch and resume.** When the main window is shown, the host reports the selected tab and Home
  *   or Reels is redirected, never answered with Back (DEM-01, DEM-02).
  * - **Explorer.** Whatever opens within [viewerWindowMs] of a tap on a cell of the Explorer grid in
- *   the Search tab is closed with Back (REE-15).
+ *   the Search tab is closed with Back (REE-15), whether it is another window (the long-video viewer)
+ *   or the reel viewer, which opens inside the main window.
+ * - **One reel (D4, D5).** A reel opened from a message, a profile or a link is watched once: the
+ *   first page change of the viewer's pager closes the viewer with Back (REE-03, REE-07). Every
+ *   permitted reel falls under this rule, whatever opened it.
  * - **Circuit breaker.** Three actions in two seconds stop the engine for a minute (ROB-02).
  *
  * Time is passed in explicitly, in milliseconds. `now` is the time the event reached the engine, on
@@ -44,6 +48,7 @@ class Engine(
     private val launchWindowMs: Long = 1_500,
     private val viewerWindowMs: Long = 2_000,
     private val redirectCooldownMs: Long = 400,
+    private val viewerGuardMs: Long = 3_000,
 ) {
     /** The tab last seen selected, or null when unknown. */
     var currentTab: Tab? = null
@@ -59,6 +64,7 @@ class Engine(
     private var lastExplorerClickAt: Long? = null
     private var lastRedirectAt: Long? = null
     private var lastRedirectFrom: Tab? = null
+    private var viewerGuardUntil: Long? = null
 
     init {
         require(target.allowed) { "the redirect target must be an allowed tab" }
@@ -114,6 +120,39 @@ class Engine(
         return redirect(selected, now)
     }
 
+    /**
+     * A `TYPE_VIEW_SCROLLED` event from a view pager. Only the reel viewer's pager counts; the host
+     * may pass any pager. [fromIndex], [toIndex] and [itemCount] are the event's own values, -1 when
+     * the event has none; [visible] is whether the source is visible to the user.
+     *
+     * A pager that reports no item count was just built: a viewer opened. Later events carry the
+     * count, and one on a page after the first means the user went on to another reel.
+     */
+    fun onPagerScrolled(
+        viewId: String?,
+        fromIndex: Int,
+        toIndex: Int,
+        itemCount: Int,
+        visible: Boolean,
+        now: Long,
+    ): Move {
+        if (ViewIds.bare(viewId) != VIEWER_PAGER_ID || !visible) return Move.None
+        // On Home or Reels the tab rule is already at work; the pager there is the Reels tab itself.
+        if (currentTab == Tab.REELS || currentTab == Tab.HOME) return Move.None
+        val opened = itemCount < 2
+        val guard = viewerGuardUntil
+        if (opened) {
+            viewerGuardUntil = null
+        } else if (guard != null && now < guard) {
+            return Move.None
+        }
+        if (maxOf(fromIndex, toIndex) >= 1) return closeViewer(now)
+        if (!opened) return Move.None
+        val clicked = lastExplorerClickAt ?: return Move.None
+        if (now - clicked > viewerWindowMs) return Move.None
+        return closeViewer(now)
+    }
+
     /** Another window of Instagram came to the front (a conversation, a viewer, a dialog). */
     fun onOtherWindowShown(now: Long): Move {
         val clicked = lastExplorerClickAt ?: return Move.None
@@ -135,6 +174,14 @@ class Engine(
         return Move.Leave
     }
 
+    /** Back closes the viewer; its stray late events are ignored until a viewer opens again. */
+    private fun closeViewer(now: Long): Move {
+        if (!breaker.tryAct(now)) return Move.None
+        lastExplorerClickAt = null
+        viewerGuardUntil = now + viewerGuardMs
+        return Move.Back
+    }
+
     private fun redirect(from: Tab, now: Long): Move {
         val at = lastRedirectAt
         if (at != null && lastRedirectFrom == from && now - at < redirectCooldownMs) return Move.None
@@ -147,5 +194,8 @@ class Engine(
     private companion object {
         /** Cells of the Explorer grid (Search tab at rest), as seen in the A23 snapshots. */
         val EXPLORER_CELL_IDS = setOf("layout_container", "grid_card_layout_container", "image_preview", "image_button")
+
+        /** The page container of the reel viewer, and of the Reels tab, which is the same screen. */
+        const val VIEWER_PAGER_ID = "clips_viewer_view_pager"
     }
 }
