@@ -42,8 +42,12 @@ sealed interface Move {
  * - **One reel (D4, D5).** A reel opened from a message, a profile or a link is watched once: the
  *   first page change of the viewer's pager closes the viewer with Back (REE-03, REE-07). Every
  *   permitted reel falls under this rule, whatever opened it.
- * - **Circuit breaker.** Three actions in two seconds stop the engine for a minute (ROB-02); the
- *   host tells the user once, through [takePauseNotice].
+ * - **Circuit breaker.** Four actions in three seconds that nobody asked for stop the engine for
+ *   fifteen seconds (ROB-02); the host tells the user once, through [takePauseNotice]. A redirect
+ *   that follows the user's own tap or swipe does not count and is never held back: a tap shows as a
+ *   click on the tab, a swipe as a scroll of the tab pager (the engine itself never does either).
+ * - **Switches.** Each rule can be turned off through [rules]; the host updates it as the user
+ *   changes the settings.
  *
  * Time is passed in explicitly, in milliseconds. `now` is the time the event reached the engine, on
  * a clock that never goes back; `eventTime` is the event's own time, which pairs the two events of
@@ -60,7 +64,12 @@ class Engine(
     private val redirectCooldownMs: Long = 400,
     private val viewerGuardMs: Long = 3_000,
     private val focusCooldownMs: Long = 1_500,
+    private val userInputWindowMs: Long = 800,
 ) {
+    /** The rules in force; the host replaces it when the user flips a switch. */
+    @Volatile
+    var rules: BlockingRules = BlockingRules()
+
     /** The tab last seen selected, or null when unknown. */
     var currentTab: Tab? = null
         private set
@@ -77,6 +86,8 @@ class Engine(
     private var lastRedirectFrom: Tab? = null
     private var viewerGuardUntil: Long? = null
     private var lastFocusAt: Long? = null
+    private var lastSwipeAt: Long? = null
+    private var lastRedirectCounted = false
     private var pauseNoticePending = false
 
     init {
@@ -93,8 +104,17 @@ class Engine(
         return pending
     }
 
-    /** Whether the host should look up the source of a click: only two situations need it. */
-    fun wantsClickSource(): Boolean = deadline != null || currentTab == Tab.SEARCH
+    /**
+     * Whether the host should look up the source of a click: only a few situations need it (a Back
+     * being told from a tap, the Search tab, a blocked tab showing, a redirect that a tap may confirm).
+     */
+    fun wantsClickSource(now: Long): Boolean {
+        if (deadline != null || currentTab == Tab.SEARCH) return true
+        val tab = currentTab
+        if (tab != null && isBlocked(tab)) return true
+        val at = lastRedirectAt
+        return at != null && now - at < userInputWindowMs
+    }
 
     /** A `TYPE_VIEW_SELECTED` event whose source has this view id. */
     fun onTabSelected(viewId: String?, eventTime: Long, now: Long): Move {
@@ -104,15 +124,15 @@ class Engine(
         lastSelectedTab = tab
         lastSelectedEventTime = eventTime
         currentTab = tab
-        if (tab.allowed) {
+        if (!isBlocked(tab)) {
             deadline = null
             return if (tab == Tab.SEARCH) focusSearch(now) else Move.None
         }
-        if (tab == Tab.HOME && previous == Tab.MESSAGES) {
+        if (tab == Tab.HOME && previous == Tab.MESSAGES && rules.isOn(Rule.BACK_EXIT)) {
             deadline = now + backWaitMs
             return Move.None
         }
-        return redirect(tab, now)
+        return redirect(tab, now, user = swipedRecently(now))
     }
 
     /** A `TYPE_VIEW_CLICKED` event whose source has this view id; call it only if [wantsClickSource]. */
@@ -120,14 +140,35 @@ class Engine(
         val tab = Tab.fromViewId(viewId)
         if (tab == Tab.HOME && deadline != null) {
             deadline = null
-            return redirect(Tab.HOME, now)
+            return redirect(Tab.HOME, now, user = true)
         }
+        if (tab != null && isBlocked(tab)) return onBlockedTabTapped(tab, now)
         // Tapping the Search tab again changes no selection, but it can bring the grid back (REC-07).
         if (tab == Tab.SEARCH && currentTab == Tab.SEARCH) return focusSearch(now)
-        if (tab == null && currentTab == Tab.SEARCH && ViewIds.bare(viewId) in EXPLORER_CELL_IDS) {
+        if (tab == null && currentTab == Tab.SEARCH && rules.isOn(Rule.EXPLORER) &&
+            ViewIds.bare(viewId) in EXPLORER_CELL_IDS
+        ) {
             lastExplorerClickAt = now
         }
         return Move.None
+    }
+
+    /**
+     * The user tapped a tab that is blocked. Usually the selection event came first and the redirect
+     * is already on its way: it was the user's doing, so it is taken off the breaker's books. If no
+     * redirect was made (the breaker was paused), the tap is the proof that the user is there, and
+     * the redirect is made now.
+     */
+    private fun onBlockedTabTapped(tab: Tab, now: Long): Move {
+        val at = lastRedirectAt
+        if (at != null && lastRedirectFrom == tab && now - at < userInputWindowMs) {
+            if (lastRedirectCounted) {
+                breaker.forgive()
+                lastRedirectCounted = false
+            }
+            return Move.None
+        }
+        return if (currentTab == tab) redirect(tab, now, user = true) else Move.None
     }
 
     /**
@@ -140,7 +181,7 @@ class Engine(
         deadline = null
         if (selected == null) return Move.None
         if (selected == Tab.SEARCH) return focusSearch(now)
-        if (selected.allowed) return Move.None
+        if (!isBlocked(selected)) return Move.None
         return redirect(selected, now)
     }
 
@@ -160,7 +201,13 @@ class Engine(
         visible: Boolean,
         now: Long,
     ): Move {
-        if (ViewIds.bare(viewId) != VIEWER_PAGER_ID || !visible) return Move.None
+        val id = ViewIds.bare(viewId)
+        if (id == TAB_PAGER_ID) {
+            // The pages of the tab bar scroll under the user's finger: a swipe between tabs.
+            lastSwipeAt = now
+            return Move.None
+        }
+        if (id != VIEWER_PAGER_ID || !visible) return Move.None
         // On Home or Reels the tab rule is already at work; the pager there is the Reels tab itself.
         if (currentTab == Tab.REELS || currentTab == Tab.HOME) return Move.None
         val opened = itemCount < 2
@@ -170,7 +217,7 @@ class Engine(
         } else if (guard != null && now < guard) {
             return Move.None
         }
-        if (maxOf(fromIndex, toIndex) >= 1) return closeViewer(now)
+        if (maxOf(fromIndex, toIndex) >= 1) return if (rules.isOn(Rule.ONE_REEL)) closeViewer(now) else Move.None
         if (!opened) return Move.None
         val clicked = lastExplorerClickAt ?: return Move.None
         if (now - clicked > viewerWindowMs) return Move.None
@@ -179,6 +226,7 @@ class Engine(
 
     /** Another window of Instagram came to the front (a conversation, a viewer, a dialog). */
     fun onOtherWindowShown(now: Long): Move {
+        if (!rules.isOn(Rule.EXPLORER)) return Move.None
         val clicked = lastExplorerClickAt ?: return Move.None
         if (now - clicked > viewerWindowMs) return Move.None
         lastExplorerClickAt = null
@@ -190,9 +238,10 @@ class Engine(
         val due = deadline ?: return Move.None
         if (now < due) return Move.None
         deadline = null
-        if (currentTab != Tab.HOME) return Move.None
+        if (currentTab != Tab.HOME || !rules.isOn(Rule.HOME)) return Move.None
         val shown = lastMainShownAt
         if (shown != null && now - shown <= launchWindowMs) return redirect(Tab.HOME, now)
+        if (!rules.isOn(Rule.BACK_EXIT)) return redirect(Tab.HOME, now)
         if (!act(now)) return Move.None
         currentTab = null
         return Move.Leave
@@ -206,13 +255,30 @@ class Engine(
         return Move.Back
     }
 
-    private fun redirect(from: Tab, now: Long): Move {
+    /**
+     * Sends the user to the target tab. A redirect that answers the user's own tap or swipe ([user])
+     * is neither counted by the breaker nor held back by it.
+     */
+    private fun redirect(from: Tab, now: Long, user: Boolean = false): Move {
         val at = lastRedirectAt
         if (at != null && lastRedirectFrom == from && now - at < redirectCooldownMs) return Move.None
-        if (!act(now)) return Move.None
+        if (!user && !act(now)) return Move.None
         lastRedirectAt = now
         lastRedirectFrom = from
+        lastRedirectCounted = !user
         return Move.ClickTab(target)
+    }
+
+    /** A tab that the rules send away from: Home and Reels, unless their switch is off. */
+    private fun isBlocked(tab: Tab): Boolean = when (tab) {
+        Tab.HOME -> rules.isOn(Rule.HOME)
+        Tab.REELS -> rules.isOn(Rule.REELS)
+        else -> false
+    }
+
+    private fun swipedRecently(now: Long): Boolean {
+        val at = lastSwipeAt ?: return false
+        return now - at <= userInputWindowMs
     }
 
     /**
@@ -220,7 +286,7 @@ class Engine(
      * a launch that reports the Search tab twice from clicking twice.
      */
     private fun focusSearch(now: Long): Move {
-        if (breaker.isPaused(now)) return Move.None
+        if (!rules.isOn(Rule.SEARCH_FIELD) || breaker.isPaused(now)) return Move.None
         val at = lastFocusAt
         if (at != null && now - at < focusCooldownMs) return Move.None
         lastFocusAt = now
@@ -240,5 +306,8 @@ class Engine(
 
         /** The page container of the reel viewer, and of the Reels tab, which is the same screen. */
         const val VIEWER_PAGER_ID = "clips_viewer_view_pager"
+
+        /** The pager that holds the five tabs: it scrolls when the user swipes from one tab to the next. */
+        const val TAB_PAGER_ID = "swipeable_tab_view_pager"
     }
 }

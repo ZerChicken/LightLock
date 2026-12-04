@@ -2,6 +2,16 @@
 
 Numérotation `MAJEUR.MINEUR`. La version est `versionName` dans `app/build.gradle.kts` ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.6
+
+Un disjoncteur qui ne gêne plus, des interrupteurs par règle, un lancement plus rapide.
+
+- Disjoncteur : il ne compte plus que ce que personne n'a demandé. Un appui sur un onglet bloqué (clic vu sur l'onglet) ou un balayage vers cet onglet n'est jamais compté : on peut marteler Accueil ou Reels sans que le blocage s'arrête. Il se déclenche seulement quand l'application tourne seule : plus de quatre actions non provoquées en 3 s, puis pause de 15 s (avant : trois en 2 s, une minute). Pendant une pause, un appui reste redirigé (le clic prouve qu'un doigt est là).
+- Interface : un interrupteur par règle sur l'écran d'accueil (Accueil, Reels, un seul reel, Explorer, champ de Recherche, Retour = quitter), tous activés par défaut, pris en compte à l'événement suivant, sans redémarrer le service.
+- Lancement : le contrôle au lancement et à la reprise relit l'onglet actif dès la première fenêtre (neuf tentatives rapprochées, jusqu'à environ 2 s, au lieu de deux), sans attendre une sélection d'onglet. Une redirection instantanée n'est pas possible sans surcouche (D9) : Instagram affiche l'onglet un court instant.
+- Recherche : le clic sur le champ est plus robuste (cinq tentatives de 250 ms à 1,3 s, clic sur un parent si le champ n'est pas cliquable, plus de dépendance à l'onglet connu du moteur). L'édition dev affiche un bref message qui dit pourquoi un clic n'a pas abouti (fenêtre absente, champ introuvable, clic refusé).
+- Tests : disjoncteur, appuis et balayages rapides, chaque règle coupée ; le rejeu NAV compte les redirections provoquées par un appui sur un onglet déjà affiché.
+
 ## 0.5
 
 Le blocage des reels devient le centre de l'application.

@@ -8,6 +8,7 @@
     <string name="tab_settings">Réglages</string>
 
     <string name="blocking_label">Blocage</string>
+    <string name="diagnostic_notice">LightLock (dev) : %1$s</string>
     <string name="open_test_tools">Outils de test</string>
     <string name="tools_title">Outils de test</string>
     <string name="tab_blocking">‹ Blocage</string>

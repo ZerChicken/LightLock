@@ -12,6 +12,7 @@ import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.engine.Engine
 import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
+import io.github.zerchicken.lightlock.settings.RulesStore
 
 /**
  * The four kinds of event the engine needs, and nothing else. The normal edition declares them in
@@ -30,12 +31,14 @@ internal const val ENGINE_EVENT_TYPES: Int =
  * It never reads displayed text: sources are told apart by view id and window by class name. Looking
  * at the tree is limited to targeted searches by view id, made only when Instagram's main window
  * comes to the front. No polling: the only timers are the engine's own deadline and, at most twice
- * after a window event that found no tab bar yet, a short retry, and the short wait before clicking
- * the search field.
+ * after a window event that found no tab bar yet, a few short retries, and the short waits before
+ * clicking the search field.
  */
 internal class EngineHost(
     private val service: AccessibilityService,
     private val engine: Engine = Engine(),
+    /** Told, by a short code and never with anything Instagram shows, why a click found no target. */
+    private val diagnostics: ((String) -> Unit)? = null,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { onTick() }
@@ -47,13 +50,15 @@ internal class EngineHost(
     /** The service delivers every event of its three subscribed types here. */
     fun onEvent(event: AccessibilityEvent) {
         val now = SystemClock.uptimeMillis()
+        val rules = RulesStore.current
+        if (engine.rules !== rules) engine.rules = rules
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SELECTED ->
                 perform(engine.onTabSelected(sourceViewId(event), event.eventTime, now))
 
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 // Thread scrolling floods clicks from the message list; they are never of interest.
-                if (!engine.wantsClickSource() || isRecyclerView(event)) return
+                if (!engine.wantsClickSource(now) || isRecyclerView(event)) return
                 perform(engine.onClicked(sourceViewId(event), now))
             }
 
@@ -165,31 +170,60 @@ internal class EngineHost(
 
     private fun onFocusSearch() {
         focusTriesLeft--
-        // The user may have left the Search tab in the meantime.
-        if (engine.currentTab != Tab.SEARCH) {
+        // The user may have left the Search tab in the meantime; an unknown tab is not a reason to stop.
+        val tab = engine.currentTab
+        if (tab != null && tab != Tab.SEARCH) {
             focusTriesLeft = 0
             return
         }
-        try {
-            if (clickSearchField()) focusTriesLeft = 0 else scheduleFocus()
+        val outcome = try {
+            clickSearchField()
         } catch (ignored: RuntimeException) {
-            focusTriesLeft = 0
+            FocusOutcome.REFUSED
+        }
+        when {
+            outcome == FocusOutcome.DONE -> focusTriesLeft = 0
+            focusTriesLeft > 0 -> scheduleFocus()
+            else -> diagnostics?.invoke("recherche : ${outcome.code}")
         }
     }
 
-    /** True when the field is now active (clicked, or already focused); false to try again later. */
-    private fun clickSearchField(): Boolean {
-        val root = instagramRoot() ?: return false
+    /**
+     * Clicks the search field, which is on screen only while the Search page is (the pager keeps the
+     * other pages off screen). Done when the click went through or the field already has the focus.
+     */
+    private fun clickSearchField(): FocusOutcome {
+        val root = instagramRoot() ?: return FocusOutcome.NO_WINDOW
         try {
-            val node = findVisible(root, SEARCH_FIELD_ID) ?: return false
+            val node = findVisible(root, SEARCH_FIELD_ID) ?: return FocusOutcome.ABSENT
             try {
-                if (node.isFocused) return true
-                return node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                if (node.isFocused) return FocusOutcome.DONE
+                return if (clickWithAncestors(node)) FocusOutcome.DONE else FocusOutcome.REFUSED
             } finally {
                 recycle(node)
             }
         } finally {
             recycle(root)
+        }
+    }
+
+    /** Clicks the node, or the first clickable ancestor within a few levels if the node is not clickable. */
+    private fun clickWithAncestors(node: AccessibilityNodeInfo): Boolean {
+        var current: AccessibilityNodeInfo = node
+        var depth = 0
+        while (true) {
+            val owned = current !== node
+            if (current.isClickable && current.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                if (owned) recycle(current)
+                return true
+            }
+            val parent = current.parent
+            if (owned) recycle(current)
+            if (parent == null || ++depth > MAX_CLICK_ANCESTORS) {
+                if (parent != null) recycle(parent)
+                return false
+            }
+            current = parent
         }
     }
 
@@ -211,6 +245,8 @@ internal class EngineHost(
     private fun selectedTab(): Tab? {
         val root = instagramRoot() ?: return null
         try {
+            // One look tells whether the bar is there at all, which saves four more while it is not.
+            if (!hasNode(root, Tab.HOME.viewId)) return null
             for (tab in Tab.entries) {
                 val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/${tab.viewId}")
                 if (nodes.isNullOrEmpty()) continue
@@ -225,6 +261,13 @@ internal class EngineHost(
         } finally {
             recycle(root)
         }
+    }
+
+    private fun hasNode(root: AccessibilityNodeInfo, id: String): Boolean {
+        val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/$id")
+        if (nodes.isNullOrEmpty()) return false
+        for (node in nodes) recycle(node)
+        return true
     }
 
     private fun findVisible(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? {
@@ -266,17 +309,32 @@ internal class EngineHost(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) node.recycle()
     }
 
+    /** What came of one try at clicking the search field; [code] goes to the diagnostics. */
+    private enum class FocusOutcome(val code: String) {
+        DONE("ok"),
+        NO_WINDOW("fenêtre Instagram absente"),
+        ABSENT("champ introuvable"),
+        REFUSED("clic refusé"),
+    }
+
     private companion object {
         const val PACKAGE = "com.instagram.android"
         const val MAIN_ACTIVITY = "com.instagram.mainactivity.InstagramMainActivity"
 
-        /** Waits before looking again for the tab bar after a launch that showed none. */
-        val RETRY_DELAYS_MS = longArrayOf(500L, 1_000L)
+        /**
+         * Waits before looking again for the tab bar after a launch that showed none. Short at first, so
+         * that the redirect follows the tab bar's arrival almost at once; nine looks at most, about two
+         * seconds in all, and only after a main-window event that found no tab bar.
+         */
+        val RETRY_DELAYS_MS = longArrayOf(100L, 100L, 150L, 150L, 200L, 250L, 300L, 400L, 500L)
+
+        /** Views up the tree that may carry the click when the field itself is not clickable. */
+        const val MAX_CLICK_ANCESTORS = 3
 
         /** The search field of the Search tab, a button until clicked (A23, Instagram 457). */
         const val SEARCH_FIELD_ID = "action_bar_search_edit_text"
 
-        /** Waits before clicking the search field, then before the one retry. */
-        val FOCUS_DELAYS_MS = longArrayOf(350L, 700L)
+        /** Waits before clicking the search field, then between the tries: about three seconds at most. */
+        val FOCUS_DELAYS_MS = longArrayOf(250L, 400L, 600L, 900L, 1_300L)
     }
 }

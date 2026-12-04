@@ -8,6 +8,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.widget.Toast
+import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.recorder.KeyCommand
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.VolumeKeyMapper
@@ -104,13 +106,18 @@ class RecorderService : AccessibilityService() {
     /** Applies the settings: call it after the blocking switch changes. */
     fun refresh() {
         val blocking = SettingsStore.current.blocking && !recording && !autoRun
-        if (blocking && host == null) host = EngineHost(this)
+        if (blocking && host == null) host = EngineHost(this, diagnostics = ::announce)
         if (!blocking) {
             host?.stop()
             host = null
         }
         applyInfo(recording, blocking)
         mutableBlocking.value = blocking
+    }
+
+    /** Development edition only: says on screen why a rule could not do its job (a short code, no text). */
+    private fun announce(code: String) {
+        Toast.makeText(this, getString(R.string.diagnostic_notice, code), Toast.LENGTH_LONG).show()
     }
 
     /** Captures the active window if it belongs to Instagram; null otherwise. */

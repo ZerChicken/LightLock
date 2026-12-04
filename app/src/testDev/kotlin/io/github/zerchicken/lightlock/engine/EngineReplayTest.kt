@@ -83,7 +83,7 @@ class EngineReplayTest {
                             viewerClosed = move == Move.Back || (viewerClosed && itemCount >= 2)
                             record(move)
                         }
-                        "VIEW_CLICKED" -> if (engine.wantsClickSource()) record(engine.onClicked(src, t))
+                        "VIEW_CLICKED" -> if (engine.wantsClickSource(t)) record(engine.onClicked(src, t))
                         "WINDOW_STATE_CHANGED" ->
                             if (row["cls"]?.jsonPrimitive?.contentOrNull == mainActivity) {
                                 record(engine.onMainWindowShown(engine.currentTab, t))
@@ -106,7 +106,15 @@ class EngineReplayTest {
 
     @Test
     fun navigationCasesRedirectHomeReelsAndTheSwipeToReels() {
-        val expected = listOf("NAV-06:click-direct_tab", "NAV-07:click-direct_tab", "NAV-04:click-direct_tab")
+        // NAV-08 taps the Home tab again while the recording is still on it (the engine did not redirect
+        // it then): a tap on a blocked tab that is showing is answered, here twice.
+        val expected = listOf(
+            "NAV-06:click-direct_tab",
+            "NAV-07:click-direct_tab",
+            "NAV-08:click-direct_tab",
+            "NAV-08:click-direct_tab",
+            "NAV-04:click-direct_tab",
+        )
         check("run1-AUTO-NAV", expected)
         check("run2-AUTO-NAV", expected)
     }
