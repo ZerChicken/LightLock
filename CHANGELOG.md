@@ -2,6 +2,15 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.14
+
+Un spam sur l'onglet Reels ne contourne plus le blocage, et un reel atteint malgré tout ne se défile pas.
+
+- **Appuis rapides sur Reels (ou l'Accueil bloqué)** : un second appui moins de 400 ms après le premier était pris pour l'écho de la même redirection et ignoré, sans nouvelle tentative (Messages venait d'être sélectionné, donc plus rien ne vérifiait) : l'utilisateur restait sur Reels, rechargé. Le délai de 400 ms ne vaut plus que **tant qu'aucun onglet autorisé n'a été sélectionné** depuis la redirection ; un onglet bloqué sélectionné de nouveau est un nouvel appui, renvoyé aussitôt.
+- **Défilement sur l'onglet Reels** : si le moteur voit l'utilisateur sur l'onglet Reels bloqué et que le pager visible change de page, il clique Messages, comme pour un reel reçu en message. Geste de l'utilisateur : ni compté, ni retenu par le disjoncteur (la pause de 15 s ne laisse donc plus défiler librement). Les événements du pager qui suivent une redirection (rechargement de l'onglet par lui-même) restent ignorés 2,5 s tant que le moteur ne voit pas l'utilisateur revenu sur Reels.
+- **Édition dev** : l'étape `ENG-REELS-SPAM` du parcours `AUTO-ENG-TABS` appuie huit fois sur Reels à 250 ms d'intervalle et vérifie qu'on revient sur Messages.
+- **Tests** : appuis rapides sur Reels et Accueil, délai conservé tant que Messages n'est pas affiché, défilement sur Reels (page ≥ 1, caché, règle coupée, huit balayages sans pause du disjoncteur, disjoncteur en pause, rechargement après redirection).
+
 ## 0.13
 
 Réglages par défaut : l'Accueil est consultable et le fil s'arrête à « Vous êtes à jour ».

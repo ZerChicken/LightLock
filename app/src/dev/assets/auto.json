@@ -132,6 +132,21 @@
     ]
    },
    {
+    "case": "ENG-REELS-SPAM",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "loop:8",
+     "click:clips_tab",
+     "wait:250",
+     "end",
+     "wait:1500",
+     "expect:tab=MESSAGES@3000",
+     "snapshot"
+    ]
+   },
+   {
     "case": "ENG-MASTER",
     "actions": [
      "toMain",
