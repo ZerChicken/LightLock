@@ -108,11 +108,26 @@ internal class EngineHost(
                 // costs no call to Instagram. The one other thing of interest is the Home feed, and
                 // only while Home is consultable and limited.
                 if (!isViewPager(event)) {
+                    // First the indexes of the feed list, which the event carries and which cost no call to
+                    // Instagram: they tell that the feed went past the marker even when it left the screen
+                    // between two looks. Then, at most every 300 ms, the look for the marker itself.
+                    if (engine.wantsFeedMoves() && isVerticalListScroll(event)) {
+                        val bound = engine.markerBound
+                        val move = engine.onFeedMoved(event.fromIndex, event.toIndex, event.itemCount, now)
+                        if (move != Move.None) {
+                            note("feed") {
+                                "past fi=${event.fromIndex} ti=${event.toIndex} ic=${event.itemCount} max=$bound"
+                            }
+                            perform(move)
+                            return
+                        }
+                    }
                     if (engine.wantsFeedScroll(now)) {
                         val top = feedMarkerTop()
                         val limit = feedLimit()
-                        note("feed") { "top=${top ?: "none"} limit=$limit" }
-                        perform(engine.onFeedScrolled(top, limit, now))
+                        val move = engine.onFeedScrolled(top, limit, now)
+                        note("feed") { "top=${top ?: "none"} limit=$limit ${engine.feedState()}" }
+                        perform(move)
                     }
                     return
                 }
@@ -521,6 +536,15 @@ internal class EngineHost(
 
     private fun isRecyclerView(event: AccessibilityEvent): Boolean =
         event.className?.toString()?.endsWith("RecyclerView") == true
+
+    /**
+     * A list scrolled up or down, by the deltas of the event (API 28 and later; before, the feed safety
+     * past the marker is simply not there). The stories tray scrolls sideways, so it never counts.
+     */
+    private fun isVerticalListScroll(event: AccessibilityEvent): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            event.scrollDeltaY != 0 && event.scrollDeltaX == 0 &&
+            event.itemCount > 0 && event.fromIndex >= 0 && event.toIndex >= event.fromIndex
 
     private fun isEditText(event: AccessibilityEvent): Boolean =
         event.className?.toString()?.endsWith("EditText") == true

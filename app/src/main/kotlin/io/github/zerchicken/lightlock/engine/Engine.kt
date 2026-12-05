@@ -105,6 +105,7 @@ class Engine(
     private val verifyMs: Long = 2_500,
     private val feedCheckMs: Long = 300,
     private val feedRefreshCooldownMs: Long = 2_000,
+    private val markerMemoryMs: Long = 30 * 60_000,
     private val unselectedBarMs: Long = 500,
     private val maxBlindClicks: Int = 5,
 ) {
@@ -147,6 +148,18 @@ class Engine(
     private var verifyUntil: Long? = null
     private var lastFeedCheckAt = Long.MIN_VALUE / 2
     private var lastFeedRefreshAt = Long.MIN_VALUE / 2
+
+    // What the index fields of the Home feed's scroll events say (no call into Instagram): the first and
+    // last items showing and the number of items; -1 before the first such event.
+    private var feedFirst = -1
+    private var feedLast = -1
+    private var feedCount = 0
+
+    // The highest index the « Vous êtes à jour » marker can have, learnt when it was seen: it was showing,
+    // so it was no later than the last item showing then. -1 when unknown. It tells that the feed has gone
+    // past the marker even when the marker is no longer in sight (a fast fling, a feed that scrolled by itself).
+    private var markerAtMost = -1
+    private var markerSeenAt = Long.MIN_VALUE / 2
     private var searchScreenOpen = false
 
     init {
@@ -516,9 +529,57 @@ class Engine(
      */
     fun onFeedScrolled(markerTop: Int?, limit: Int, now: Long): Move {
         lastFeedCheckAt = now
-        if (markerTop == null || markerTop >= limit) return Move.None
+        if (markerTop == null) return Move.None
+        // While a refresh is under way the feed travels up and is reloaded: what is seen then says nothing
+        // about the list that will be there.
+        if (now - lastFeedRefreshAt >= feedRefreshCooldownMs) noteMarkerSeen(now)
+        if (markerTop >= limit) return Move.None
+        return refreshFeed(now)
+    }
+
+    /** Whether the host should pass on the index fields of the Home feed's vertical scrolls: free to read. */
+    fun wantsFeedMoves(): Boolean = rules.homeLimited && currentTab == Tab.HOME
+
+    /**
+     * A vertical scroll of the Home feed list, by the index fields of its event ([first] and [last] items
+     * showing, [count] items): no call into Instagram. Once the marker has been seen, the feed is past it
+     * as soon as the first item showing is later than the marker can be, even if the marker is out of sight
+     * since: a fling can carry it from below the limit to above the screen between two looks. The Home tab
+     * is then refreshed, like when the marker rises above the limit, and the user is not counted against
+     * the breaker.
+     */
+    fun onFeedMoved(first: Int, last: Int, count: Int, now: Long): Move {
+        // A list that shrank is another list (the feed was reloaded): what was learnt about it is stale.
+        if (count < feedCount) markerAtMost = -1
+        feedFirst = first
+        feedLast = last
+        feedCount = count
+        if (markerAtMost < 0) return Move.None
+        if (now - markerSeenAt > markerMemoryMs) {
+            markerAtMost = -1
+            return Move.None
+        }
+        if (first <= markerAtMost) return Move.None
+        return refreshFeed(now)
+    }
+
+    /** The highest index the marker can have, learnt when it was seen; -1 when unknown. */
+    val markerBound: Int get() = markerAtMost
+
+    /** What the engine knows of the feed, as codes for the journal. */
+    fun feedState(): String = "fi=$feedFirst ti=$feedLast ic=$feedCount max=$markerAtMost"
+
+    private fun noteMarkerSeen(now: Long) {
+        if (now - markerSeenAt > markerMemoryMs) markerAtMost = -1
+        markerSeenAt = now
+        if (feedLast >= 0 && (markerAtMost < 0 || feedLast < markerAtMost)) markerAtMost = feedLast
+    }
+
+    /** At most one refresh every [feedRefreshCooldownMs]: it needs time to bring the feed up. */
+    private fun refreshFeed(now: Long): Move {
         if (now - lastFeedRefreshAt < feedRefreshCooldownMs) return Move.None
         lastFeedRefreshAt = now
+        markerAtMost = -1
         return Move.RefreshFeed
     }
 

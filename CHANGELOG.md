@@ -2,6 +2,16 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.16
+
+Filet supplémentaire sous « Vous êtes à jour » : un fil qui a dépassé l'encart sans qu'on le voie est ramené en haut.
+
+- **Le problème** : l'encart n'existe plus dans l'arbre d'Instagram dès qu'il est passé au-dessus de l'écran. Quand un défilement le dépassait entre deux recherches (élan fort, fil qui défile seul), le moteur ne voyait plus rien : l'utilisateur restait sous l'encart et pouvait défiler dans les suggestions et leurs reels.
+- **Le filet** : chaque défilement vertical du fil porte les index des éléments affichés (`fromIndex`, `toIndex`, `itemCount`), lus sans appel vers Instagram. Quand l'encart est vu, le moteur retient l'index du dernier élément affiché : l'encart n'est pas plus loin. Dès que le premier élément affiché dépasse cet index, l'Accueil est actualisé comme quand l'encart monte au-dessus de la limite (même délai de 2 s, pas compté pour le disjoncteur). Il n'y a pas de nouvel interrupteur : ce filet suit « Arrêt à « Vous êtes à jour » ».
+- **Garde-fous** : la valeur retenue est oubliée à l'actualisation, quand le nombre d'éléments diminue (fil rechargé) et après 30 min ; un encart vu pendant une actualisation ne compte pas. Seuls les défilements verticaux comptent (API 28 et plus ; la bande des stories défile de côté). Rejoué sur les trois enregistrements `AUTO-ENG-HOME` du A23 (72 actualisations) : le filet ne se déclenche jamais avant la règle existante.
+- **Limite** : un encart jamais vu depuis la dernière actualisation (fil ouvert déjà sous l'encart, saut direct) n'est pas détecté. Les lignes `feed` du journal portent désormais `fi=`, `ti=`, `ic=` et `max=`, et une ligne `past …` quand le filet agit, pour comprendre le cas si l'utilisateur le rencontre encore.
+- **Tests** : 7 nouveaux (encart perdu de vue, jamais vu, vu pendant une actualisation, fil remplacé ou trop ancien, plus petite borne gardée, activation seulement Accueil consultable et limité, disjoncteur).
+
 ## 0.15
 
 Allègements internes, sans changement de comportement.

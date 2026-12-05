@@ -1088,6 +1088,123 @@ class EngineTest {
     }
 
     @Test
+    fun theFeedIsRefreshedOnceItIsPastTheMarkerEvenIfTheMarkerWasLostFromSight() {
+        val engine = newEngine()
+        engine.rules = BlockingRules()
+        engine.onTabSelected(home, 0, 0)
+        // Items 4 to 8 show and the marker comes in at the bottom of the screen: it is no later than item 8.
+        assertEquals(Move.None, engine.onFeedMoved(4, 8, 37, 900))
+        assertEquals(Move.None, engine.onFeedScrolled(2_050, 1_150, 1_000))
+        assertEquals(8, engine.markerBound)
+        // A fling carries it off the top before the next look: no marker to see, but the first item
+        // showing is soon later than the marker can be.
+        assertEquals(Move.None, engine.onFeedMoved(6, 10, 37, 1_100))
+        assertEquals(Move.None, engine.onFeedMoved(8, 12, 37, 1_200))
+        assertEquals(Move.RefreshFeed, engine.onFeedMoved(9, 13, 37, 1_300))
+        // The refresh forgets the bound: the scrolls that follow do not ask for another one.
+        assertEquals(-1, engine.markerBound)
+        assertEquals(Move.None, engine.onFeedMoved(10, 14, 37, 1_400))
+        assertEquals(Move.None, engine.onFeedMoved(2, 6, 37, 1_600))
+    }
+
+    @Test
+    fun theFeedIsNotRefreshedPastAMarkerThatWasNeverSeen() {
+        val engine = newEngine()
+        engine.rules = BlockingRules()
+        engine.onTabSelected(home, 0, 0)
+        for (first in 0..40) assertEquals(Move.None, engine.onFeedMoved(first, first + 4, 60, 1_000L + first * 100))
+        // A marker seen before any index was known teaches nothing either.
+        val fresh = newEngine()
+        fresh.rules = BlockingRules()
+        fresh.onTabSelected(home, 0, 0)
+        assertEquals(Move.None, fresh.onFeedScrolled(2_000, 1_150, 1_000))
+        assertEquals(-1, fresh.markerBound)
+        assertEquals(Move.None, fresh.onFeedMoved(30, 34, 60, 1_100))
+    }
+
+    @Test
+    fun aMarkerSeenWhileTheFeedIsBeingRefreshedTeachesNothing() {
+        val engine = newEngine()
+        engine.rules = BlockingRules()
+        engine.onTabSelected(home, 0, 0)
+        assertEquals(Move.None, engine.onFeedMoved(6, 10, 37, 900))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(900, 1_150, 1_000))
+        // The feed travels up under the refresh and the marker goes by on its way down.
+        assertEquals(Move.None, engine.onFeedMoved(4, 9, 37, 1_300))
+        assertEquals(Move.None, engine.onFeedScrolled(1_900, 1_150, 1_400))
+        assertEquals(-1, engine.markerBound)
+        // Once the refresh is over a marker seen counts again.
+        assertEquals(Move.None, engine.onFeedMoved(4, 8, 37, 3_100))
+        assertEquals(Move.None, engine.onFeedScrolled(1_900, 1_150, 3_200))
+        assertEquals(8, engine.markerBound)
+    }
+
+    @Test
+    fun whatWasLearntAboutTheMarkerIsForgottenWhenTheFeedIsReplacedOrTooOld() {
+        val engine = Engine(markerMemoryMs = 10_000)
+        engine.rules = BlockingRules()
+        engine.onTabSelected(home, 0, 0)
+        engine.onFeedMoved(4, 8, 37, 900)
+        engine.onFeedScrolled(2_050, 1_150, 1_000)
+        assertEquals(8, engine.markerBound)
+        // The feed was reloaded: a shorter list, so the index no longer means anything.
+        assertEquals(Move.None, engine.onFeedMoved(0, 4, 7, 2_000))
+        assertEquals(-1, engine.markerBound)
+        assertEquals(Move.None, engine.onFeedMoved(9, 13, 37, 2_100))
+
+        // The same, by age: nothing is refreshed on a bound that old.
+        engine.onFeedMoved(4, 8, 37, 3_000)
+        engine.onFeedScrolled(2_050, 1_150, 3_100)
+        assertEquals(8, engine.markerBound)
+        assertEquals(Move.None, engine.onFeedMoved(9, 13, 37, 20_000))
+        assertEquals(-1, engine.markerBound)
+    }
+
+    @Test
+    fun theTightestBoundSeenIsKept() {
+        val engine = newEngine()
+        engine.rules = BlockingRules()
+        engine.onTabSelected(home, 0, 0)
+        engine.onFeedMoved(4, 8, 37, 900)
+        engine.onFeedScrolled(2_050, 1_150, 1_000)
+        // Later looks see more items below the marker: they loosen nothing.
+        engine.onFeedMoved(6, 11, 37, 1_300)
+        engine.onFeedScrolled(1_500, 1_150, 1_400)
+        assertEquals(8, engine.markerBound)
+        assertEquals(Move.None, engine.onFeedMoved(8, 12, 37, 1_500))
+        assertEquals(Move.RefreshFeed, engine.onFeedMoved(9, 13, 37, 1_600))
+    }
+
+    @Test
+    fun theFeedIndexesAreWatchedOnlyWhileHomeIsConsultableAndLimited() {
+        val engine = newEngine()
+        engine.onTabSelected(home, 0, 0)
+        assertFalse(engine.wantsFeedMoves())
+        engine.rules = BlockingRules()
+        assertTrue(engine.wantsFeedMoves())
+        engine.rules = BlockingRules().with(Rule.HOME_LIMIT, false)
+        assertFalse(engine.wantsFeedMoves())
+        engine.rules = BlockingRules()
+        engine.onTabSelected(messages, 11_000, 11_000)
+        assertFalse(engine.wantsFeedMoves())
+    }
+
+    @Test
+    fun theRefreshPastTheMarkerIsNotCountedAgainstTheBreaker() {
+        val engine = newEngine()
+        engine.rules = BlockingRules()
+        engine.onTabSelected(home, 0, 0)
+        var at = 1_000L
+        repeat(8) {
+            engine.onFeedMoved(4, 8, 37, at)
+            engine.onFeedScrolled(2_050, 1_150, at + 10)
+            assertEquals(Move.RefreshFeed, engine.onFeedMoved(9, 13, 37, at + 20))
+            at += 2_100
+        }
+        assertFalse(engine.isPaused(at))
+    }
+
+    @Test
     fun theFeedLimitIsNotCountedAgainstTheBreaker() {
         val engine = newEngine()
         engine.rules = BlockingRules()
