@@ -2,6 +2,15 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.17
+
+Après un redémarrage du téléphone, la notification de LightLock est redemandée au bon moment.
+
+- **Ce qui ne change pas** : le service d'accessibilité est relancé par Android lui-même après un redémarrage, tant qu'il est activé dans les réglages d'accessibilité ; le blocage n'a donc jamais dépendu de l'application.
+- **Notification** : depuis Android 12, un service ne peut pas passer au premier plan depuis l'arrière-plan, sauf juste après la fin du démarrage du téléphone ou une mise à jour de l'application. Si le service se connectait hors de cette fenêtre, la notification n'apparaissait qu'à l'ouverture de l'application. Un récepteur (`BootReceiver`, `BOOT_COMPLETED` et `MY_PACKAGE_REPLACED`) la redemande maintenant à ce moment ; il ne fait rien d'autre.
+- **Permission** : `RECEIVE_BOOT_COMPLETED` (permission normale, accordée à l'installation, sans rapport avec le réseau).
+- **À vérifier sur le A23** : redémarrer le téléphone, le déverrouiller, et voir si la notification « LightLock actif » apparaît sans ouvrir l'application. Si le blocage ne reprend pas, le journal du moteur (Réglages) pris juste après dit ce qui s'est passé.
+
 ## 0.16
 
 Filet supplémentaire sous « Vous êtes à jour » : un fil qui a dépassé l'encart sans qu'on le voie est ramené en haut.
