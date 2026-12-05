@@ -26,7 +26,7 @@ Règle : rien de ce qui sert uniquement aux tests ne doit entrer dans la normale
 
 ## Identité visuelle
 
-Logo : `LightLock_icon.png` (cadenas blanc neige, glace bleue ; 512 px, translucide). `docs/logo.png` en est la copie du README (aplatie sur blanc, 256 px, coins arrondis). L'icône de l'app en est tirée (`res/drawable-nodpi/ic_launcher_logo.webp`, silhouette `ic_launcher_monochrome.xml`). Palette dans `ui/Theme.kt` : glace #8999FF à #D0D6FF pour les tuiles, blanc neige pour les blocs, texte bleu nuit, teintes plus profondes de la même teinte pour les commandes. Deux matières dans `ui/Components.kt` : la **glace** (`IceSlab` : tuiles irrégulières, coins coupés) et la **neige** (`SnowBlock` : coins arrondis inégaux). Rester sobre : la glace sert au titre, la neige aux groupes, rien d'autre n'est décoré.
+Logo : `LightLock_icon.png` (cadenas blanc neige, glace bleue ; 512 px, opaque depuis le 5 décembre). `docs/logo.png` en est la copie du README (256 px, coins arrondis, 256 couleurs). L'icône de l'app en est tirée (`res/drawable-nodpi/ic_launcher_logo.webp`, silhouette `ic_launcher_monochrome.xml`). Palette dans `ui/Theme.kt` : glace #8999FF à #D0D6FF pour les tuiles, blanc neige pour les blocs, texte bleu nuit, teintes plus profondes de la même teinte pour les commandes. Deux matières dans `ui/Components.kt` : la **glace** (`IceSlab` : tuiles irrégulières, coins coupés) et la **neige** (`SnowBlock` : coins arrondis inégaux). Rester sobre : la glace sert au titre, la neige aux groupes, rien d'autre n'est décoré.
 
 ## Contraintes non négociables
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Ice blue of the logo, behind the icon layer. -->
-    <color name="ic_launcher_background">#B4BCFF</color>
+    <!-- Blue of the logo's edge, behind the icon layer (which covers it). -->
+    <color name="ic_launcher_background">#5876F5</color>
     <!-- Behind the first frame, so the app does not open on a white flash: pale ice. -->
     <color name="window_background">#F0F2FF</color>
 </resources>
