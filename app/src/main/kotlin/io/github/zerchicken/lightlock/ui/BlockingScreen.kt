@@ -1,7 +1,5 @@
 package io.github.zerchicken.lightlock.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,9 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -23,10 +21,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.zerchicken.lightlock.R
@@ -179,36 +184,70 @@ private fun RuleRow(rule: Rule, title: Int, enabled: Boolean, indent: Boolean = 
     }
 }
 
-/** Three positions in one pill: none of the rules, each as its own switch says, all of them. */
+/** How far the sides of the mode switch lean: it is a parallelogram with a point at the bottom left and one at the top right. */
+private val ModeSlant = 10.dp
+private val ModeColumnWidth = 54.dp
+
+/**
+ * Three positions in one slanted band: none of the rules, each as its own switch says, all of them
+ * (the middle one is a bar, with a spoken name for screen readers). The chosen position is filled.
+ */
 @Composable
 private fun ModeSwitch(mode: GroupMode, enabled: Boolean, onMode: (GroupMode) -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val outline = MaterialTheme.colorScheme.outline
+    val fill = MaterialTheme.colorScheme.primary
+    val position = GroupMode.entries.indexOf(mode)
     Row(
         modifier = Modifier
             .alpha(if (enabled) 1f else 0.4f)
-            .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape),
+            .drawBehind { drawModeBand(position, fill, outline) }
+            .padding(horizontal = ModeSlant / 2),
     ) {
-        ModeOption(GroupMode.OFF, R.string.mode_off, mode, enabled, onMode)
-        ModeOption(GroupMode.CUSTOM, R.string.mode_custom, mode, enabled, onMode)
-        ModeOption(GroupMode.ON, R.string.mode_on, mode, enabled, onMode)
+        ModeOption(GroupMode.OFF, R.string.mode_off, null, mode, enabled, onMode)
+        ModeOption(GroupMode.CUSTOM, R.string.mode_custom, R.string.mode_custom_description, mode, enabled, onMode)
+        ModeOption(GroupMode.ON, R.string.mode_on, null, mode, enabled, onMode)
     }
+}
+
+/**
+ * The band behind the three positions, in the order of [GroupMode.entries]: its outline, the two dividers and the
+ * chosen position's fill all lean the same way, so the positions are slanted slices of one parallelogram.
+ */
+private fun DrawScope.drawModeBand(position: Int, fill: Color, outline: Color) {
+    val slant = ModeSlant.toPx()
+    val line = 1.dp.toPx()
+    val step = (size.width - slant) / GroupMode.entries.size
+    fun slice(from: Int, to: Int, inset: Float = 0f) = Path().apply {
+        moveTo(from * step + slant, inset)
+        lineTo(to * step + slant, inset)
+        lineTo(to * step, size.height - inset)
+        lineTo(from * step, size.height - inset)
+        close()
+    }
+    for (k in 1 until GroupMode.entries.size) {
+        drawLine(outline.copy(alpha = 0.5f), Offset(k * step + slant, 0f), Offset(k * step, size.height), strokeWidth = line)
+    }
+    drawPath(slice(position, position + 1), fill)
+    drawPath(slice(0, GroupMode.entries.size, inset = line / 2), outline, style = Stroke(width = line, join = StrokeJoin.Miter))
 }
 
 @Composable
 private fun ModeOption(
     value: GroupMode,
     label: Int,
+    description: Int?,
     current: GroupMode,
     enabled: Boolean,
     onMode: (GroupMode) -> Unit,
 ) {
     val selected = value == current
+    val spoken = description?.let { stringResource(it) }
     Box(
         modifier = Modifier
-            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+            .width(ModeColumnWidth)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { onMode(value) }
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
+            .padding(vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(

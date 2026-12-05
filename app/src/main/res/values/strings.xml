@@ -11,9 +11,10 @@
     <string name="group_home">Accueil</string>
     <string name="group_reels">Reels</string>
     <string name="group_search">Recherche</string>
-    <string name="mode_off">Aucun</string>
-    <string name="mode_custom">Au choix</string>
-    <string name="mode_on">Tous</string>
+    <string name="mode_off">aucun</string>
+    <string name="mode_custom">|</string>
+    <string name="mode_custom_description">Au choix</string>
+    <string name="mode_on">tous</string>
     <string name="rule_launch_title">Ouverture sur Messages</string>
     <string name="rule_back_title">Retour quitte Instagram</string>
     <string name="rule_home_title">Accueil bloqué</string>
