@@ -102,9 +102,14 @@ private val IceTonesDark = listOf(0xFF2B3480, 0xFF323C90, 0xFF3D48A8, 0xFF4A56BC
  */
 private class IceMesh {
     private val random = Random(11)
-    val xs = FloatArray((ICE_COLS + 1) * (ICE_ROWS + 1))
-    val ys = FloatArray(xs.size)
+    private val xs = FloatArray((ICE_COLS + 1) * (ICE_ROWS + 1))
+    private val ys = FloatArray(xs.size)
     val tones = IntArray(ICE_COLS * ICE_ROWS * 2) { random.nextInt(ICE_TONES) }
+
+    // The outlines of the facets, in the order of [tones], for the size they were last built at.
+    private val facets = Array(tones.size) { Path() }
+    private var builtWidth = -1f
+    private var builtHeight = -1f
 
     init {
         for (r in 0..ICE_ROWS) {
@@ -117,29 +122,42 @@ private class IceMesh {
             }
         }
     }
+
+    /** The facets' outlines for a slab of this size: built again only when the size changes, not at every draw. */
+    fun outlines(width: Float, height: Float): Array<Path> {
+        if (width != builtWidth || height != builtHeight) {
+            builtWidth = width
+            builtHeight = height
+            for (r in 0 until ICE_ROWS) {
+                for (c in 0 until ICE_COLS) {
+                    val topLeft = r * (ICE_COLS + 1) + c
+                    val topRight = topLeft + 1
+                    val bottomLeft = topLeft + ICE_COLS + 1
+                    val bottomRight = bottomLeft + 1
+                    val cell = (r * ICE_COLS + c) * 2
+                    triangle(facets[cell], topLeft, topRight, bottomRight)
+                    triangle(facets[cell + 1], topLeft, bottomRight, bottomLeft)
+                }
+            }
+        }
+        return facets
+    }
+
+    private fun triangle(path: Path, i: Int, j: Int, k: Int) {
+        path.reset()
+        path.moveTo(xs[i] * builtWidth, ys[i] * builtHeight)
+        path.lineTo(xs[j] * builtWidth, ys[j] * builtHeight)
+        path.lineTo(xs[k] * builtWidth, ys[k] * builtHeight)
+        path.close()
+    }
 }
 
+/** The colours are read at every draw (the theme can change); only the geometry is kept. */
 private fun DrawScope.drawIce(mesh: IceMesh, palette: List<Color>, seam: Color) {
     val stroke = Stroke(width = 1.dp.toPx())
-    fun facet(i: Int, j: Int, k: Int, tone: Int) {
-        val path = Path().apply {
-            moveTo(mesh.xs[i] * size.width, mesh.ys[i] * size.height)
-            lineTo(mesh.xs[j] * size.width, mesh.ys[j] * size.height)
-            lineTo(mesh.xs[k] * size.width, mesh.ys[k] * size.height)
-            close()
-        }
-        drawPath(path, palette[tone])
-        drawPath(path, seam, style = stroke)
-    }
-    for (r in 0 until ICE_ROWS) {
-        for (c in 0 until ICE_COLS) {
-            val topLeft = r * (ICE_COLS + 1) + c
-            val topRight = topLeft + 1
-            val bottomLeft = topLeft + ICE_COLS + 1
-            val bottomRight = bottomLeft + 1
-            val cell = (r * ICE_COLS + c) * 2
-            facet(topLeft, topRight, bottomRight, mesh.tones[cell])
-            facet(topLeft, bottomRight, bottomLeft, mesh.tones[cell + 1])
-        }
+    val outlines = mesh.outlines(size.width, size.height)
+    for (n in outlines.indices) {
+        drawPath(outlines[n], palette[mesh.tones[n]])
+        drawPath(outlines[n], seam, style = stroke)
     }
 }

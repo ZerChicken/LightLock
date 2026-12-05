@@ -17,7 +17,7 @@ android {
         // CI builds number themselves so that each one is an update of the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         // Shown in the app and written in every session header. Bumped by hand, see CHANGELOG.md.
-        versionName = "0.14"
+        versionName = "0.15"
     }
 
     // Public debug key, committed on purpose: every CI build gets the same signature, so
@@ -39,6 +39,15 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // Leftovers of the libraries' own build that nothing reads at run time: version stamps for the IDE, the
+    // coroutines debug agent's probes, Kotlin's compiler metadata. Kept on purpose: META-INF/services (the
+    // coroutines main dispatcher is found through it) and the libraries' licence texts (Apache 2.0 asks for them).
+    packaging {
+        resources {
+            excludes += setOf("META-INF/*.version", "DebugProbesKt.bin", "**/*.kotlin_builtins")
+        }
     }
 
     // Two editions of the same app (src/main is shared by both):

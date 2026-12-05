@@ -64,6 +64,12 @@ internal class EngineHost(
     private var focusTriesLeft = 0
     private var lastClickReportAt = Long.MIN_VALUE / 2
     private var feedMarkerReported = false
+
+    /** When the posted [tick] is due, or [NO_TICK]: events come often and the deadline seldom moves. */
+    private var tickDue = NO_TICK
+
+    /** Reused for every look at the feed marker (main thread only). */
+    private val bounds = Rect()
     private val focus = Runnable { onFocusSearch() }
     private val refreshAgain = Runnable { onRefreshAgain() }
 
@@ -168,6 +174,7 @@ internal class EngineHost(
     fun stop() {
         handler.removeCallbacksAndMessages(null)
         probeScheduled = false
+        tickDue = NO_TICK
     }
 
     private fun onMainWindow(now: Long, quiet: Boolean) {
@@ -223,13 +230,24 @@ internal class EngineHost(
     }
 
     private fun onTick() {
+        tickDue = NO_TICK
         perform(engine.onTick(SystemClock.uptimeMillis()))
         schedule()
     }
 
+    /** Keeps one [tick] posted for the engine's deadline; the one already waiting is kept if it is the right one. */
     private fun schedule() {
+        val due = engine.deadline
+        if (due == null) {
+            if (tickDue != NO_TICK) {
+                handler.removeCallbacks(tick)
+                tickDue = NO_TICK
+            }
+            return
+        }
+        if (due == tickDue) return
         handler.removeCallbacks(tick)
-        val due = engine.deadline ?: return
+        tickDue = due
         handler.postDelayed(tick, (due - SystemClock.uptimeMillis()).coerceAtLeast(0))
     }
 
@@ -306,7 +324,7 @@ internal class EngineHost(
     private fun clickSearchField(): FocusOutcome {
         val root = instagramRoot() ?: return FocusOutcome.NO_WINDOW
         try {
-            val node = findVisible(root, SEARCH_FIELD_ID) ?: return FocusOutcome.ABSENT
+            val node = findVisible(root, SEARCH_FIELD_RESOURCE) ?: return FocusOutcome.ABSENT
             try {
                 if (node.isFocused) return FocusOutcome.DONE
                 return if (clickWithAncestors(node)) FocusOutcome.DONE else FocusOutcome.REFUSED
@@ -361,7 +379,7 @@ internal class EngineHost(
     private fun tryClickTab(tab: Tab): FocusOutcome {
         val root = instagramRoot() ?: return FocusOutcome.NO_WINDOW
         try {
-            val node = findTabNode(root, tab.viewId) ?: return FocusOutcome.ABSENT
+            val node = findTabNode(root, tab) ?: return FocusOutcome.ABSENT
             try {
                 return if (clickWithAncestors(node)) FocusOutcome.DONE else FocusOutcome.REFUSED
             } finally {
@@ -373,8 +391,8 @@ internal class EngineHost(
     }
 
     /** The node of a tab, visible if possible: while Instagram opens, the bar may not count as visible yet. */
-    private fun findTabNode(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? {
-        val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/$id")
+    private fun findTabNode(root: AccessibilityNodeInfo, tab: Tab): AccessibilityNodeInfo? {
+        val nodes = root.findAccessibilityNodeInfosByViewId(TAB_RESOURCES[tab.ordinal])
         if (nodes.isNullOrEmpty()) return null
         var best: AccessibilityNodeInfo? = null
         for (node in nodes) {
@@ -392,10 +410,9 @@ internal class EngineHost(
     private fun feedMarkerTop(): Int? {
         val root = instagramRoot() ?: return null
         try {
-            for (id in FEED_END_IDS) {
-                val node = findVisible(root, id) ?: continue
+            for (resource in FEED_END_RESOURCES) {
+                val node = findVisible(root, resource) ?: continue
                 try {
-                    val bounds = Rect()
                     node.getBoundsInScreen(bounds)
                     if (!feedMarkerReported) {
                         feedMarkerReported = true
@@ -445,17 +462,15 @@ internal class EngineHost(
     private fun lookAtTabs(): TabLook {
         val root = instagramRoot() ?: return TabLook(null, false)
         try {
-            // One look tells whether the bar is there at all, which saves four more while it is not.
-            if (!hasNode(root, Tab.HOME.viewId)) return TabLook(null, false)
+            // Home first: with no item for it the bar is not there at all, which saves four more searches;
+            // with one, the same answer tells whether Home is the selected tab.
+            val home = root.findAccessibilityNodeInfosByViewId(TAB_RESOURCES[Tab.HOME.ordinal])
+            if (home.isNullOrEmpty()) return TabLook(null, false)
+            if (anySelected(home)) return TabLook(Tab.HOME, true)
             for (tab in Tab.entries) {
-                val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/${tab.viewId}")
-                if (nodes.isNullOrEmpty()) continue
-                var selected = false
-                for (node in nodes) {
-                    if (node.isSelected) selected = true
-                    recycle(node)
-                }
-                if (selected) return TabLook(tab, true)
+                if (tab == Tab.HOME) continue
+                val nodes = root.findAccessibilityNodeInfosByViewId(TAB_RESOURCES[tab.ordinal])
+                if (!nodes.isNullOrEmpty() && anySelected(nodes)) return TabLook(tab, true)
             }
             return TabLook(null, true)
         } finally {
@@ -463,15 +478,19 @@ internal class EngineHost(
         }
     }
 
-    private fun hasNode(root: AccessibilityNodeInfo, id: String): Boolean {
-        val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/$id")
-        if (nodes.isNullOrEmpty()) return false
-        for (node in nodes) recycle(node)
-        return true
+    /** True if one of the nodes is selected; recycles all of them. */
+    private fun anySelected(nodes: List<AccessibilityNodeInfo>): Boolean {
+        var selected = false
+        for (node in nodes) {
+            if (node.isSelected) selected = true
+            recycle(node)
+        }
+        return selected
     }
 
-    private fun findVisible(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? {
-        val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/$id")
+    /** The first of the nodes of that view that is visible to the user (the others are recycled), or null. */
+    private fun findVisible(root: AccessibilityNodeInfo, resource: String): AccessibilityNodeInfo? {
+        val nodes = root.findAccessibilityNodeInfosByViewId(resource)
         if (nodes.isNullOrEmpty()) return null
         var best: AccessibilityNodeInfo? = null
         for (node in nodes) {
@@ -546,13 +565,23 @@ internal class EngineHost(
          * The unit stays in the tree, off screen, while another tab is shown, which is why only a visible
          * one counts ([findVisible]).
          */
-        val FEED_END_IDS = listOf("end_of_feed_demarcator_container", "end_of_feed_demarcator_title")
+        val FEED_END_RESOURCES = arrayOf(
+            "$PACKAGE:id/end_of_feed_demarcator_container",
+            "$PACKAGE:id/end_of_feed_demarcator_title",
+        )
+
+        /** Full resource names of the tab bar items, built once: a look at the bar asks for several. */
+        val TAB_RESOURCES = Array(Tab.entries.size) { "$PACKAGE:id/${Tab.entries[it].viewId}" }
+
+        /** [tickDue] when no tick is posted. */
+        const val NO_TICK = Long.MIN_VALUE
 
         /** The marker may rise to this fraction of the screen height from the top, and no higher. */
         const val FEED_LIMIT_FRACTION = 0.5
 
         /** The search field of the Search tab, a button until clicked (A23, Instagram 457). */
         const val SEARCH_FIELD_ID = "action_bar_search_edit_text"
+        const val SEARCH_FIELD_RESOURCE = "$PACKAGE:id/$SEARCH_FIELD_ID"
 
         /** Waits before clicking the search field, then between the tries: about three seconds at most. */
         val FOCUS_DELAYS_MS = longArrayOf(250L, 400L, 600L, 900L, 1_300L)

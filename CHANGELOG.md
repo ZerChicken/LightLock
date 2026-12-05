@@ -2,6 +2,14 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.15
+
+Allègements internes, sans changement de comportement.
+
+- **Moteur (hôte)** : `lookAtTabs()` cherchait l'onglet Accueil deux fois (présence de la barre, puis sélection) ; une seule recherche sert aux deux, soit un appel de moins vers Instagram à chaque sondage. Les noms complets des ids de vues (`com.instagram.android:id/…`) sont construits une fois, plus à chaque recherche. Le `Rect` du marqueur « Vous êtes à jour » est réutilisé. Le rappel d'échéance du moteur n'est plus retiré puis reposté à chaque événement : il n'est reposté que si l'échéance change.
+- **Interface** : les facettes de la plaque de glace (`IceSlab`) ne sont recalculées que quand sa taille change, pas à chaque dessin ; les couleurs restent lues à chaque dessin (le thème peut changer).
+- **APK** : les fichiers de métadonnées des bibliothèques que rien ne lit à l'exécution (`META-INF/*.version`, `DebugProbesKt.bin`, `*.kotlin_builtins`) ne sont plus empaquetés. Les textes de licence (Apache 2.0) et `META-INF/services` sont conservés.
+
 ## 0.14
 
 Un spam sur l'onglet Reels ne contourne plus le blocage, et un reel atteint malgré tout ne se défile pas.
