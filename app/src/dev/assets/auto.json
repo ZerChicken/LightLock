@@ -41,6 +41,7 @@
     "case": "ENG-NAV-06",
     "actions": [
      "toMain",
+     "rules:default,home=on",
      "click:direct_tab",
      "wait:1200",
      "click:feed_tab",
@@ -131,6 +132,21 @@
     ]
    },
    {
+    "case": "ENG-REELS-SPAM",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1200",
+     "loop:8",
+     "click:clips_tab",
+     "wait:250",
+     "end",
+     "wait:1500",
+     "expect:tab=MESSAGES@3000",
+     "snapshot"
+    ]
+   },
+   {
     "case": "ENG-MASTER",
     "actions": [
      "toMain",
@@ -140,7 +156,7 @@
      "click:feed_tab",
      "wait:1500",
      "expect:tab=HOME@2000",
-     "rules:default,master=on",
+     "rules:default,home=on,master=on",
      "click:direct_tab",
      "wait:1500",
      "expect:tab=MESSAGES@2000"
@@ -150,6 +166,7 @@
     "case": "ENG-NAV-03",
     "actions": [
      "toMain",
+     "rules:default",
      "click:direct_tab",
      "wait:1200",
      "wait:300",
@@ -169,6 +186,7 @@
     "case": "ENG-REC-01",
     "actions": [
      "toMain",
+     "rules:default,home=on",
      "click:direct_tab",
      "wait:1200",
      "click:search_tab",
@@ -224,7 +242,7 @@
     "case": "ENG-ACC-01",
     "actions": [
      "toMain",
-     "rules:default,home=off",
+     "rules:default",
      "click:direct_tab",
      "wait:1000",
      "click:feed_tab",

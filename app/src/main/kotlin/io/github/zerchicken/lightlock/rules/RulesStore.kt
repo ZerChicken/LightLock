@@ -12,13 +12,15 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Whether LightLock is on at all, and which blocking rules are switched on, in a tiny private
- * SharedPreferences file. Only the switched-off rules and the groups that are not neutral are stored,
- * so a rule added later is on by default. The engine host reads [current] at each event: a switch takes effect on the next thing
+ * SharedPreferences file. Only what differs from the defaults is stored (the rules switched off, the
+ * rules switched on although off by default, the groups that are not neutral), so a rule added later
+ * starts at its own default. The engine host reads [current] at each event: a switch takes effect on the next thing
  * Instagram does. The services watch [enabled] to stop listening altogether while LightLock is off.
  */
 object RulesStore {
     private const val FILE = "blocking_rules"
     private const val KEY_DISABLED = "disabled"
+    private const val KEY_FORCED_ON = "forced_on"
     private const val KEY_MODES = "modes"
     private const val KEY_ENABLED = "enabled"
 
@@ -31,15 +33,16 @@ object RulesStore {
     /** The master switch: when off, LightLock does nothing to Instagram. On until the user turns it off. */
     val enabled: StateFlow<Boolean> = mutableEnabled.asStateFlow()
 
-    /** The rules now in force; every rule is on until [init] has read what the user switched off. */
+    /** The rules now in force; the defaults until [init] has read what the user changed. */
     val current: BlockingRules get() = mutableRules.value
 
     fun init(context: Context) {
         val stored = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         prefs = stored
         mutableRules.value = BlockingRules.fromNames(
-            names = stored.getStringSet(KEY_DISABLED, emptySet()).orEmpty().toList(),
+            disabledNames = stored.getStringSet(KEY_DISABLED, emptySet()).orEmpty().toList(),
             modeNames = stored.getStringSet(KEY_MODES, emptySet()).orEmpty().toList(),
+            enabledNames = stored.getStringSet(KEY_FORCED_ON, emptySet()).orEmpty().toList(),
         )
         mutableEnabled.value = stored.getBoolean(KEY_ENABLED, true)
     }
@@ -61,6 +64,7 @@ object RulesStore {
         mutableRules.value = next
         prefs?.edit()
             ?.putStringSet(KEY_DISABLED, next.disabledNames())
+            ?.putStringSet(KEY_FORCED_ON, next.enabledNames())
             ?.putStringSet(KEY_MODES, next.modeNames())
             ?.apply()
     }

@@ -130,6 +130,9 @@ class Engine(
     private var lastFocusAt: Long? = null
     private var lastSwipeAt: Long? = null
     private var lastRedirectCounted = false
+
+    /** True once an allowed tab was selected since the last redirect: that redirect did its work and is over. */
+    private var redirectSettled = true
     private var pauseNoticePending = false
     private var otherWindowShown = false
     private var launchUntil: Long? = null
@@ -246,6 +249,7 @@ class Engine(
         currentTab = selected
         if (!isBlocked(selected)) {
             verifyUntil = null
+            redirectSettled = true
             return Move.None
         }
         if (deadline != null || breaker.isPaused(now)) return Move.None
@@ -257,6 +261,7 @@ class Engine(
         unselectedSince = null
         currentTab = selected
         if (selected == target) {
+            redirectSettled = true
             endLaunch(LaunchOutcome.MESSAGES, now)
             return Move.None
         }
@@ -332,6 +337,7 @@ class Engine(
         // Only the main window has a tab bar: whatever other window was shown has gone.
         otherWindowShown = false
         if (tab != Tab.SEARCH) searchScreenOpen = false
+        if (!isBlocked(tab)) redirectSettled = true
         if (tab == target) {
             verifyUntil = null
             endLaunch(LaunchOutcome.MESSAGES, now)
@@ -453,12 +459,19 @@ class Engine(
             return Move.None
         }
         if (id != VIEWER_PAGER_ID || !visible) return Move.None
+        // The Reels tab is itself a reel pager. Blocked, the tab rule sends the user away as soon as it shows; if
+        // the user is on it all the same (the redirect did not take, the breaker was paused, quick taps), going
+        // on to another reel sends them to Messages, as for a reel opened from a message. The swipe is the user's
+        // doing, so it is neither counted by the breaker nor held back by it. Allowed, the tab is the user's choice.
+        if (currentTab == Tab.REELS && isBlocked(Tab.REELS)) {
+            return if (maxOf(fromIndex, toIndex) >= 1) redirect(Tab.REELS, now, user = true) else Move.None
+        }
         // Right after a redirect away from the Reels tab, the tab reloads its pager by itself: not a viewer.
+        // (Not while the user is on the Reels tab again: above, that is the user's swipe.)
         val redirectedAt = lastRedirectAt
         if (redirectedAt != null && lastRedirectFrom == Tab.REELS && now - redirectedAt < reelsReloadMs) {
             return Move.None
         }
-        // The Reels tab is itself a reel pager: blocked, the tab rule is at work; allowed, it is the user's choice.
         // On Home the pager is the hidden Reels page unless Home is consultable, where a viewer may open.
         if (currentTab == Tab.REELS || (currentTab == Tab.HOME && isBlocked(Tab.HOME))) return Move.None
         val opened = itemCount < 2
@@ -541,10 +554,13 @@ class Engine(
      */
     private fun redirect(from: Tab, now: Long, user: Boolean = false, verify: Boolean = true): Move {
         val at = lastRedirectAt
-        if (at != null && lastRedirectFrom == from && now - at < redirectCooldownMs) return Move.None
+        // The cooldown stops an echo of a redirect still on its way. Once an allowed tab has shown, that redirect
+        // is over, and the same tab selected again is a new tap (quick taps on Reels must not slip through).
+        if (!redirectSettled && at != null && lastRedirectFrom == from && now - at < redirectCooldownMs) return Move.None
         if (!user && !act(now)) return Move.None
         // The click may not take (tab bar not ready): the host keeps looking for a moment and the engine repeats it.
         if (verify && launchUntil == null) verifyUntil = now + verifyMs
+        redirectSettled = false
         lastRedirectAt = now
         lastRedirectFrom = from
         lastRedirectCounted = !user

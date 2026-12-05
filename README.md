@@ -6,7 +6,7 @@
 
 Android app that turns Instagram into messaging-only. Offline, zero telemetry, very light.
 
-LightLock ne laisse utilisables dans Instagram que les messages, les profils et la recherche. Les onglets Accueil et Reels ramènent sur Messages, et un reel (envoyé par un ami, ouvert depuis un profil ou un lien) se regarde une fois, sans défilement.
+LightLock ne laisse utilisables dans Instagram que les messages, les profils et la recherche. L'onglet Reels ramène sur Messages, l'Accueil ne se défile pas au-delà de « Vous êtes à jour » (il peut aussi être bloqué), et un reel (envoyé par un ami, ouvert depuis un profil ou un lien) se regarde une fois, sans défilement.
 
 - **Hors ligne** : aucune permission réseau (la CI le vérifie à chaque build), aucune télémétrie, aucun texte d'Instagram lu.
 - **Deux versions** : *normale* (l'application) et *développement* (la normale plus un enregistreur et des tests automatiques, pour mesurer ce qu'Instagram expose). Voir [`INSTALL_ANDROID.md`](INSTALL_ANDROID.md).

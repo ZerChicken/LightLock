@@ -2,6 +2,25 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.14
+
+Un spam sur l'onglet Reels ne contourne plus le blocage, et un reel atteint malgré tout ne se défile pas.
+
+- **Appuis rapides sur Reels (ou l'Accueil bloqué)** : un second appui moins de 400 ms après le premier était pris pour l'écho de la même redirection et ignoré, sans nouvelle tentative (Messages venait d'être sélectionné, donc plus rien ne vérifiait) : l'utilisateur restait sur Reels, rechargé. Le délai de 400 ms ne vaut plus que **tant qu'aucun onglet autorisé n'a été sélectionné** depuis la redirection ; un onglet bloqué sélectionné de nouveau est un nouvel appui, renvoyé aussitôt.
+- **Défilement sur l'onglet Reels** : si le moteur voit l'utilisateur sur l'onglet Reels bloqué et que le pager visible change de page, il clique Messages, comme pour un reel reçu en message. Geste de l'utilisateur : ni compté, ni retenu par le disjoncteur (la pause de 15 s ne laisse donc plus défiler librement). Les événements du pager qui suivent une redirection (rechargement de l'onglet par lui-même) restent ignorés 2,5 s tant que le moteur ne voit pas l'utilisateur revenu sur Reels.
+- **Édition dev** : l'étape `ENG-REELS-SPAM` du parcours `AUTO-ENG-TABS` appuie huit fois sur Reels à 250 ms d'intervalle et vérifie qu'on revient sur Messages.
+- **Tests** : appuis rapides sur Reels et Accueil, délai conservé tant que Messages n'est pas affiché, défilement sur Reels (page ≥ 1, caché, règle coupée, huit balayages sans pause du disjoncteur, disjoncteur en pause, rechargement après redirection).
+
+## 0.13
+
+Réglages par défaut : l'Accueil est consultable et le fil s'arrête à « Vous êtes à jour ».
+
+- **Défauts** : « Accueil bloqué » est coupé et « Arrêt à « Vous êtes à jour » » est actif. Sans rien toucher, l'onglet Accueil n'est plus renvoyé vers Messages ; passé l'encart « Vous êtes à jour », le moteur actualise l'Accueil. Les autres règles restent actives par défaut. Pour bloquer l'Accueil comme avant : activer « Accueil bloqué » (ou le groupe Accueil sur « Tous »).
+- **Réglages déjà enregistrés** : seuls les écarts au défaut sont gardés. Un « Accueil bloqué » coupé à la main devient le défaut ; un Accueil qui était bloqué (l'ancien défaut) devient consultable. Les autres interrupteurs sont conservés.
+- **Moteur** : chaque règle porte son défaut (`Rule.defaultOn`) ; `BlockingRules` ne garde que les écarts, et `RulesStore` écrit en plus la clé `forced_on` (règles actives alors qu'elles sont coupées par défaut).
+- **Édition dev** : `rules:default` rétablit les nouveaux défauts. Les parcours qui testent les onglets et la recherche demandent `home=on` (Accueil bloqué) ; le parcours `AUTO-ENG-HOME` joue les défauts tels quels. La ligne `rules` des sessions ajoute `on=` (règles actives alors qu'elles sont coupées par défaut).
+- **Tests** : défauts, relecture d'anciens réglages, Accueil consultable et ouverture sur Messages avec les règles par défaut ; les tests du moteur qui portent sur les onglets partent d'un Accueil bloqué.
+
 ## 0.12
 
 Le test automatique du build 31 (A23, 4 décembre 2026) a reproduit le raté d'ouverture signalé en usage réel ; celui du build 32 confirme la correction.

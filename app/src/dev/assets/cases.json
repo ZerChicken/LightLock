@@ -110,7 +110,7 @@
  {
   "id": "NAV-06",
   "scenario": "Taper l'onglet Accueil",
-  "expected": "Redirection vers Messages",
+  "expected": "Redirection vers Messages (avec « Accueil bloqué » activé ; l'Accueil est consultable par défaut depuis 0.13)",
   "priority": "P0",
   "toValidate": "Latence et exposition du fil d'accueil",
   "category": "Navigation",

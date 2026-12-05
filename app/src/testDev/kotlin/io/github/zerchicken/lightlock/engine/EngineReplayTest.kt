@@ -31,7 +31,8 @@ class EngineReplayTest {
     private fun replay(name: String, from: Long = 0): List<String> {
         val file = File("src/testDev/fixtures/a23/$name.jsonl")
         assertTrue("missing fixture ${file.path}", file.isFile)
-        val engine = Engine()
+        // The recordings were made with Home blocked, which is no longer the default.
+        val engine = Engine().also { it.rules = BlockingRules().with(Rule.HOME, true) }
         var case = "?"
         val moves = mutableListOf<String>()
         // After a Back that closes the viewer no event of that viewer follows, unlike in the recording.
