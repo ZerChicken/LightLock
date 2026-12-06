@@ -65,6 +65,8 @@ fun BlockingScreen(
     ) {
         MasterHeader(version)
         ServiceBanner(connected)
+        UpdateStatus()
+        UpdateDialog()
         controls()
         GroupBlock(Group.MESSAGES, R.string.group_messages, 0) { enabled ->
             RuleRow(Rule.LAUNCH, R.string.rule_launch_title, enabled)
@@ -85,6 +87,7 @@ fun BlockingScreen(
             RuleRow(Rule.SEARCH_FIELD, R.string.rule_search_title, enabled)
             RuleRow(Rule.SEARCH_BACK, R.string.rule_search_back_title, enabled)
         }
+        SnowBlock(4) { UpdateSwitchRow() }
     }
 }
 

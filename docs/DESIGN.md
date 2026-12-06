@@ -4,11 +4,11 @@ Comportement de l'app et décisions. Le moteur est écrit (voir `CHANGELOG.md`).
 
 ## Principe
 
-Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout le reste est redirigé vers Messages. L'app n'agit que sur Instagram, reste hors ligne et n'affiche rien par elle-même.
+Liste blanche d'écrans : Messages, Profil et Recherche sont autorisés ; tout le reste est redirigé vers Messages. L'app n'agit que sur Instagram, n'affiche rien par elle-même et ne lit sur le réseau que ses propres releases GitHub (`docs/UPDATES.md`).
 
 - **Pas d'overlay** (D9) : un masque resté affiché après un plantage serait pire qu'un flash court. Instagram reste donc visible environ 0,2 à 0,5 s avant la redirection (1,5 s au pire).
 - **Ouvert par défaut** : un écran non reconnu ne déclenche aucune action. Un disjoncteur coupe les actions si elles bouclent.
-- **Le chargement n'est pas bloquable** : on empêche l'usage, pas les requêtes (aucun accès réseau).
+- **Le chargement n'est pas bloquable** : on empêche l'usage, pas les requêtes (l'app n'a aucun accès au trafic d'Instagram : son seul accès réseau est celui des mises à jour).
 
 ## Contraintes venant d'Instagram
 
@@ -75,6 +75,10 @@ Paquet `engine` (logique pure, temps explicite, testé par rejeu d'extraits du A
 5. **Encart « Vous êtes à jour »** : id et position mesurés (build 28) ; reste à voir ce que l'utilisateur ressent pendant l'actualisation (ACC-01, ACC-02, P11) et si la moitié d'écran est la bonne limite.
 6. **Règle de l'Explorer** : elle se déclenche sur un clic dans la grille (ids `layout_container`, `grid_card_layout_container`, `image_preview`, `image_button`, ou sans id), qui servent peut-être à d'autres écrans de la recherche.
 7. **Pas couvert** faute de mesures : reels des demandes (D3), Meta AI (D7), Blend, disposition d'onglets classique.
+
+## Mises à jour (0.19)
+
+Les identifiants de vues, les durées et les défauts des règles sont des données (`assets/config.json`, lue par `config/ConfigParser`), que l'app peut remplacer par une version téléchargée sans réinstallation. Le moteur et l'hôte les lisent dans `Config.current` ; un changement reconstruit l'`Engine` à l'événement suivant. Ce que fait une règle reste du code. Réseau, signature, repli et publication : `docs/UPDATES.md`.
 
 ## Distribution
 

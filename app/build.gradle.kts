@@ -17,18 +17,32 @@ android {
         // CI builds number themselves so that each one is an update of the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         // Shown in the app and written in every session header. Bumped by hand, see CHANGELOG.md.
-        versionName = "0.18"
+        versionName = "0.19"
     }
 
-    // Public debug key, committed on purpose: every CI build gets the same signature, so
-    // installing a new build keeps the app's data and accessibility authorization.
-    // A real release will use a private key kept out of the repository.
+    // Every CI build gets the same signature, so installing a new build keeps the app's data and the
+    // accessibility authorization, and so that the app can update itself: Android only installs an update
+    // signed by the same key.
+    //  - With the CI secret LIGHTLOCK_KEYSTORE_B64 (decoded by the workflow to the path in LIGHTLOCK_KEYSTORE,
+    //    password in LIGHTLOCK_KEYSTORE_PASSWORD) the builds are signed by the owner's private key.
+    //  - Without it (a clone, a pull request, a local build) they get the public debug key committed below, on
+    //    purpose: such a build can be installed but its updates are not trusted by an app signed by the private one.
+    // The debug key must never serve a real release.
     signingConfigs {
         getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            val privateKeystore = System.getenv("LIGHTLOCK_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+            if (privateKeystore != null) {
+                val password = System.getenv("LIGHTLOCK_KEYSTORE_PASSWORD").orEmpty()
+                storeFile = privateKeystore
+                storePassword = password
+                keyAlias = "lightlock"
+                keyPassword = password
+            } else {
+                storeFile = file("debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
@@ -74,8 +88,9 @@ kotlin {
     }
 }
 
-// No networking, analytics or crash-reporting library may ever be added here.
-// The CI fails the build if the APK declares any network permission.
+// No networking, analytics or crash-reporting library may ever be added here: the one request LightLock
+// makes (update/GitHubClient) uses the platform's own HttpURLConnection. The CI fails the build if the
+// APK declares any network permission but INTERNET, or if network code appears outside that class.
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

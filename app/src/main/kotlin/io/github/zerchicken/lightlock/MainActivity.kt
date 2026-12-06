@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import io.github.zerchicken.lightlock.notice.ActiveNotice
 import io.github.zerchicken.lightlock.ui.LightLockTheme
 import io.github.zerchicken.lightlock.ui.MainScreen
+import io.github.zerchicken.lightlock.update.Updates
 
 class MainActivity : ComponentActivity() {
     private val askNotifications =
@@ -32,5 +33,7 @@ class MainActivity : ComponentActivity() {
         // The app is on screen, so a foreground service refused earlier may start now.
         ActiveNotice.sync()
         if (ActiveNotice.shouldAskPermission(this)) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // One read-only request to GitHub when the app is opened (at most one every few minutes).
+        Updates.checkOnLaunch()
     }
 }

@@ -1,8 +1,8 @@
 # LightLock : contexte pour Claude Code
 
-LightLock est une application Android open source qui transforme Instagram en messagerie seule. Seuls Messages, Profil et Recherche restent utilisables ; les reels sont bloqués, sauf un reel envoyé par un ami, ouvert depuis un profil ou un lien (un seul, pas de défilement ensuite). L'app est entièrement hors ligne, sans télémétrie, et doit rester extrêmement légère.
+LightLock est une application Android open source qui transforme Instagram en messagerie seule. Seuls Messages, Profil et Recherche restent utilisables ; les reels sont bloqués, sauf un reel envoyé par un ami, ouvert depuis un profil ou un lien (un seul, pas de défilement ensuite). Sans télémétrie, elle ne lit qu'une chose sur le réseau : les releases de son propre dépôt GitHub, pour se mettre à jour (`docs/UPDATES.md`). Elle doit rester extrêmement légère.
 
-Documentation : `README.md`, `CHANGELOG.md`, `docs/DESIGN.md` (comportement, moteur, décisions D1 à D10), `docs/OBSERVATIONS.md` (mesures du A23), `docs/FORMAT.md` (format des sessions), `docs/cases.csv` (107 cas). Ce fichier fixe les règles de travail.
+Documentation : `README.md`, `CHANGELOG.md`, `docs/DESIGN.md` (comportement, moteur, décisions D1 à D10), `docs/OBSERVATIONS.md` (mesures du A23), `docs/FORMAT.md` (format des sessions), `docs/UPDATES.md` (mises à jour : config, signature, réseau), `docs/cases.csv` (107 cas). Ce fichier fixe les règles de travail.
 
 ## Deux éditions
 
@@ -13,7 +13,7 @@ Deux product flavors Gradle (dimension `edition`) :
 
 Les deux éditions écoutent et bloquent Instagram : n'activer qu'un seul service à la fois, et désactiver celui de la normale pendant un enregistrement ou un test automatique de la dev.
 
-Sources : `app/src/main` = le partagé (activité, thème, écrans, `BlockingScreen`, moteur `engine/`, `accessibility/EngineHost.kt`, `rules/RulesStore`, `notice/ActiveNotice`, `ServiceBanner`, `AppVersion`) ; `app/src/dev` = tout l'outillage de test (code, assets, ressources, manifeste, enregistreur) ; `app/src/normal` = ce qui est propre à l'app réelle (manifeste, service, écran). Chaque édition définit `LightLockApp` et `ui.MainScreen`. Tests de l'outillage : `app/src/testDev`. Les chemins `assets/…` cités plus bas sont ceux de la dev.
+Sources : `app/src/main` = le partagé (activité, thème, écrans, `BlockingScreen`, moteur `engine/`, `accessibility/EngineHost.kt`, `rules/RulesStore`, `notice/ActiveNotice`, `ServiceBanner`, `AppVersion`, `config/` (lecteur JSON et config, Kotlin pur), `update/` et `update/core/` (mises à jour : le cœur est du Kotlin pur testé), `assets/config.json`) ; `app/src/dev` = tout l'outillage de test (code, assets, ressources, manifeste, enregistreur) ; `app/src/normal` = ce qui est propre à l'app réelle (manifeste, service, écran). Chaque édition définit `LightLockApp` et `ui.MainScreen`. Tests de l'outillage : `app/src/testDev`. Les chemins `assets/…` cités plus bas sont ceux de la dev.
 
 Règle : rien de ce qui sert uniquement aux tests ne doit entrer dans la normale. `scripts/check-normal-edition.sh` (CI, sur l'APK) vérifie : pas d'assets de test, pas de classes de l'enregistreur (paquets `lightlock/(recorder|auto|cases|routes|export|settings)/` réservés à l'outillage), pas de permission `VIBRATE`/`WAKE_LOCK`, pas de capacité de touches ni de gestes, et exactement les cinq types d'événements du moteur.
 
@@ -30,8 +30,8 @@ Logo : `LightLock_icon.png` (cadenas blanc neige, glace bleue ; 512 px, opaque d
 
 ## Contraintes non négociables
 
-1. **Aucune permission INTERNET** (ni ACCESS_NETWORK_STATE). La CI vérifie le manifeste fusionné.
-2. **Aucune télémétrie**, aucune bibliothèque réseau, analytics ou rapport de plantage.
+1. **Réseau minimal, en lecture seule, vers GitHub seulement** : `INTERNET` est la seule permission réseau (ni `ACCESS_NETWORK_STATE`, ni Wi-Fi, ni Bluetooth) et le seul code réseau est `update/GitHubClient.kt` : un GET sur les releases du dépôt (`github.com`, `*.githubusercontent.com`, HTTPS, redirections revérifiées, tailles bornées), sans corps, sans cookie, sans identifiant (l'app et sa version dans le `User-Agent`, rien d'autre). Le moteur et les services n'ouvrent aucune connexion. Un interrupteur coupe les vérifications. `scripts/check-network-policy.sh` (CI, sur les sources et sur l'APK) l'impose ; `docs/UPDATES.md` détaille.
+2. **Aucune télémétrie**, aucune bibliothèque réseau (le client est le `HttpURLConnection` de la plateforme), analytics ou rapport de plantage. Rien de téléchargé n'est cru sans preuve : manifeste signé (ECDSA, clé publique épinglée dans l'APK), hash de chaque fichier, lecteur strict aux bornes fixées ; l'APK n'est installée qu'après un oui de l'utilisateur.
 3. **Ne jamais lire le texte des nœuds** : ni `text`, ni `contentDescription`, ni `event.text`, nulle part. La CI échoue si ces accès apparaissent. Tout le code qui touche aux nœuds vit dans un paquet nommé `accessibility` (`scripts/check-no-text-access.sh` ne contrôle que ces dossiers).
 4. **Légèreté** : le service est filtré sur `com.instagram.android` (hors Instagram, zéro événement). Pas de polling ni de minuteur de surveillance, **sauf trois exceptions voulues par l'utilisateur** : à l'ouverture d'Instagram, l'onglet sélectionné est lu toutes les 100 ms jusqu'à Messages (8 s au plus, 0.7) ; après une redirection, il est relu toutes les 100 ms pendant 2,5 s pour refaire un clic qui n'a pas pris (0.8) ; au retour de la fenêtre principale après une autre fenêtre (retour d'une conversation, 0.18), il est relu toutes les 100 ms pendant 0,8 s au plus, et deux lectures concordantes qui suivent arrêtent la relecture. Avec l'Accueil autorisable, une recherche ciblée de l'encart « Vous êtes à jour » suit chaque défilement de l'Accueil, au plus toutes les 300 ms (toutes les secondes tant que l'onglet est inconnu). Aucun parcours d'arbre hors d'un snapshot demandé par l'utilisateur, dont le coût est mesuré et journalisé.
 5. **Licence** : GPL-3.0-or-later.
@@ -41,7 +41,7 @@ Les scripts `scripts/check-*.sh` sont lancés par la CI et peuvent l'être en lo
 
 ## Stack
 
-Kotlin, Jetpack Compose (Material 3), Gradle Kotlin DSL avec version catalog, kotlinx.serialization, coroutines. Pas de framework d'injection, pas de base de données (fichiers JSON Lines), un seul module `app`. Toute nouvelle dépendance est justifiée dans le message de commit ; aucune dépendance réseau.
+Kotlin, Jetpack Compose (Material 3), Gradle Kotlin DSL avec version catalog, kotlinx.serialization, coroutines. Pas de framework d'injection, pas de base de données (fichiers JSON Lines), un seul module `app`. Toute nouvelle dépendance est justifiée dans le message de commit ; aucune dépendance réseau (pas même pour les mises à jour).
 
 ## Enregistreur de tests (édition dev)
 
@@ -68,10 +68,10 @@ Les cas viennent de `docs/cases.csv` (colonnes : ID, Scénario, Comportement att
 
 ## Build et installation
 
-- CI GitHub Actions : à chaque push, JDK 17, `./gradlew assembleDebug`, contrôles (pas d'INTERNET, règle sur le texte, édition normale, cas), APK en artefact ; sur un tag `v*`, release avec l'APK. Un push qui ne touche que des `.md` ne déclenche pas de build. Le bac à sable de Claude n'a pas de réseau pour Gradle : la CI est la référence.
+- CI GitHub Actions : à chaque push, JDK 17, `./gradlew assembleDebug`, contrôles (politique réseau sur les sources et sur l'APK, règle sur le texte, version de `config.json`, édition normale, cas), APK en artefact ; sur un tag `v*`, release avec l'APK. Un push qui ne touche que des `.md` ne déclenche pas de build. Chaque build de `main` publie aussi `config.json`, `manifest.json` et `manifest.sig` (signé par le secret `LIGHTLOCK_UPDATE_KEY`, sinon rien n'est publié) : modifier `config.json` et pousser met à jour les téléphones sans réinstallation, à condition d'augmenter sa `version`. Le bac à sable de Claude n'a pas de réseau pour Gradle : la CI est la référence.
 - Chaque push sur `main` crée une release `build-<run>` « latest » (les 10 plus récentes gardées) avec `LightLock.apk` et `LightLock-dev.apk`. `INSTALL_ANDROID.md` (4 étapes, à garder très court) pointe vers `releases/latest/download/…`. L'utilisateur ne veut dépendre d'aucun outil tiers (ni Obtainium ni F-Droid) pour installer.
 - Google Play Protect bloque l'installation d'un APK à service d'accessibilité venu d'un navigateur ou d'un gestionnaire de fichiers : ne jamais masquer le service ni déclarer `isAccessibilityTool` pour y échapper.
-- L'APK est signé avec la clé de debug publique `app/debug.keystore` (mot de passe `android`, versionnée exprès) pour que chaque build s'installe par-dessus le précédent. Cette clé ne doit jamais servir à une vraie release.
+- L'APK est signé par la clé **privée** du propriétaire quand les secrets de la CI existent (`LIGHTLOCK_KEYSTORE_B64`, `LIGHTLOCK_KEYSTORE_PASSWORD`, alias `lightlock`) : c'est elle que les téléphones reconnaissent pour se mettre à jour seuls. Sans eux (clone, pull request, build local), elle l'est avec la clé de debug publique `app/debug.keystore` (mot de passe `android`, versionnée exprès), dont les builds s'installent mais ne se mettent pas à jour sur une app signée par la clé privée. Cette clé de debug ne doit jamais servir à une vraie release. Les clés privées ne sont jamais dans le dépôt ni dans un message.
 - Installation sur le A23 : `INSTALL_ANDROID.md`, ou `scripts/install-android.sh` par USB (dev par défaut, `--normal` pour la normale). Android 13+ : « Autoriser les paramètres restreints » (le script le fait), puis activer le service dans Accessibilité.
 
 ## Conventions
