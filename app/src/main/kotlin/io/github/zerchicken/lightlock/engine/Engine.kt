@@ -106,6 +106,8 @@ class Engine(
     private val feedCheckMs: Long = 300,
     private val feedRefreshCooldownMs: Long = 2_000,
     private val markerMemoryMs: Long = 30 * 60_000,
+    private val settleMs: Long = 800,
+    private val unknownFeedCheckMs: Long = 1_000,
     private val unselectedBarMs: Long = 500,
     private val maxBlindClicks: Int = 5,
 ) {
@@ -146,6 +148,8 @@ class Engine(
     private var launchResult: LaunchResult? = null
     private var barWatchUntil: Long? = null
     private var verifyUntil: Long? = null
+    private var settleUntil: Long? = null
+    private var settleAgreed = 0
     private var lastFeedCheckAt = Long.MIN_VALUE / 2
     private var lastFeedRefreshAt = Long.MIN_VALUE / 2
 
@@ -197,6 +201,8 @@ class Engine(
         if (launch != null && now < launch) return true
         val verify = verifyUntil
         if (verify != null && now < verify) return true
+        val settle = settleUntil
+        if (settle != null && now < settle) return true
         val watch = barWatchUntil
         return watch != null && now < watch
     }
@@ -240,6 +246,10 @@ class Engine(
             if (now < verify) return verifyStep(selected, now)
             verifyUntil = null
         }
+        if (settleUntil != null) {
+            val move = settleStep(selected, now)
+            if (move != Move.None) return move
+        }
         val watch = barWatchUntil ?: return Move.None
         if (now >= watch) {
             barWatchUntil = null
@@ -267,6 +277,34 @@ class Engine(
         }
         if (deadline != null || breaker.isPaused(now)) return Move.None
         return redirect(selected, now, user = true, verify = false)
+    }
+
+    /**
+     * Instagram's main window came back after another window (a conversation, a viewer) and sends no tab
+     * selection for it: the first look at the tab bar may be too early or stale. The tab is read again
+     * for [settleMs] and what is found then is what the engine goes by: a tab that differs is treated as
+     * the main window showing it (Home and Reels are sent away, Search gets its field clicked). Two looks
+     * in a row that agree with what the engine believes end it early.
+     */
+    private fun settleStep(selected: Tab?, now: Long): Move {
+        val until = settleUntil ?: return Move.None
+        if (now >= until) {
+            settleUntil = null
+            return Move.None
+        }
+        if (selected == null) {
+            settleAgreed = 0
+            return Move.None
+        }
+        if (selected == currentTab) {
+            if (++settleAgreed >= SETTLE_AGREEMENTS) settleUntil = null
+            return Move.None
+        }
+        settleAgreed = 0
+        barWatchUntil = null
+        currentTab = selected
+        searchScreenOpen = false
+        return afterMainWindow(selected, now)
     }
 
     private fun probe(selected: Tab?, now: Long, barShown: Boolean = selected != null): Move {
@@ -347,6 +385,8 @@ class Engine(
         lastSelectedTab = tab
         lastSelectedEventTime = eventTime
         currentTab = tab
+        // A selection event is the word of Instagram itself: no need to look again.
+        settleUntil = null
         // Only the main window has a tab bar: whatever other window was shown has gone.
         otherWindowShown = false
         if (tab != Tab.SEARCH) searchScreenOpen = false
@@ -426,6 +466,7 @@ class Engine(
      */
     fun onMainWindowShown(selected: Tab?, now: Long, quiet: Boolean = false, barShown: Boolean = selected != null): Move {
         val launch = quiet && !otherWindowShown
+        val back = otherWindowShown && !launch
         otherWindowShown = false
         lastMainShownAt = now
         currentTab = selected
@@ -433,6 +474,8 @@ class Engine(
         searchScreenOpen = false
         barWatchUntil = null
         verifyUntil = null
+        settleUntil = if (back) now + settleMs else null
+        settleAgreed = 0
         if (launch && rules.isOn(Rule.LAUNCH)) startLaunch(now)
         // A launch under way (this event or an earlier one, such as a launcher activity) is answered first.
         if (launchUntil != null) return probe(selected, now, barShown)
@@ -507,6 +550,7 @@ class Engine(
      */
     fun onOtherWindowShown(now: Long, quiet: Boolean = false): Move {
         otherWindowShown = true
+        settleUntil = null
         if (quiet && rules.isOn(Rule.LAUNCH)) startLaunch(now)
         if (!rules.isOn(Rule.EXPLORER)) return Move.None
         val clicked = lastExplorerClickAt ?: return Move.None
@@ -519,17 +563,27 @@ class Engine(
      * Whether the host should look for the end-of-feed marker on this scroll of a list: Home is shown,
      * consultable and limited. Asked at most every [feedCheckMs], since each look is a call into Instagram.
      */
-    fun wantsFeedScroll(now: Long): Boolean =
-        rules.homeLimited && currentTab == Tab.HOME && now - lastFeedCheckAt >= feedCheckMs
+    fun wantsFeedScroll(now: Long): Boolean {
+        if (!rules.homeLimited) return false
+        return when (currentTab) {
+            Tab.HOME -> now - lastFeedCheckAt >= feedCheckMs
+            // The tab is not known (a tab bar with none selected, which Instagram can keep for a long time): the
+            // marker is the proof that Home is showing, so it is looked for, less often.
+            null -> now - lastFeedCheckAt >= unknownFeedCheckMs
+            else -> false
+        }
+    }
 
     /**
      * The result of the host's look for the « Vous êtes à jour » marker: [markerTop] is its top edge on
      * screen, null if it is not showing, and [limit] the line it must not rise above. Past the line the
      * Home tab is refreshed; the user is not counted against the breaker, since they are the cause.
+     * The marker exists on the Home feed only: seen while the tab is unknown, it tells that Home is showing.
      */
     fun onFeedScrolled(markerTop: Int?, limit: Int, now: Long): Move {
         lastFeedCheckAt = now
         if (markerTop == null) return Move.None
+        if (currentTab == null) currentTab = Tab.HOME
         // While a refresh is under way the feed travels up and is reloaded: what is seen then says nothing
         // about the list that will be there.
         if (now - lastFeedRefreshAt >= feedRefreshCooldownMs) noteMarkerSeen(now)
@@ -660,6 +714,9 @@ class Engine(
     }
 
     private companion object {
+        /** Looks in a row, after another window, that agree with what the engine believes: the tab is settled. */
+        const val SETTLE_AGREEMENTS = 2
+
         /** Cells of the Explorer grid (Search tab at rest), as seen in the A23 snapshots. */
         val EXPLORER_CELL_IDS = setOf("layout_container", "grid_card_layout_container", "image_preview", "image_button")
 

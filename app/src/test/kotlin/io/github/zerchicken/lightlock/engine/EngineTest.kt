@@ -720,7 +720,138 @@ class EngineTest {
         val engine = newEngine()
         engine.onOtherWindowShown(0)
         assertEquals(Move.None, engine.onMainWindowShown(Tab.PROFILE, 60_000, quiet = true))
-        assertFalse(engine.isProbing(60_100))
+        assertFalse(engine.takeLaunchStarted())
+    }
+
+    // ---- Back from another window: Instagram sends no tab selection, so the tab is read again
+
+    @Test
+    fun aStaleReadOfTheTabAfterAnotherWindowIsCorrectedByTheLooksThatFollow() {
+        val engine = Engine()
+        engine.rules = BlockingRules()
+        engine.onTabSelected(messages, 0, 0)
+        engine.onOtherWindowShown(10_000)
+        // Back from a conversation that landed on Home: the bar still says Messages at the first look.
+        assertEquals(Move.None, engine.onMainWindowShown(Tab.MESSAGES, 20_000))
+        assertTrue(engine.isProbing(20_050))
+        assertFalse(engine.wantsFeedMoves())
+        assertEquals(Move.None, engine.onProbe(Tab.HOME, 20_100))
+        assertEquals(Tab.HOME, engine.currentTab)
+        assertTrue(engine.wantsFeedMoves())
+        assertTrue(engine.wantsFeedScroll(20_200))
+    }
+
+    @Test
+    fun aHomeFoundAfterAnotherWindowIsSentAwayWhenHomeIsBlocked() {
+        val engine = newEngine()
+        engine.onTabSelected(messages, 0, 0)
+        engine.onOtherWindowShown(10_000)
+        assertEquals(Move.None, engine.onMainWindowShown(Tab.MESSAGES, 20_000))
+        assertEquals(click, engine.onProbe(Tab.HOME, 20_100))
+    }
+
+    @Test
+    fun theLooksAfterAnotherWindowEndOnceTwoInARowAgree() {
+        val engine = newEngine()
+        engine.onTabSelected(messages, 0, 0)
+        engine.onOtherWindowShown(10_000)
+        engine.onMainWindowShown(Tab.MESSAGES, 20_000)
+        assertEquals(Move.None, engine.onProbe(Tab.MESSAGES, 20_100))
+        assertTrue(engine.isProbing(20_150))
+        assertEquals(Move.None, engine.onProbe(Tab.MESSAGES, 20_200))
+        assertFalse(engine.isProbing(20_250))
+    }
+
+    @Test
+    fun theLooksAfterAnotherWindowEndAtTheirTimeAndSayNothingMore() {
+        val engine = Engine(settleMs = 800)
+        engine.rules = BlockingRules()
+        engine.onTabSelected(messages, 0, 0)
+        engine.onOtherWindowShown(10_000)
+        engine.onMainWindowShown(Tab.MESSAGES, 20_000)
+        assertEquals(Move.None, engine.onProbe(Tab.MESSAGES, 20_100))
+        // The bar goes blank: the agreement starts over, and time runs out before a second one.
+        assertEquals(Move.None, engine.onProbe(null, 20_200, barShown = true))
+        assertEquals(Move.None, engine.onProbe(null, 20_500, barShown = true))
+        assertTrue(engine.isProbing(20_700))
+        assertFalse(engine.isProbing(20_800))
+        assertEquals(Move.None, engine.onProbe(Tab.HOME, 20_900))
+        assertEquals(Tab.MESSAGES, engine.currentTab)
+    }
+
+    @Test
+    fun aMainWindowThatDoesNotFollowAnotherWindowIsNotLookedAtAgain() {
+        val engine = newEngine()
+        engine.onTabSelected(messages, 0, 0)
+        assertEquals(Move.None, engine.onMainWindowShown(Tab.MESSAGES, 20_000))
+        assertFalse(engine.isProbing(20_050))
+    }
+
+    @Test
+    fun anotherWindowOrATabSelectionCancelsTheLooksAfterAnotherWindow() {
+        val engine = Engine()
+        engine.rules = BlockingRules()
+        engine.onOtherWindowShown(10_000)
+        engine.onMainWindowShown(Tab.MESSAGES, 20_000)
+        engine.onOtherWindowShown(20_200)
+        assertFalse(engine.isProbing(20_250))
+        engine.onMainWindowShown(Tab.MESSAGES, 30_000)
+        assertTrue(engine.isProbing(30_050))
+        // Instagram's own selection event is not second-guessed by a late look.
+        engine.onTabSelected(home, 30_100, 30_100)
+        assertFalse(engine.isProbing(30_150))
+        assertEquals(Move.None, engine.onProbe(Tab.MESSAGES, 30_200))
+        assertEquals(Tab.HOME, engine.currentTab)
+    }
+
+    // ---- A tab bar with no tab selected: the marker is the proof that Home is showing
+
+    private fun engineWithUnknownTab(): Engine {
+        val engine = Engine()
+        engine.rules = BlockingRules()
+        assertEquals(Move.None, engine.onMainWindowShown(null, 0, barShown = true))
+        assertEquals(Move.None, engine.onProbe(null, 2_500, barShown = true))
+        assertNull(engine.currentTab)
+        return engine
+    }
+
+    @Test
+    fun theMarkerSeenWhileTheTabIsUnknownTellsThatHomeIsShowing() {
+        val engine = engineWithUnknownTab()
+        assertFalse(engine.wantsFeedMoves())
+        assertTrue(engine.wantsFeedScroll(3_000))
+        assertEquals(Move.None, engine.onFeedScrolled(1_900, 1_150, 3_000))
+        assertEquals(Tab.HOME, engine.currentTab)
+        assertTrue(engine.wantsFeedMoves())
+    }
+
+    @Test
+    fun theMarkerSeenAboveTheLimitWhileTheTabIsUnknownRefreshesHome() {
+        val engine = engineWithUnknownTab()
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(900, 1_150, 3_000))
+        assertEquals(Tab.HOME, engine.currentTab)
+    }
+
+    @Test
+    fun whileTheTabIsUnknownTheMarkerIsLookedForOnceASecondAtMost() {
+        val engine = engineWithUnknownTab()
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_000))
+        assertFalse(engine.wantsFeedScroll(3_500))
+        assertTrue(engine.wantsFeedScroll(4_000))
+        assertNull(engine.currentTab)
+    }
+
+    @Test
+    fun anUnknownTabIsNotLookedIntoWhenHomeIsNotConsultableAndLimited() {
+        val blocked = newEngine()
+        blocked.onMainWindowShown(null, 0, barShown = true)
+        blocked.onProbe(null, 2_500, barShown = true)
+        assertFalse(blocked.wantsFeedScroll(3_000))
+        val unlimited = Engine()
+        unlimited.rules = BlockingRules().with(Rule.HOME_LIMIT, false)
+        unlimited.onMainWindowShown(null, 0, barShown = true)
+        unlimited.onProbe(null, 2_500, barShown = true)
+        assertFalse(unlimited.wantsFeedScroll(3_000))
     }
 
     @Test
@@ -993,7 +1124,7 @@ class EngineTest {
         val engine = newEngine()
         engine.onOtherWindowShown(0)
         assertEquals(Move.None, engine.onMainWindowShown(Tab.PROFILE, 60_000, quiet = true))
-        assertFalse(engine.isProbing(60_100))
+        assertFalse(engine.takeLaunchStarted())
     }
 
     @Test

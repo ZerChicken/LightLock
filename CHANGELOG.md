@@ -2,6 +2,16 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.18
+
+Les vérifications de l'Accueil ne se perdent plus au retour d'une conversation.
+
+- **Le problème** : au retour d'une conversation, Instagram n'envoie aucun événement de sélection d'onglet, seulement deux changements de fenêtre. Le moteur ne savait l'onglet que par une seule lecture de la barre, faite trop tôt ou périmée ; si elle ratait (barre sans onglet sélectionné, ou ancien onglet encore marqué), l'Accueil n'était plus surveillé jusqu'au prochain clic sur un onglet : le fil pouvait être dépassé sous « Vous êtes à jour ».
+- **Relecture après une autre fenêtre** : l'onglet est relu toutes les 100 ms pendant 0,8 s au plus (deux lectures concordantes d'affilée l'arrêtent, un événement de sélection ou une autre fenêtre l'annule). Si l'onglet lu diffère de celui que le moteur croyait, il est traité comme l'arrivée de la fenêtre principale : Accueil bloqué ou Reels renvoyés vers Messages, champ de la Recherche cliqué. Troisième exception voulue à « pas de polling » (voir `CLAUDE.md`).
+- **Onglet inconnu** : quand la barre est là sans onglet sélectionné, l'encart « Vous êtes à jour » est cherché sur les défilements, au plus toutes les secondes. Il n'existe que dans le fil de l'Accueil : le voir prouve que l'Accueil est affiché, et les vérifications reprennent (actualisation comprise).
+- **Pas encore fait** : le « Voir plus » du fil (aucun identifiant dans les enregistrements ; le texte ne se lit pas).
+- **Tests** : 10 nouveaux (lecture périmée corrigée, Accueil bloqué trouvé après un retour, arrêt anticipé, arrêt par le temps, pas de relecture sans autre fenêtre, annulation, onglet inconnu levé par l'encart, actualisation depuis l'onglet inconnu, fréquence, désactivation hors Accueil limité).
+
 ## 0.17
 
 Après un redémarrage du téléphone, la notification de LightLock est redemandée au bon moment.

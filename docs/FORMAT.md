@@ -52,7 +52,7 @@ Une décision du moteur ou de son hôte : `t` (ms depuis le début de la session
 | `sel`, `clk` | onglet sélectionné, clic reçu (id de la vue) |
 | `pager` | défilement d'un conteneur de pages : id, `from`, `to`, `count`, `visible` |
 | `launch` | `started`, puis `MESSAGES`, `TIMEOUT` ou `USER` avec la durée |
-| `probe` | sondage de l'onglet pendant une ouverture ou après une redirection : `sel=` l'onglet lu, `probing=` |
+| `probe` | sondage de l'onglet pendant une ouverture, après une redirection ou après le retour d'une autre fenêtre : `sel=` l'onglet lu, `probing=` |
 | `move` | mouvement demandé (`ClickTab MESSAGES`, `Back`, `Leave`, `FocusSearch`, `RefreshFeed`) avec `tab=` l'onglet que le moteur croit affiché |
 | `click` | issue du clic sur un onglet : `MESSAGES DONE`, `ABSENT` (vue introuvable), `REFUSED` (clic refusé), `NO_WINDOW` (fenêtre d'Instagram absente) |
 | `focus` | issue d'un essai de clic sur le champ de la Recherche, avec `left=` les essais restants |

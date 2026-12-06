@@ -46,7 +46,9 @@ internal fun interface EngineTrace {
  * at the tree is limited to targeted searches by view id. No standing polling: the only timers are the
  * engine's own deadline, the short waits before clicking the search field and, for a few seconds after
  * a launch (the first window event after a short silence) or a redirect, a look at the selected tab
- * every 100 ms until Messages shows (eight seconds at most for a launch, 2.5 s for a redirect).
+ * every 100 ms until Messages shows (eight seconds at most for a launch, 2.5 s for a redirect), and, when
+ * the main window comes back after another window (Back from a conversation sends no tab selection), the
+ * same look for under a second, ended early once two looks in a row agree.
  */
 internal class EngineHost(
     private val service: AccessibilityService,
