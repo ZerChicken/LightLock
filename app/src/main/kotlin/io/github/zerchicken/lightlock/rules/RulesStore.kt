@@ -25,6 +25,7 @@ object RulesStore {
     private const val KEY_ENABLED = "enabled"
 
     private var prefs: SharedPreferences? = null
+    private var generation = 0
     private val mutableRules = MutableStateFlow(BlockingRules())
     val rules: StateFlow<BlockingRules> = mutableRules.asStateFlow()
 
@@ -39,12 +40,24 @@ object RulesStore {
     fun init(context: Context) {
         val stored = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         prefs = stored
+        load(stored)
+        mutableEnabled.value = stored.getBoolean(KEY_ENABLED, true)
+    }
+
+    /**
+     * The defaults of the rules changed (a new configuration came into force): the switches the user left
+     * at their default follow it, the others stay, and what shows the switches is told to draw them again.
+     */
+    fun defaultsChanged() {
+        load(prefs ?: return)
+    }
+
+    private fun load(stored: SharedPreferences) {
         mutableRules.value = BlockingRules.fromNames(
             disabledNames = stored.getStringSet(KEY_DISABLED, emptySet()).orEmpty().toList(),
             modeNames = stored.getStringSet(KEY_MODES, emptySet()).orEmpty().toList(),
             enabledNames = stored.getStringSet(KEY_FORCED_ON, emptySet()).orEmpty().toList(),
-        )
-        mutableEnabled.value = stored.getBoolean(KEY_ENABLED, true)
+        ).withGeneration(++generation)
     }
 
     fun setEnabled(on: Boolean) {

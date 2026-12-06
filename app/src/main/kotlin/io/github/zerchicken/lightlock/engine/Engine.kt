@@ -90,26 +90,26 @@ data class LaunchResult(val outcome: LaunchOutcome, val ms: Long)
 class Engine(
     private val breaker: CircuitBreaker = CircuitBreaker(),
     private val target: Tab = Tab.MESSAGES,
-    private val duplicateWindowMs: Long = 300,
-    private val backWaitMs: Long = 250,
-    private val launchWindowMs: Long = 1_500,
-    private val viewerWindowMs: Long = 2_000,
-    private val redirectCooldownMs: Long = 400,
-    private val viewerGuardMs: Long = 3_000,
-    private val focusCooldownMs: Long = 1_500,
-    private val userInputWindowMs: Long = 800,
-    private val launchProbeMs: Long = 8_000,
-    private val launchGraceMs: Long = 4_000,
-    private val barWatchMs: Long = 2_000,
-    private val reelsReloadMs: Long = 2_500,
-    private val verifyMs: Long = 2_500,
-    private val feedCheckMs: Long = 300,
-    private val feedRefreshCooldownMs: Long = 2_000,
-    private val markerMemoryMs: Long = 30 * 60_000,
-    private val settleMs: Long = 800,
-    private val unknownFeedCheckMs: Long = 1_000,
-    private val unselectedBarMs: Long = 500,
-    private val maxBlindClicks: Int = 5,
+    private val duplicateWindowMs: Long = Timings.DEFAULT.duplicateWindowMs,
+    private val backWaitMs: Long = Timings.DEFAULT.backWaitMs,
+    private val launchWindowMs: Long = Timings.DEFAULT.launchWindowMs,
+    private val viewerWindowMs: Long = Timings.DEFAULT.viewerWindowMs,
+    private val redirectCooldownMs: Long = Timings.DEFAULT.redirectCooldownMs,
+    private val viewerGuardMs: Long = Timings.DEFAULT.viewerGuardMs,
+    private val focusCooldownMs: Long = Timings.DEFAULT.focusCooldownMs,
+    private val userInputWindowMs: Long = Timings.DEFAULT.userInputWindowMs,
+    private val launchProbeMs: Long = Timings.DEFAULT.launchProbeMs,
+    private val launchGraceMs: Long = Timings.DEFAULT.launchGraceMs,
+    private val barWatchMs: Long = Timings.DEFAULT.barWatchMs,
+    private val reelsReloadMs: Long = Timings.DEFAULT.reelsReloadMs,
+    private val verifyMs: Long = Timings.DEFAULT.verifyMs,
+    private val feedCheckMs: Long = Timings.DEFAULT.feedCheckMs,
+    private val feedRefreshCooldownMs: Long = Timings.DEFAULT.feedRefreshCooldownMs,
+    private val markerMemoryMs: Long = Timings.DEFAULT.markerMemoryMs,
+    private val settleMs: Long = Timings.DEFAULT.settleMs,
+    private val unknownFeedCheckMs: Long = Timings.DEFAULT.unknownFeedCheckMs,
+    private val unselectedBarMs: Long = Timings.DEFAULT.unselectedBarMs,
+    private val maxBlindClicks: Int = Timings.DEFAULT.maxBlindClicks,
 ) {
     /** The rules in force; the host replaces it when the user flips a switch. */
     @Volatile
@@ -434,7 +434,7 @@ class Engine(
      */
     private fun tapsOnExplorerGrid(viewId: String?, now: Long): Boolean {
         if (currentTab != Tab.SEARCH || !rules.isOn(Rule.EXPLORER)) return false
-        if (viewId != null) return ViewIds.bare(viewId) in EXPLORER_CELL_IDS
+        if (viewId != null) return ViewIds.bare(viewId) in Config.current.views.explorerCells
         if (searchScreenOpen) return false
         val focused = lastFocusAt
         return focused == null || now - focused >= focusCooldownMs
@@ -509,12 +509,13 @@ class Engine(
         now: Long,
     ): Move {
         val id = ViewIds.bare(viewId)
-        if (id == TAB_PAGER_ID) {
+        val views = Config.current.views
+        if (id == views.tabPager) {
             // The pages of the tab bar scroll under the user's finger: a swipe between tabs.
             lastSwipeAt = now
             return Move.None
         }
-        if (id != VIEWER_PAGER_ID || !visible) return Move.None
+        if (id != views.viewerPager || !visible) return Move.None
         // The Reels tab is itself a reel pager. Blocked, the tab rule sends the user away as soon as it shows; if
         // the user is on it all the same (the redirect did not take, the breaker was paused, quick taps), going
         // on to another reel sends them to Messages, as for a reel opened from a message. The swipe is the user's
@@ -713,17 +714,36 @@ class Engine(
         return true
     }
 
-    private companion object {
+    companion object {
+        /** An engine with the durations and the breaker's limits of [config] (the one in force by default). */
+        fun create(config: EngineConfig = Config.current): Engine {
+            val t = config.timings
+            return Engine(
+                breaker = CircuitBreaker(t.breakerMaxActions, t.breakerWindowMs, t.breakerPauseMs),
+                duplicateWindowMs = t.duplicateWindowMs,
+                backWaitMs = t.backWaitMs,
+                launchWindowMs = t.launchWindowMs,
+                viewerWindowMs = t.viewerWindowMs,
+                redirectCooldownMs = t.redirectCooldownMs,
+                viewerGuardMs = t.viewerGuardMs,
+                focusCooldownMs = t.focusCooldownMs,
+                userInputWindowMs = t.userInputWindowMs,
+                launchProbeMs = t.launchProbeMs,
+                launchGraceMs = t.launchGraceMs,
+                barWatchMs = t.barWatchMs,
+                reelsReloadMs = t.reelsReloadMs,
+                verifyMs = t.verifyMs,
+                feedCheckMs = t.feedCheckMs,
+                feedRefreshCooldownMs = t.feedRefreshCooldownMs,
+                markerMemoryMs = t.markerMemoryMs,
+                settleMs = t.settleMs,
+                unknownFeedCheckMs = t.unknownFeedCheckMs,
+                unselectedBarMs = t.unselectedBarMs,
+                maxBlindClicks = t.maxBlindClicks,
+            )
+        }
+
         /** Looks in a row, after another window, that agree with what the engine believes: the tab is settled. */
         const val SETTLE_AGREEMENTS = 2
-
-        /** Cells of the Explorer grid (Search tab at rest), as seen in the A23 snapshots. */
-        val EXPLORER_CELL_IDS = setOf("layout_container", "grid_card_layout_container", "image_preview", "image_button")
-
-        /** The page container of the reel viewer, and of the Reels tab, which is the same screen. */
-        const val VIEWER_PAGER_ID = "clips_viewer_view_pager"
-
-        /** The pager that holds the five tabs: it scrolls when the user swipes from one tab to the next. */
-        const val TAB_PAGER_ID = "swipeable_tab_view_pager"
     }
 }
