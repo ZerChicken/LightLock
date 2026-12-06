@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * `scripts/make-update-manifest.py` writes the manifest, `openssl` signs it: this reads what they produced, as
- * the app does. The files beside it (a config and two stand-in APKs) are what its hashes were made from.
+ * the app does. The files beside it (a config and two stand-in APKs, as .bin because .apk is ignored by git) are what its hashes were made from.
  */
 class ProducedManifestTest {
     private fun bytes(name: String) = Fixtures.bytes("generated/$name")
@@ -35,7 +35,7 @@ class ProducedManifestTest {
         assertEquals(1, entry.version)
         assertEquals("0.0", entry.minApp)
         for (edition in listOf("normal", "dev")) {
-            val apk = bytes("$edition.apk")
+            val apk = bytes("$edition.bin")
             assertEquals(Hashing.sha256(apk), manifest.apks.getValue(edition).sha256)
             assertEquals(apk.size.toLong(), manifest.apks.getValue(edition).size)
         }
