@@ -1,7 +1,16 @@
 package io.github.zerchicken.lightlock.engine
 
-/** The groups the rules are shown in. A group has a three-position switch of its own, see [GroupMode]. */
-enum class Group { MESSAGES, HOME, REELS, SEARCH }
+/**
+ * The groups the rules are shown in, each under one app. A group has a three-position switch of its own,
+ * see [GroupMode].
+ */
+enum class Group(val app: App) {
+    MESSAGES(App.INSTAGRAM),
+    HOME(App.INSTAGRAM),
+    REELS(App.INSTAGRAM),
+    SEARCH(App.INSTAGRAM),
+    SHORTS(App.YOUTUBE),
+}
 
 /**
  * What a group's own switch says about its rules. [CUSTOM] (the neutral position) leaves each rule to
@@ -48,6 +57,12 @@ enum class Rule(val group: Group, val defaultOn: Boolean = true) {
 
     /** Opening Instagram lands on Messages, whichever tab it was left on. */
     LAUNCH(Group.MESSAGES),
+
+    /** YouTube: the Shorts tab is closed as soon as it shows, and Back returns to Home. */
+    SHORTS_TAB(Group.SHORTS),
+
+    /** YouTube: a short opened from Home, a link or a message is watched once; going on to the next closes it. */
+    ONE_SHORT(Group.SHORTS),
 }
 
 /**

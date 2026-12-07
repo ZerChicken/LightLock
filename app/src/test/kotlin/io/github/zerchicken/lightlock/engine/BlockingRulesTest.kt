@@ -107,4 +107,21 @@ class BlockingRulesTest {
     fun everyRuleBelongsToAGroupAndEveryGroupHasRules() {
         for (group in Group.entries) assertTrue(group.name, Rule.entries.any { it.group == group })
     }
+
+    @Test
+    fun everyGroupBelongsToAnApp() {
+        assertEquals(setOf(App.INSTAGRAM, App.YOUTUBE), Group.entries.map { it.app }.toSet())
+        assertEquals(App.YOUTUBE, Rule.SHORTS_TAB.group.app)
+        assertEquals(App.YOUTUBE, Rule.ONE_SHORT.group.app)
+        assertEquals(App.INSTAGRAM, Rule.REELS.group.app)
+        assertTrue(BlockingRules().isOn(Rule.SHORTS_TAB) && BlockingRules().isOn(Rule.ONE_SHORT))
+    }
+
+    @Test
+    fun anAppIsFoundByItsPackage() {
+        assertEquals(App.INSTAGRAM, App.fromPackage("com.instagram.android"))
+        assertEquals(App.YOUTUBE, App.fromPackage("com.google.android.youtube"))
+        assertEquals(null, App.fromPackage("com.example"))
+        assertEquals(null, App.fromPackage(null))
+    }
 }
