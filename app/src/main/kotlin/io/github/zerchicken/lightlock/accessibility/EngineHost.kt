@@ -440,7 +440,7 @@ internal class EngineHost(
         val root = instagramRoot() ?: return FeedLook(null, null)
         try {
             val markerTop = if (engine.looksForMarker) markerTop(root) else null
-            val suggestion = if (engine.looksForSuggestions) suggestionIn(root) else null
+            val suggestion = if (engine.looksForSuggestions || engine.looksForAds) suggestionIn(root) else null
             return FeedLook(markerTop, suggestion)
         } finally {
             recycle(root)
@@ -469,6 +469,7 @@ internal class EngineHost(
     /** The first suggestion showing in the feed, otherwise null. */
     private fun suggestionIn(root: AccessibilityNodeInfo): FeedSuggestion? {
         for ((resource, suggestion) in FEED_SUGGESTION_RESOURCES) {
+            if (!engine.watches(suggestion)) continue
             val node = findVisible(root, resource) ?: continue
             recycle(node)
             return suggestion
@@ -637,6 +638,8 @@ internal class EngineHost(
             "$PACKAGE:id/clips_items_view" to FeedSuggestion.REELS_SHELF,
             "$PACKAGE:id/clips_header_title" to FeedSuggestion.REELS_SHELF,
             "$PACKAGE:id/inline_follow_button" to FeedSuggestion.SUGGESTED_POST,
+            "$PACKAGE:id/cta_container" to FeedSuggestion.AD,
+            "$PACKAGE:id/larger_cta_top_buffer" to FeedSuggestion.AD,
         )
 
         /** Full resource names of the tab bar items, built once: a look at the bar asks for several. */

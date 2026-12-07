@@ -40,6 +40,9 @@ enum class FeedSuggestion {
 
     /** A post whose header carries a « Suivre » button (`inline_follow_button`): suggested, or sponsored. */
     SUGGESTED_POST,
+
+    /** A sponsored post (`cta_container`, `larger_cta_top_buffer`): its own rule, [Rule.HOME_ADS]. */
+    AD,
 }
 
 /** How a launch (Instagram opened, see [Engine.onMainWindowShown]) ended. */
@@ -578,13 +581,20 @@ class Engine(
     /** Whether the host should look for suggested posts and strips of Reels in the feed (D13). */
     val looksForSuggestions: Boolean get() = rules.homeGuardsSuggestions
 
+    /** Whether the host should look for sponsored posts in the feed. */
+    val looksForAds: Boolean get() = rules.homeGuardsAds
+
+    /** Whether [what] is watched: the Reels strip and suggested posts by one rule, ads by another. */
+    fun watches(what: FeedSuggestion): Boolean =
+        if (what == FeedSuggestion.AD) looksForAds else looksForSuggestions
+
     /**
      * Whether the host should look at the Home feed on this scroll of a list: Home is shown, consultable,
      * and the marker or the suggestions are watched ([looksForMarker], [looksForSuggestions]). Asked at
      * most every [feedCheckMs], since each look is a call into Instagram.
      */
     fun wantsFeedScroll(now: Long): Boolean {
-        if (!looksForMarker && !looksForSuggestions) return false
+        if (!looksForMarker && !looksForSuggestions && !looksForAds) return false
         return when (currentTab) {
             Tab.HOME -> now - lastFeedCheckAt >= feedCheckMs
             // The tab is not known (a tab bar with none selected, which Instagram can keep for a long time): the
@@ -613,7 +623,7 @@ class Engine(
             if (now - lastFeedRefreshAt >= feedRefreshCooldownMs) noteMarkerSeen(now)
             if (markerTop < limit) return refreshFeed(now)
         }
-        if (suggestion != null && looksForSuggestions && currentTab == Tab.HOME) return refreshFeed(now)
+        if (suggestion != null && watches(suggestion) && currentTab == Tab.HOME) return refreshFeed(now)
         return Move.None
     }
 

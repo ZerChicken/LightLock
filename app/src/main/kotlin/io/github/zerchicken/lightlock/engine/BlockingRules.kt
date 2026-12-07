@@ -46,6 +46,9 @@ enum class Rule(val group: Group, val defaultOn: Boolean = true) {
      */
     HOME_SUGGESTIONS(Group.HOME, defaultOn = false),
 
+    /** Same, for sponsored posts: the feed goes back to its top as soon as an ad shows. Off by default. */
+    HOME_ADS(Group.HOME, defaultOn = false),
+
     /** The Reels tab sends the user to Messages. */
     REELS(Group.REELS),
 
@@ -100,6 +103,9 @@ data class BlockingRules(
 
     /** Home is consultable and the feed goes back to its top when a suggestion or a strip of Reels shows. */
     val homeGuardsSuggestions: Boolean get() = !isOn(Rule.HOME) && isOn(Rule.HOME_SUGGESTIONS)
+
+    /** Home is consultable and the feed goes back to its top when an ad shows. */
+    val homeGuardsAds: Boolean get() = !isOn(Rule.HOME) && isOn(Rule.HOME_ADS)
 
     fun with(rule: Rule, on: Boolean): BlockingRules =
         copy(overrides = if (on == rule.defaultOn) overrides - rule else overrides + (rule to on))

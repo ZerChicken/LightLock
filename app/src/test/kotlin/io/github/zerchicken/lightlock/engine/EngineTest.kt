@@ -1506,4 +1506,27 @@ class EngineTest {
         assertEquals(Move.None, engine.onPagerScrolled("clips_viewer_view_pager", 0, 0, -1, true, 3_000))
         assertEquals(Move.Back, engine.onPagerScrolled("clips_viewer_view_pager", 0, 1, 8, true, 5_000))
     }
+
+    // --- Ads in the Home feed: their own rule, off by default ---
+
+    @Test
+    fun theAdsGuardIsOffByDefaultAndWatchesOnlyAds() {
+        val engine = Engine()
+        engine.onTabSelected(home, 0, 0)
+        assertFalse(engine.looksForAds)
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.AD))
+        val ads = engineOnGuardedHome(BlockingRules().with(Rule.HOME_ADS, true))
+        ads.onTabSelected(home, 0, 0)
+        assertTrue(ads.looksForAds)
+        assertFalse(ads.looksForSuggestions)
+        assertEquals(Move.None, ads.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.RefreshFeed, ads.onFeedScrolled(null, 1_150, 6_000, FeedSuggestion.AD))
+    }
+
+    @Test
+    fun theSuggestionsRuleAloneIgnoresAds() {
+        val engine = engineOnGuardedHome()
+        assertFalse(engine.watches(FeedSuggestion.AD))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.AD))
+    }
 }

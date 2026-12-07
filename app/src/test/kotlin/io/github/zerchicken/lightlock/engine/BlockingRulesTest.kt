@@ -10,7 +10,7 @@ class BlockingRulesTest {
     fun everyRuleStartsAtItsDefaultAndOnlyHomeAndItsSuggestionsGuardAreOffByDefault() {
         val rules = BlockingRules()
         for (rule in Rule.entries) assertEquals(rule.name, rule.defaultOn, rules.isOn(rule))
-        assertEquals(listOf(Rule.HOME, Rule.HOME_SUGGESTIONS), Rule.entries.filter { !it.defaultOn })
+        assertEquals(listOf(Rule.HOME, Rule.HOME_SUGGESTIONS, Rule.HOME_ADS), Rule.entries.filter { !it.defaultOn })
         assertTrue(rules.isOn(Rule.HOME_LIMIT))
     }
 

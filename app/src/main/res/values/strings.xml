@@ -25,6 +25,7 @@
     <string name="rule_home_title">Accueil bloqué</string>
     <string name="rule_home_limit_title">Arrêt à « Vous êtes à jour »</string>
     <string name="rule_home_suggestions_title">Retour en haut devant les suggestions</string>
+    <string name="rule_home_ads_title">Retour en haut devant les pubs</string>
     <string name="rule_reels_title">Onglet Reels bloqué</string>
     <string name="rule_one_title">Un seul reel</string>
     <string name="rule_explorer_title">Explorer bloqué</string>
