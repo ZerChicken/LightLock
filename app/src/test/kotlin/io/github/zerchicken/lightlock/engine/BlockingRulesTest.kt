@@ -7,10 +7,10 @@ import org.junit.Test
 
 class BlockingRulesTest {
     @Test
-    fun everyRuleStartsAtItsDefaultAndOnlyHomeIsOffByDefault() {
+    fun everyRuleStartsAtItsDefaultAndOnlyHomeAndItsSuggestionsGuardAreOffByDefault() {
         val rules = BlockingRules()
         for (rule in Rule.entries) assertEquals(rule.name, rule.defaultOn, rules.isOn(rule))
-        assertEquals(listOf(Rule.HOME), Rule.entries.filter { !it.defaultOn })
+        assertEquals(listOf(Rule.HOME, Rule.HOME_SUGGESTIONS), Rule.entries.filter { !it.defaultOn })
         assertTrue(rules.isOn(Rule.HOME_LIMIT))
     }
 
@@ -101,6 +101,31 @@ class BlockingRulesTest {
         // The group off: Home is free, with no limit either.
         assertFalse(BlockingRules().withMode(Group.HOME, GroupMode.OFF).homeLimited)
         assertFalse(BlockingRules().withMode(Group.HOME, GroupMode.ON).homeLimited)
+    }
+
+    @Test
+    fun theSuggestionsGuardNeedsHomeConsultableAndItsOwnSwitchOn() {
+        // Off by default: the feed is left alone until the user, or a test, asks for it.
+        assertFalse(BlockingRules().homeGuardsSuggestions)
+        val on = BlockingRules().with(Rule.HOME_SUGGESTIONS, true)
+        assertTrue(on.homeGuardsSuggestions)
+        // It does not depend on the limit at « Vous êtes à jour »: each one works alone.
+        assertTrue(on.with(Rule.HOME_LIMIT, false).homeGuardsSuggestions)
+        assertTrue(on.homeLimited)
+        // Home blocked: there is no feed to guard.
+        assertFalse(on.with(Rule.HOME, true).homeGuardsSuggestions)
+        // A group switched off is free, switched on means every rule in it, Home blocked included.
+        assertFalse(on.withMode(Group.HOME, GroupMode.OFF).homeGuardsSuggestions)
+        assertFalse(on.withMode(Group.HOME, GroupMode.ON).homeGuardsSuggestions)
+    }
+
+    @Test
+    fun theSuggestionsGuardIsStoredAsAnEnabledRule() {
+        val on = BlockingRules().with(Rule.HOME_SUGGESTIONS, true)
+        assertEquals(setOf("HOME_SUGGESTIONS"), on.enabledNames())
+        assertTrue(BlockingRules.fromNames(emptyList(), enabledNames = listOf("HOME_SUGGESTIONS")).homeGuardsSuggestions)
+        // Switched back to its default, nothing is kept.
+        assertEquals(emptySet<String>(), on.with(Rule.HOME_SUGGESTIONS, false).enabledNames())
     }
 
     @Test

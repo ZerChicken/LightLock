@@ -37,6 +37,15 @@ enum class Rule(val group: Group, val defaultOn: Boolean = true) {
      */
     HOME_LIMIT(Group.HOME),
 
+    /**
+     * With Home consultable, the feed goes back to its top as soon as something no account you follow put
+     * there shows in it: a suggested post (its header carries a « Suivre » button) or a strip of Reels.
+     * Only meaningful while [HOME] is off. Off by default until the test on the A23 has confirmed it
+     * (D13): a signal that also showed on a post you do follow would send the feed back to its top again
+     * and again.
+     */
+    HOME_SUGGESTIONS(Group.HOME, defaultOn = false),
+
     /** The Reels tab sends the user to Messages. */
     REELS(Group.REELS),
 
@@ -88,6 +97,9 @@ data class BlockingRules(
 
     /** Home is consultable and the feed stops at « Vous êtes à jour ». */
     val homeLimited: Boolean get() = !isOn(Rule.HOME) && isOn(Rule.HOME_LIMIT)
+
+    /** Home is consultable and the feed goes back to its top when a suggestion or a strip of Reels shows. */
+    val homeGuardsSuggestions: Boolean get() = !isOn(Rule.HOME) && isOn(Rule.HOME_SUGGESTIONS)
 
     fun with(rule: Rule, on: Boolean): BlockingRules =
         copy(overrides = if (on == rule.defaultOn) overrides - rule else overrides + (rule to on))

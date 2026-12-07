@@ -90,6 +90,7 @@ fun BlockingScreen(
                 RuleRow(Rule.HOME, R.string.rule_home_title, enabled)
                 // The limit means something only while Home can be consulted.
                 RuleRow(Rule.HOME_LIMIT, R.string.rule_home_limit_title, enabled && !rules.ownSwitch(Rule.HOME), indent = true)
+                RuleRow(Rule.HOME_SUGGESTIONS, R.string.rule_home_suggestions_title, enabled && !rules.ownSwitch(Rule.HOME), indent = true)
             }
             GroupBlock(Group.REELS, R.string.group_reels, 2) { enabled ->
                 RuleRow(Rule.REELS, R.string.rule_reels_title, enabled)

@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.engine.Engine
+import io.github.zerchicken.lightlock.engine.FeedSuggestion
 import io.github.zerchicken.lightlock.engine.LaunchOutcome
 import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
@@ -125,10 +126,13 @@ internal class EngineHost(
                         }
                     }
                     if (engine.wantsFeedScroll(now)) {
-                        val top = feedMarkerTop()
+                        val look = lookAtFeed()
                         val limit = feedLimit()
-                        val move = engine.onFeedScrolled(top, limit, now)
-                        note("feed") { "top=${top ?: "none"} limit=$limit ${engine.feedState()}" }
+                        val move = engine.onFeedScrolled(look.markerTop, limit, now, look.suggestion)
+                        note("feed") {
+                            "top=${look.markerTop ?: "none"} limit=$limit sugg=${look.suggestion ?: "none"} " +
+                                engine.feedState()
+                        }
                         perform(move)
                     }
                     return
@@ -423,28 +427,53 @@ internal class EngineHost(
         return best
     }
 
-    /** Top edge on screen of the « Vous êtes à jour » marker if it is showing, otherwise null. */
-    private fun feedMarkerTop(): Int? {
-        val root = instagramRoot() ?: return null
+    /** What one look at the Home feed found: the marker's top edge, and what the algorithm put in it. */
+    private class FeedLook(val markerTop: Int?, val suggestion: FeedSuggestion?)
+
+    /**
+     * One look at the Home feed, by view id (targeted searches, no walk of the tree): the marker if the
+     * limit is on, then the suggestions if their guard is on, in the order of [FEED_SUGGESTION_RESOURCES]
+     * and stopping at the first one visible. Only a view that shows counts ([findVisible]): the feed
+     * stays in the tree, off screen, while another tab is shown.
+     */
+    private fun lookAtFeed(): FeedLook {
+        val root = instagramRoot() ?: return FeedLook(null, null)
         try {
-            for (resource in FEED_END_RESOURCES) {
-                val node = findVisible(root, resource) ?: continue
-                try {
-                    node.getBoundsInScreen(bounds)
-                    if (!feedMarkerReported) {
-                        feedMarkerReported = true
-                        diagnostics?.invoke("limite : marqueur « à jour » vu")
-                    }
-                    return bounds.top
-                } finally {
-                    recycle(node)
-                }
-            }
-            feedMarkerReported = false
-            return null
+            val markerTop = if (engine.looksForMarker) markerTop(root) else null
+            val suggestion = if (engine.looksForSuggestions) suggestionIn(root) else null
+            return FeedLook(markerTop, suggestion)
         } finally {
             recycle(root)
         }
+    }
+
+    /** Top edge on screen of the « Vous êtes à jour » marker if it is showing, otherwise null. */
+    private fun markerTop(root: AccessibilityNodeInfo): Int? {
+        for (resource in FEED_END_RESOURCES) {
+            val node = findVisible(root, resource) ?: continue
+            try {
+                node.getBoundsInScreen(bounds)
+                if (!feedMarkerReported) {
+                    feedMarkerReported = true
+                    diagnostics?.invoke("limite : marqueur « à jour » vu")
+                }
+                return bounds.top
+            } finally {
+                recycle(node)
+            }
+        }
+        feedMarkerReported = false
+        return null
+    }
+
+    /** The first suggestion showing in the feed, otherwise null. */
+    private fun suggestionIn(root: AccessibilityNodeInfo): FeedSuggestion? {
+        for ((resource, suggestion) in FEED_SUGGESTION_RESOURCES) {
+            val node = findVisible(root, resource) ?: continue
+            recycle(node)
+            return suggestion
+        }
+        return null
     }
 
     /** The line the marker may not rise above: half way up the screen. */
@@ -594,6 +623,20 @@ internal class EngineHost(
         val FEED_END_RESOURCES = arrayOf(
             "$PACKAGE:id/end_of_feed_demarcator_container",
             "$PACKAGE:id/end_of_feed_demarcator_title",
+        )
+
+        /**
+         * What tells, in the Home feed, that the algorithm and not an account the user follows chose what is
+         * showing (D13). All three were seen in the snapshots of the A23 (Instagram 457), offline only:
+         * `clips_items_view` and `clips_header_title` are the strip of Reels (and its title) that comes in
+         * after « Vous êtes à jour », `inline_follow_button` the « Suivre » of the header of a suggested or
+         * sponsored post. Whether a collaboration post of a followed account carries it too is not known
+         * (hence the rule is off by default). Checked in this order, the strip of Reels first.
+         */
+        val FEED_SUGGESTION_RESOURCES = arrayOf(
+            "$PACKAGE:id/clips_items_view" to FeedSuggestion.REELS_SHELF,
+            "$PACKAGE:id/clips_header_title" to FeedSuggestion.REELS_SHELF,
+            "$PACKAGE:id/inline_follow_button" to FeedSuggestion.SUGGESTED_POST,
         )
 
         /** Full resource names of the tab bar items, built once: a look at the bar asks for several. */

@@ -29,6 +29,19 @@ sealed interface Move {
     data object Leave : Move
 }
 
+/**
+ * Something in the Home feed that no account the user follows put there, as the host saw it by view id
+ * (never by text): the way the feed goes from the posts they chose to what the algorithm picked, and
+ * from there to Reels (D13).
+ */
+enum class FeedSuggestion {
+    /** A strip of Reels inside the feed (`clips_items_view`): what LightLock blocks everywhere else. */
+    REELS_SHELF,
+
+    /** A post whose header carries a « Suivre » button (`inline_follow_button`): suggested, or sponsored. */
+    SUGGESTED_POST,
+}
+
 /** How a launch (Instagram opened, see [Engine.onMainWindowShown]) ended. */
 enum class LaunchOutcome {
     /** Messages was selected. */
@@ -559,36 +572,49 @@ class Engine(
         return if (act(now)) Move.Back else Move.None
     }
 
+    /** Whether the host should look for the end-of-feed marker: Home is consultable and limited. */
+    val looksForMarker: Boolean get() = rules.homeLimited
+
+    /** Whether the host should look for suggested posts and strips of Reels in the feed (D13). */
+    val looksForSuggestions: Boolean get() = rules.homeGuardsSuggestions
+
     /**
-     * Whether the host should look for the end-of-feed marker on this scroll of a list: Home is shown,
-     * consultable and limited. Asked at most every [feedCheckMs], since each look is a call into Instagram.
+     * Whether the host should look at the Home feed on this scroll of a list: Home is shown, consultable,
+     * and the marker or the suggestions are watched ([looksForMarker], [looksForSuggestions]). Asked at
+     * most every [feedCheckMs], since each look is a call into Instagram.
      */
     fun wantsFeedScroll(now: Long): Boolean {
-        if (!rules.homeLimited) return false
+        if (!looksForMarker && !looksForSuggestions) return false
         return when (currentTab) {
             Tab.HOME -> now - lastFeedCheckAt >= feedCheckMs
             // The tab is not known (a tab bar with none selected, which Instagram can keep for a long time): the
-            // marker is the proof that Home is showing, so it is looked for, less often.
-            null -> now - lastFeedCheckAt >= unknownFeedCheckMs
+            // marker is the proof that Home is showing, so it is looked for, less often. A suggestion proves
+            // nothing (a « Suivre » button shows on profiles too): without the marker there is nothing to look for.
+            null -> looksForMarker && now - lastFeedCheckAt >= unknownFeedCheckMs
             else -> false
         }
     }
 
     /**
-     * The result of the host's look for the « Vous êtes à jour » marker: [markerTop] is its top edge on
-     * screen, null if it is not showing, and [limit] the line it must not rise above. Past the line the
-     * Home tab is refreshed; the user is not counted against the breaker, since they are the cause.
-     * The marker exists on the Home feed only: seen while the tab is unknown, it tells that Home is showing.
+     * The result of the host's look at the Home feed: [markerTop] is the top edge on screen of the
+     * « Vous êtes à jour » marker, null if it is not showing, and [limit] the line it must not rise above;
+     * [suggestion] is what the algorithm put in the feed and that shows, null if nothing does. Past the line,
+     * or with a suggestion showing, the Home tab is refreshed (it comes back to its top and reloads); the
+     * user is not counted against the breaker, since they are the cause. The marker exists on the Home feed
+     * only: seen while the tab is unknown, it tells that Home is showing; a suggestion tells nothing and
+     * counts on the Home tab only.
      */
-    fun onFeedScrolled(markerTop: Int?, limit: Int, now: Long): Move {
+    fun onFeedScrolled(markerTop: Int?, limit: Int, now: Long, suggestion: FeedSuggestion? = null): Move {
         lastFeedCheckAt = now
-        if (markerTop == null) return Move.None
-        if (currentTab == null) currentTab = Tab.HOME
-        // While a refresh is under way the feed travels up and is reloaded: what is seen then says nothing
-        // about the list that will be there.
-        if (now - lastFeedRefreshAt >= feedRefreshCooldownMs) noteMarkerSeen(now)
-        if (markerTop >= limit) return Move.None
-        return refreshFeed(now)
+        if (markerTop != null) {
+            if (currentTab == null) currentTab = Tab.HOME
+            // While a refresh is under way the feed travels up and is reloaded: what is seen then says nothing
+            // about the list that will be there.
+            if (now - lastFeedRefreshAt >= feedRefreshCooldownMs) noteMarkerSeen(now)
+            if (markerTop < limit) return refreshFeed(now)
+        }
+        if (suggestion != null && looksForSuggestions && currentTab == Tab.HOME) return refreshFeed(now)
+        return Move.None
     }
 
     /** Whether the host should pass on the index fields of the Home feed's vertical scrolls: free to read. */

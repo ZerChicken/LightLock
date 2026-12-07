@@ -1347,4 +1347,163 @@ class EngineTest {
         }
         assertFalse(engine.isPaused(at))
     }
+
+    // ---- Suggestions and Reels in the Home feed (D13)
+
+    private val guarded = BlockingRules().with(Rule.HOME_SUGGESTIONS, true)
+
+    private fun engineOnGuardedHome(rules: BlockingRules = guarded): Engine {
+        val engine = Engine()
+        engine.rules = rules
+        engine.onTabSelected(home, 0, 0)
+        return engine
+    }
+
+    @Test
+    fun theSuggestionsGuardIsOffByDefaultAndTheFeedIsNotLookedAtForIt() {
+        val engine = Engine()
+        engine.onTabSelected(home, 0, 0)
+        assertFalse(engine.looksForSuggestions)
+        assertTrue(engine.looksForMarker)
+        // Even if the host passed a signal, nothing happens while the rule is off.
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 6_000, FeedSuggestion.REELS_SHELF))
+    }
+
+    @Test
+    fun aSuggestedPostShowingSendsTheFeedBackToItsTop() {
+        val engine = engineOnGuardedHome()
+        assertTrue(engine.looksForSuggestions)
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.SUGGESTED_POST))
+    }
+
+    @Test
+    fun aStripOfReelsInTheFeedSendsItBackToItsTopToo() {
+        val engine = engineOnGuardedHome()
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.REELS_SHELF))
+    }
+
+    @Test
+    fun aFeedWithNoSuggestionInSightIsLeftAlone() {
+        val engine = engineOnGuardedHome()
+        var at = 1_000L
+        repeat(10) {
+            assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, at, null))
+            at += 400
+        }
+    }
+
+    @Test
+    fun theSuggestionsAreLookedForOnlyOnTheHomeTab() {
+        val engine = engineOnGuardedHome()
+        engine.onTabSelected(profile, 5_000, 5_000)
+        // A « Suivre » button on a profile page proves nothing about the feed.
+        assertFalse(engine.wantsFeedScroll(10_000))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 10_000, FeedSuggestion.SUGGESTED_POST))
+        engine.onTabSelected(search, 11_000, 11_000)
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 12_000, FeedSuggestion.REELS_SHELF))
+    }
+
+    @Test
+    fun withHomeBlockedThereIsNoFeedToGuard() {
+        val engine = Engine()
+        engine.rules = guarded.with(Rule.HOME, true)
+        assertFalse(engine.looksForSuggestions)
+        assertFalse(engine.looksForMarker)
+        engine.onTabSelected(home, 0, 0)
+        assertFalse(engine.wantsFeedScroll(10_000))
+    }
+
+    @Test
+    fun theSuggestionsGuardWorksWithTheLimitAtTheMarkerSwitchedOff() {
+        val engine = engineOnGuardedHome(guarded.with(Rule.HOME_LIMIT, false))
+        assertFalse(engine.looksForMarker)
+        assertTrue(engine.looksForSuggestions)
+        assertTrue(engine.wantsFeedScroll(3_000))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.SUGGESTED_POST))
+        // The index net is the limit's: it stays quiet without it.
+        assertFalse(engine.wantsFeedMoves())
+    }
+
+    @Test
+    fun whileTheTabIsUnknownASuggestionProvesNothingSoTheGuardAloneDoesNotLook() {
+        val engine = engineWithUnknownTab()
+        engine.rules = guarded.with(Rule.HOME_LIMIT, false)
+        assertFalse(engine.wantsFeedScroll(3_000))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.SUGGESTED_POST))
+        assertNull(engine.currentTab)
+    }
+
+    @Test
+    fun whileTheTabIsUnknownTheLimitStillLooksForTheMarkerAndAsksForNoSuggestionAsProof() {
+        val engine = engineWithUnknownTab()
+        engine.rules = guarded
+        assertTrue(engine.wantsFeedScroll(3_000))
+        // Only the marker says that Home is showing; a suggestion seen without it changes nothing.
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.SUGGESTED_POST))
+        assertNull(engine.currentTab)
+        assertEquals(Move.None, engine.onFeedScrolled(1_900, 1_150, 4_000))
+        assertEquals(Tab.HOME, engine.currentTab)
+    }
+
+    @Test
+    fun theFeedIsLookedAtEvery300MsAndRefreshedAtMostEvery2Seconds() {
+        val engine = engineOnGuardedHome()
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 1_000, FeedSuggestion.SUGGESTED_POST))
+        assertFalse(engine.wantsFeedScroll(1_200))
+        assertTrue(engine.wantsFeedScroll(1_300))
+        // The refresh is bringing the feed up: what the next looks see is the old feed on its way out.
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 1_300, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 2_900, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 3_100, FeedSuggestion.SUGGESTED_POST))
+    }
+
+    @Test
+    fun aSuggestionSeenWhileTheMarkerIsStillBelowTheLimitRefreshesAtOnce() {
+        // Replay of ENG-ACC-01 on the A23 (build 51, t = 35 s): the « Vous êtes à jour » unit stood at 1 212 px
+        // on a 2 408 px screen, just under the limit of 1 204 px, and the first suggested post (its header,
+        // with a « Suivre » button) was already peeking in under it. The marker alone would have waited
+        // for the user to scroll another few pixels.
+        val engine = engineOnGuardedHome()
+        assertEquals(Move.None, engine.onFeedScrolled(1_212, 1_204, 1_000))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(1_212, 1_204, 3_000, FeedSuggestion.SUGGESTED_POST))
+    }
+
+    @Test
+    fun theMarkerAndASuggestionSeenTogetherCauseOneRefreshOnly() {
+        val engine = engineOnGuardedHome()
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(900, 1_204, 3_000, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.None, engine.onFeedScrolled(900, 1_204, 3_400, FeedSuggestion.SUGGESTED_POST))
+    }
+
+    @Test
+    fun aRefreshBySuggestionForgetsWhatWasLearntAboutTheMarker() {
+        val engine = engineOnGuardedHome()
+        engine.onFeedMoved(4, 8, 37, 900)
+        engine.onFeedScrolled(2_050, 1_204, 1_000)
+        assertEquals(8, engine.markerBound)
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(2_050, 1_204, 3_000, FeedSuggestion.REELS_SHELF))
+        assertEquals(-1, engine.markerBound)
+    }
+
+    @Test
+    fun theRefreshBySuggestionIsNotCountedAgainstTheBreaker() {
+        val engine = engineOnGuardedHome()
+        var at = 1_000L
+        repeat(8) {
+            assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_204, at, FeedSuggestion.SUGGESTED_POST))
+            at += 2_100
+        }
+        assertFalse(engine.isPaused(at))
+        // And the tabs still answer: a tap on Reels is redirected.
+        assertEquals(click, engine.onTabSelected(reels, at + 1_000, at + 1_000))
+    }
+
+    @Test
+    fun aViewerOpenedAfterARefreshBySuggestionIsStillWatchedOnce() {
+        val engine = engineOnGuardedHome()
+        engine.onFeedScrolled(null, 1_204, 1_000, FeedSuggestion.SUGGESTED_POST)
+        assertEquals(Move.None, engine.onPagerScrolled("clips_viewer_view_pager", 0, 0, -1, true, 3_000))
+        assertEquals(Move.Back, engine.onPagerScrolled("clips_viewer_view_pager", 0, 1, 8, true, 5_000))
+    }
 }
