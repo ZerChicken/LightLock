@@ -28,7 +28,7 @@ class CaseLoaderTest {
     fun shippedAssetHasAllCasesWithUniqueIds() {
         // Gradle runs unit tests from the module directory.
         val cases = CaseLoader.parse(File("src/dev/assets/cases.json").readText(Charsets.UTF_8))
-        assertEquals(109, cases.size)
+        assertEquals(111, cases.size)
         assertEquals(cases.size, cases.map { it.id }.toSet().size)
         assertTrue(cases.all { it.scenario.isNotEmpty() && it.category.isNotEmpty() && it.priority.isNotEmpty() })
         assertTrue(cases.any { it.id == "REE-03" })
