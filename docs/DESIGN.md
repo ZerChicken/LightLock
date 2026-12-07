@@ -52,10 +52,10 @@ Paquet `engine` (logique pure, temps explicite, testé par rejeu d'extraits du A
 
 ## YouTube Shorts (0.19)
 
-Même principe qu'Instagram, retombée sur l'Accueil de YouTube : paquet `engine` (`ShortsEngine`, logique pure) et `ShortsHost` (hôte Android), un seul Retour comme geste. **Rien de mesuré sur le A23** : les identifiants viennent d'autres bloqueurs libres, la dev et son test automatique servent à les vérifier (voir `docs/OBSERVATIONS.md` quand les premiers enregistrements seront là).
+Même principe qu'Instagram, retombée sur l'Accueil de YouTube : paquet `engine` (`ShortsEngine`, logique pure) et `ShortsHost` (hôte Android), un seul Retour comme geste. **Mesuré en partie sur le A23** (YouTube 21.49, build 46, voir `docs/OBSERVATIONS.md`) : la barre `pivot_bar` (quatre boutons sans id), le lecteur `reel_player_page_container` et le défilement de `reel_recycler` sont confirmés, et « un seul short » a marché. L'appui sur l'onglet Shorts avec le moteur actif et les entrées par l'étagère de l'Accueil, un lien ou un ami restent à vérifier.
 
 - **Signaux** : les mêmes cinq types d'événements que pour Instagram ; YouTube en utilise trois (clic, fenêtre, défilement). Le service écoute les paquets des applis dont l'interrupteur est sur marche (`watchedPackages`, `serviceInfo.packageNames` changé à l'exécution) ; chaque événement va à l'hôte de son paquet (`BlockingHosts`).
-- **Le lecteur** : cherché par id de vue (`reel_player_page_container`, `reel_watch_player`, `reel_watch_fragment_root`, `shorts_video_pager`, une vue visible suffit). `reel_recycler` et `shorts_container` existent aussi dans les étagères de l'Accueil : ils ne prouvent rien. La recherche (4 appels au plus) a lieu 250 ms après un clic ou un changement de fenêtre, pendant 2,5 s au plus, et s'arrête dès que le lecteur est vu ; avant chaque Retour, une dernière fois.
+- **Le lecteur** : cherché par id de vue (`reel_player_page_container`, `reel_watch_player`, `reel_watch_fragment_root`, `shorts_video_pager`, une vue visible suffit ; seul le premier est vu sur le A23, les trois autres viennent d'autres bloqueurs). `reel_recycler` et `shorts_container` existent aussi dans les étagères de l'Accueil : ils ne prouvent rien. La recherche (4 appels au plus) a lieu 250 ms après un clic ou un changement de fenêtre, pendant 2,5 s au plus, et s'arrête dès que le lecteur est vu ; avant chaque Retour, une dernière fois.
 - **Onglet Shorts** : YouTube n'expose pas d'identifiant propre à l'onglet (et le libellé ne se lit pas). Un clic dont la source est sous `pivot_bar` (jusqu'à 5 niveaux) ou centrée dans le bas de l'écran (au-delà de 88 % de la hauteur) est un appui sur la barre ; un lecteur qui apparaît dans les 2,5 s qui suivent est l'onglet, refermé s'il est encore là 250 ms plus tard (l'Accueil tapé depuis un lecteur le laisse à l'écran un instant : un Retour le ferait quitter YouTube). Retour depuis l'onglet Shorts ramène à l'Accueil.
 - **Un seul short** : un lecteur ouvert autrement (étagère, lien, message) est permis. Un défilement vertical d'un conteneur dont l'id commence par `reel_` ou `shorts_`, lecteur visible, avec un index de page ≥ 1 (ou sans index), plus de 0,7 s après l'ouverture, déclenche Retour ; les événements du lecteur qui se ferme sont ignorés 2 s. Si la façon d'entrer n'est pas reconnue, c'est cette règle qui reste : le premier défilement referme.
 - **Disjoncteur et reprise** : même disjoncteur (4 actions en 3 s, pause de 15 s, message). Un Retour qui laisse le lecteur à l'écran est répété une fois après 0,9 s.
@@ -77,7 +77,7 @@ Même principe qu'Instagram, retombée sur l'Accueil de YouTube : paquet `engine
 | D9 | Overlay anti-flash | Absent, sans réglage expérimental |
 | D10 | Blend | Bloqué ; repli : « un seul reel » (pas écrit) |
 | D11 | Accueil | Consultable par défaut (0.13 ; bloqué jusqu'en 0.12), avec un arrêt du fil à « Vous êtes à jour » (second interrupteur, actif par défaut) ; « Accueil bloqué » renvoie vers Messages |
-| D12 | Shorts de YouTube | Onglet refermé (Retour, retombée sur l'Accueil de YouTube), un seul short pour ceux ouverts ailleurs (0.19, non mesuré) |
+| D12 | Shorts de YouTube | Onglet refermé (Retour, retombée sur l'Accueil de YouTube), un seul short pour ceux ouverts ailleurs (0.19 ; lecteur, pager et « un seul short » mesurés, onglet à rejouer) |
 
 ## Risques ouverts
 
@@ -88,7 +88,7 @@ Même principe qu'Instagram, retombée sur l'Accueil de YouTube : paquet `engine
 5. **Encart « Vous êtes à jour »** : id et position mesurés (build 28) ; reste à voir ce que l'utilisateur ressent pendant l'actualisation (ACC-01, ACC-02, P11) et si la moitié d'écran est la bonne limite.
 6. **Règle de l'Explorer** : elle se déclenche sur un clic dans la grille (ids `layout_container`, `grid_card_layout_container`, `image_preview`, `image_button`, ou sans id), qui servent peut-être à d'autres écrans de la recherche.
 7. **Pas couvert** faute de mesures : reels des demandes (D3), Meta AI (D7), Blend, disposition d'onglets classique.
-8. **Shorts de YouTube non mesurés** (0.19) : tous les identifiants (lecteur, barre, pager) et la détection de l'appui sur l'onglet viennent d'ailleurs. À vérifier avec le test automatique YouTube de la dev (`AUTO-YT-SCAN`, `AUTO-YT-ENG-SHORTS`), puis à corriger d'après les snapshots.
+8. **Shorts de YouTube, mesurés en partie** (0.19) : lecteur, barre et pager confirmés sur le A23. **Reste** : l'appui par geste sur l'onglet Shorts n'a produit aucun `TYPE_VIEW_CLICKED` au premier passage (test faussé par son état de départ) ; si le rejeu du test corrigé (`AUTO-YT-ENG-SHORTS`) confirme que la barre ne signale pas cet appui, la reconnaissance de l'onglet est à refaire sur un autre signal, et « un seul short » reste le filet. Les entrées par l'étagère de l'Accueil, un lien ou un ami se voient avec `AUTO-YT-SCAN` (défilement de l'Accueil) puis un enregistrement libre.
 
 ## Distribution
 

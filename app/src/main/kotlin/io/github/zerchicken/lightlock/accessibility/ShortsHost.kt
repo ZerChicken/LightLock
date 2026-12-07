@@ -25,8 +25,9 @@ import io.github.zerchicken.lightlock.rules.RulesStore
  * most, ended as soon as the player is seen), and, once a player is known to be open, at a scroll that looks like
  * the Shorts pager. Before every Back the player is looked for once more: Back from Home would leave YouTube.
  *
- * The ids are those other open-source blockers use, not yet measured on a device of the project: the
- * development edition traces what it sees so that they can be corrected.
+ * The bar (`pivot_bar`), the player (`reel_player_page_container`) and the pager (`reel_recycler`) are measured on the
+ * A23 (YouTube 21.49, see docs/OBSERVATIONS.md); the other player ids are those other open-source blockers use. The
+ * development edition traces what it sees so that the rest can be checked.
  */
 internal class ShortsHost(
     private val service: AccessibilityService,
@@ -247,9 +248,9 @@ internal class ShortsHost(
         val PACKAGE = App.YOUTUBE.packageName
 
         /**
-         * Views that only the Shorts player has, as other open-source blockers report them (not yet seen on the
-         * project's device). The shelves of Home use `reel_recycler` and `shorts_container` too, so those are no
-         * sign of a player.
+         * Views that only the Shorts player has. The first is the one seen on the A23 (21.49); the others are what
+         * other open-source blockers report, kept as a fallback for other versions. The shelves of Home may use
+         * `reel_recycler` and `shorts_container` too, so those are no sign of a player.
          */
         val PLAYER_RESOURCES = arrayOf(
             "reel_player_page_container",

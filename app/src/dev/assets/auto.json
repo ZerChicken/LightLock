@@ -284,7 +284,11 @@
     "case": "ENG-YT-01",
     "actions": [
      "await",
-     "wait:3000",
+     "toMain",
+     "bar:0",
+     "wait:2000",
+     "expect:noview=reel_player_page_container@3000",
+     "expect:view=youtube_logo@3000",
      "snapshot"
     ]
    },
@@ -293,10 +297,11 @@
     "actions": [
      "rules:default",
      "bar:1",
-     "wait:1800",
+     "wait:3000",
      "snapshot",
      "expect:view=pivot_bar@3000",
-     "expect:noview=reel_player_page_container@3000"
+     "expect:noview=reel_player_page_container@3000",
+     "expect:view=youtube_logo@3000"
     ]
    },
    {
@@ -305,14 +310,30 @@
      "rules:default,SHORTS_TAB=off",
      "bar:1",
      "wait:2500",
-     "snapshot",
+     "expect:view=reel_player_page_container@3000",
      "swipe:up",
      "wait:2000",
      "snapshot",
-     "expect:view=pivot_bar@3000",
      "expect:noview=reel_player_page_container@3000",
-     "bar:0",
+     "expect:view=youtube_logo@3000"
+    ]
+   },
+   {
+    "case": "ENG-YT-04",
+    "actions": [
+     "rules:default,SHORTS_TAB=off,ONE_SHORT=off",
+     "bar:1",
+     "wait:2500",
+     "expect:view=reel_player_page_container@3000",
+     "swipe:up",
      "wait:1500",
+     "swipe:up",
+     "wait:1500",
+     "snapshot",
+     "expect:view=reel_player_page_container@3000",
+     "bar:0",
+     "wait:2000",
+     "expect:noview=reel_player_page_container@3000",
      "rules:default"
     ]
    }
@@ -694,7 +715,9 @@
     "case": "SCAN-YT-HOME",
     "actions": [
      "launch",
-     "wait:2000",
+     "toMain",
+     "bar:0",
+     "wait:2500",
      "snapshot",
      "swipe:up",
      "wait:1500",
@@ -702,6 +725,14 @@
      "swipe:up",
      "wait:1500",
      "snapshot",
+     "swipe:up",
+     "wait:1500",
+     "snapshot",
+     "swipe:up",
+     "wait:1500",
+     "snapshot",
+     "swipe:down",
+     "swipe:down",
      "swipe:down",
      "swipe:down",
      "wait:1000"
@@ -711,6 +742,7 @@
     "case": "SCAN-YT-SHORTS",
     "actions": [
      "launch",
+     "toMain",
      "bar:1",
      "wait:2500",
      "snapshot",

@@ -233,9 +233,11 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
     }
 
     /**
-     * Taps the item of the bottom bar. YouTube's bar is found by its view id and its child at [index] is tapped at the
-     * centre; if the bar or the child cannot be found the tap goes where that item would be in a bar of five items,
-     * which the `via` of the action line says (`barGuess`).
+     * Taps the item of the bottom bar. YouTube's bar is found by its view id; its items are the children of the first
+     * node below it that has more than one (on the A23 the bar holds a single LinearLayout, whose children are the
+     * buttons: the first run took that wrapper for the item and tapped the middle of the bar). The item at [index] is
+     * tapped at its centre. If the bar or the item cannot be found the tap goes where that item would be in a bar of
+     * [BAR_ITEMS] equal items, which the `via` of the action line says (`barGuess`).
      */
     private suspend fun barItem(index: Int): Outcome {
         if (app != App.YOUTUBE) return Outcome(false, why = "noBar")
@@ -246,17 +248,10 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
             val bar = tabIds().firstNotNullOfOrNull { find(root, it) }
             if (bar != null) {
                 try {
-                    val child = if (index < bar.childCount) bar.getChild(index) else null
-                    if (child != null) {
-                        try {
-                            val b = NodeSupport.bounds(child)
-                            if (!b.isEmpty) {
-                                x = b.exactCenterX()
-                                y = b.exactCenterY()
-                            }
-                        } finally {
-                            NodeSupport.recycle(child)
-                        }
+                    val center = itemCenter(bar, index)
+                    if (center != null) {
+                        x = center.first
+                        y = center.second
                     }
                 } finally {
                     NodeSupport.recycle(bar)
@@ -269,6 +264,33 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
         val py = y
         if (px != null && py != null) return tapPx(px, py, "bar")
         return tapPx(width() * (index + 0.5f) / BAR_ITEMS, height() * BAR_GUESS_Y, "barGuess")
+    }
+
+    /** The centre of the [index]-th item of [bar], or null when it has none. [bar] stays the caller's to recycle. */
+    private fun itemCenter(bar: AccessibilityNodeInfo, index: Int): Pair<Float, Float>? {
+        var holder = bar
+        var owned = false
+        try {
+            // Unwrap: a node with a single child is a wrapper, the items are the children of the first node with several.
+            var depth = 0
+            while (holder.childCount == 1 && depth < MAX_BAR_WRAPPERS) {
+                val inner = holder.getChild(0) ?: return null
+                if (owned) NodeSupport.recycle(holder)
+                holder = inner
+                owned = true
+                depth++
+            }
+            if (index >= holder.childCount) return null
+            val item = holder.getChild(index) ?: return null
+            try {
+                val b = NodeSupport.bounds(item)
+                return if (b.isEmpty) null else Pair(b.exactCenterX(), b.exactCenterY())
+            } finally {
+                NodeSupport.recycle(item)
+            }
+        } finally {
+            if (owned) NodeSupport.recycle(holder)
+        }
     }
 
     private suspend fun click(id: String): Outcome = when (val located = clickNow(id)) {
@@ -382,7 +404,9 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
 
     private companion object {
         const val MAX_BACKS = 6
-        const val BAR_ITEMS = 5
+        /** Items of YouTube's bottom bar on the A23 (21.49): Home, Shorts, Create, and a fourth. Only a fallback. */
+        const val BAR_ITEMS = 4
+        const val MAX_BAR_WRAPPERS = 3
         const val BAR_GUESS_Y = 0.93f
         const val POLL_MS = 100L
         const val OUT_STREAK = 5
