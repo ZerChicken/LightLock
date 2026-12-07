@@ -2,6 +2,19 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.20
+
+Le fil de l'Accueil d'Instagram revient en haut devant les suggestions.
+
+- **Le problème** : après « Vous êtes à jour », Instagram continue avec des publications suggérées, des publicités, puis un bandeau de Reels du fil. C'est ce qui redonne envie de défiler, et le fil finit par ne montrer que des reels. La limite de 0.8 ne voit que l'encart, qui sort de l'arbre dès qu'il quitte l'écran, et un fil rouvert déjà sous l'encart ne l'a jamais montré.
+- **Nouvelle règle « Retour en haut devant les suggestions »** (groupe Accueil, **coupée par défaut** tant que le test du A23 ne l'a pas confirmée) : à chaque regard sur l'Accueil (après un défilement, au plus toutes les 300 ms, comme pour l'encart), l'hôte cherche par id de vue `clips_items_view`, `clips_header_title` (bandeau de Reels) et `inline_follow_button` (« Suivre » dans l'en-tête d'une publication suggérée), et ne garde que les vues visibles. Vu : même actualisation que la limite (deux appuis sur l'onglet Accueil), délai de 2 s, pas comptée pour le disjoncteur. Indépendante de la limite : l'une, l'autre ou les deux.
+- **Moteur** : `FeedSuggestion` (`REELS_SHELF`, `SUGGESTED_POST`), `Engine.looksForSuggestions`, `onFeedScrolled(…, suggestion)`, `Rule.HOME_SUGGESTIONS`, `BlockingRules.homeGuardsSuggestions`. Côté hôte, `lookAtFeed()` lit la racine une seule fois pour l'encart et les suggestions. La ligne `feed` du journal porte `sugg=`.
+- **Mesuré hors ligne seulement** (371 snapshots du fil, builds 15 à 40, Instagram 457.0.0.55.73) : voir `docs/OBSERVATIONS.md`. `inline_follow_button` a été vu avant l'encart dans 3 snapshots (une publicité) : risque de faux positif, d'où la règle coupée par défaut.
+- **Contrainte 4 de `CLAUDE.md` étendue** : le regard sur l'Accueil cherche aussi les trois ids des suggestions (recherches ciblées par id, dans le même snapshot de racine, à la même cadence). Pas de nouveau minuteur, pas de parcours d'arbre, pas de texte lu.
+- **Limite connue** : un Accueil rouvert déjà sur une suggestion n'est vu qu'au premier défilement.
+- **Test automatique** (dev) : `ENG-ACC-03` (défiler jusqu'aux suggestions, le fil revient en haut) et `ENG-ACC-04` (fil laissé sous l'encart, Instagram quitté puis rouvert) dans `AUTO-ENG-HOME` ; nouveau parcours d'observation `AUTO-HOME-SUGG` (moteur en pause, 60 défilements avec un snapshot chacun) ; cas `ACC-03` et `ACC-04` (111 cas).
+- **Tests** : 15 nouveaux pour le moteur (désactivée par défaut, publication suggérée, bandeau de Reels, rien en vue, onglet inconnu, Accueil bloqué, limite coupée, cadence de 300 ms et délai de 2 s, rejeu d'une session du A23, encart et suggestion ensemble, disjoncteur, reel ouvert après l'actualisation), 2 pour les règles.
+
 ## 0.19
 
 Les Shorts de YouTube sont bloqués, et l'écran d'accueil a un menu par appli.
