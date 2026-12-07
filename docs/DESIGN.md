@@ -50,6 +50,18 @@ Paquet `engine` (logique pure, temps explicite, testé par rejeu d'extraits du A
 - **Service actif** : le service d'accessibilité passe au premier plan (`startForeground`, type `specialUse`) avec une notification discrète : LightLock figure dans les applications actives, et l'arrêter depuis cette liste arrête l'app (Android force l'arrêt, ce qui coupe aussi le service). Si Android refuse le démarrage depuis l'arrière-plan, il est retenté à l'ouverture de l'écran de LightLock.
 - **Évolution possible** : règles en JSON embarqué (schéma fermé : Retour, clic sur onglet, focus de la recherche, paquet Instagram uniquement) ; service dans son propre processus.
 
+## YouTube Shorts (0.19)
+
+Même principe qu'Instagram, retombée sur l'Accueil de YouTube : paquet `engine` (`ShortsEngine`, logique pure) et `ShortsHost` (hôte Android), un seul Retour comme geste. **Rien de mesuré sur le A23** : les identifiants viennent d'autres bloqueurs libres, la dev et son test automatique servent à les vérifier (voir `docs/OBSERVATIONS.md` quand les premiers enregistrements seront là).
+
+- **Signaux** : les mêmes cinq types d'événements que pour Instagram ; YouTube en utilise trois (clic, fenêtre, défilement). Le service écoute les paquets des applis dont l'interrupteur est sur marche (`watchedPackages`, `serviceInfo.packageNames` changé à l'exécution) ; chaque événement va à l'hôte de son paquet (`BlockingHosts`).
+- **Le lecteur** : cherché par id de vue (`reel_player_page_container`, `reel_watch_player`, `reel_watch_fragment_root`, `shorts_video_pager`, une vue visible suffit). `reel_recycler` et `shorts_container` existent aussi dans les étagères de l'Accueil : ils ne prouvent rien. La recherche (4 appels au plus) a lieu 250 ms après un clic ou un changement de fenêtre, pendant 2,5 s au plus, et s'arrête dès que le lecteur est vu ; avant chaque Retour, une dernière fois.
+- **Onglet Shorts** : YouTube n'expose pas d'identifiant propre à l'onglet (et le libellé ne se lit pas). Un clic dont la source est sous `pivot_bar` (jusqu'à 5 niveaux) ou centrée dans le bas de l'écran (au-delà de 88 % de la hauteur) est un appui sur la barre ; un lecteur qui apparaît dans les 2,5 s qui suivent est l'onglet, refermé s'il est encore là 250 ms plus tard (l'Accueil tapé depuis un lecteur le laisse à l'écran un instant : un Retour le ferait quitter YouTube). Retour depuis l'onglet Shorts ramène à l'Accueil.
+- **Un seul short** : un lecteur ouvert autrement (étagère, lien, message) est permis. Un défilement vertical d'un conteneur dont l'id commence par `reel_` ou `shorts_`, lecteur visible, avec un index de page ≥ 1 (ou sans index), plus de 0,7 s après l'ouverture, déclenche Retour ; les événements du lecteur qui se ferme sont ignorés 2 s. Si la façon d'entrer n'est pas reconnue, c'est cette règle qui reste : le premier défilement referme.
+- **Disjoncteur et reprise** : même disjoncteur (4 actions en 3 s, pause de 15 s, message). Un Retour qui laisse le lecteur à l'écran est répété une fois après 0,9 s.
+- **Coût** : aucun parcours d'arbre. Défilements de YouTube : rien tant qu'aucun lecteur n'est connu ouvert ; ensuite un appel pour l'id de la source, un de plus (la recherche du lecteur) si l'id ressemble au pager. Trois défilements d'autres listes d'affilée pendant un lecteur supposé ouvert déclenchent une recherche du lecteur, qui referme la session si elle ne le trouve plus.
+- **À ajouter plus tard** : une appli de plus = une entrée de `App`, ses groupes et ses règles, son hôte dans `BlockingHosts`, sa section dans `BlockingScreen`, son paquet dans les deux `accessibility_service_config.xml`, ses routes dans `auto.json`.
+
 ## Décisions (4 décembre 2026)
 
 | ID | Sujet | Décision |
@@ -65,6 +77,7 @@ Paquet `engine` (logique pure, temps explicite, testé par rejeu d'extraits du A
 | D9 | Overlay anti-flash | Absent, sans réglage expérimental |
 | D10 | Blend | Bloqué ; repli : « un seul reel » (pas écrit) |
 | D11 | Accueil | Consultable par défaut (0.13 ; bloqué jusqu'en 0.12), avec un arrêt du fil à « Vous êtes à jour » (second interrupteur, actif par défaut) ; « Accueil bloqué » renvoie vers Messages |
+| D12 | Shorts de YouTube | Onglet refermé (Retour, retombée sur l'Accueil de YouTube), un seul short pour ceux ouverts ailleurs (0.19, non mesuré) |
 
 ## Risques ouverts
 
@@ -75,6 +88,7 @@ Paquet `engine` (logique pure, temps explicite, testé par rejeu d'extraits du A
 5. **Encart « Vous êtes à jour »** : id et position mesurés (build 28) ; reste à voir ce que l'utilisateur ressent pendant l'actualisation (ACC-01, ACC-02, P11) et si la moitié d'écran est la bonne limite.
 6. **Règle de l'Explorer** : elle se déclenche sur un clic dans la grille (ids `layout_container`, `grid_card_layout_container`, `image_preview`, `image_button`, ou sans id), qui servent peut-être à d'autres écrans de la recherche.
 7. **Pas couvert** faute de mesures : reels des demandes (D3), Meta AI (D7), Blend, disposition d'onglets classique.
+8. **Shorts de YouTube non mesurés** (0.19) : tous les identifiants (lecteur, barre, pager) et la détection de l'appui sur l'onglet viennent d'ailleurs. À vérifier avec le test automatique YouTube de la dev (`AUTO-YT-SCAN`, `AUTO-YT-ENG-SHORTS`), puis à corriger d'après les snapshots.
 
 ## Distribution
 

@@ -2,6 +2,19 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.19
+
+Les Shorts de YouTube sont bloqués, et l'écran d'accueil a un menu par appli.
+
+- **Shorts** : même principe qu'Instagram, avec un retour à l'Accueil de YouTube. L'onglet Shorts est refermé dès qu'il s'affiche (règle « Onglet Shorts bloqué ») ; un short ouvert autrement (étagère de l'Accueil, lien, message d'un ami) se regarde une fois, passer au suivant le referme (règle « Un seul short »). Dans les deux cas c'est un seul Retour, précédé d'une vérification que le lecteur est toujours là (un Retour depuis l'Accueil ferait quitter YouTube), répété une fois s'il n'a pas pris, sous le même disjoncteur que le moteur d'Instagram.
+- **Moteur** : `ShortsEngine` (logique pure, temps explicite, 24 tests) et `ShortsHost` (l'hôte Android). Rien de lu à l'écran : le lecteur est reconnu par des identifiants de vues, l'onglet par le fait qu'un appui sur la barre du bas précède l'apparition du lecteur.
+- **Pas mesuré sur le A23** : les identifiants du lecteur (`reel_player_page_container`, `reel_watch_player`, `reel_watch_fragment_root`, `shorts_video_pager`), de la barre du bas (`pivot_bar`) et du pager (préfixes `reel_` et `shorts_`) viennent d'autres bloqueurs libres, pas d'un enregistrement du projet. S'ils sont faux, rien ne se passe ; la dev note ce qu'elle voit (lignes `yclk`, `ywin`, `yprobe`, `yscroll`, `ymove`) et son test automatique YouTube enregistre les écrans.
+- **Quatrième exception à « pas de polling »** (voir `CLAUDE.md`) : après un clic ou un changement de fenêtre dans YouTube, le lecteur Shorts est cherché toutes les 250 ms pendant 2,5 s au plus, jusqu'à ce qu'il soit vu ; ensuite, seulement aux défilements qui ressemblent au pager des Shorts. Hors d'un lecteur ouvert, les défilements de YouTube ne coûtent rien.
+- **Écoute** : les services écoutent `com.instagram.android` et `com.google.android.youtube`. Chaque appli a son interrupteur ; une appli coupée est retirée de la liste des paquets écoutés au moment même, et sans aucune appli le service n'écoute plus rien. Toujours les cinq mêmes types d'événements, aucune permission nouvelle.
+- **Interface** : un menu par appli (Instagram, YouTube), fermé au départ, avec « Voir plus » / « Voir moins ». Le menu ouvert contient les groupes de l'appli. Dans la dev, le bouton du test automatique de l'appli est tout en haut du menu (il n'est plus dans Outils de test > Parcours). Ajouter une appli, c'est ajouter une entrée à `App`, ses groupes et ses règles, son hôte et sa section.
+- **Test automatique YouTube** (dev) : `AUTO-YT-ENG-SHORTS` (moteur actif : onglet Shorts refermé, un seul short) et `AUTO-YT-SCAN` (moteur en pause : snapshots de l'Accueil et de l'onglet Shorts, pour mesurer les identifiants). Nouvelle action `bar:<n>` (le n-ième élément de la barre du bas ; sans la barre trouvée, un appui là où il serait). La version de YouTube est dans l'en-tête des sessions (`ytName`, `ytCode`).
+- **Tests** : 24 pour le moteur des Shorts, 2 pour les règles et les applis, 2 pour les scripts.
+
 ## 0.18
 
 Les vérifications de l'Accueil ne se perdent plus au retour d'une conversation.

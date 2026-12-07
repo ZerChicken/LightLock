@@ -17,7 +17,7 @@ android {
         // CI builds number themselves so that each one is an update of the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         // Shown in the app and written in every session header. Bumped by hand, see CHANGELOG.md.
-        versionName = "0.18"
+        versionName = "0.19"
     }
 
     // Public debug key, committed on purpose: every CI build gets the same signature, so
