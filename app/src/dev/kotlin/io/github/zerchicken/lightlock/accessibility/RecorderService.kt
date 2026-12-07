@@ -10,6 +10,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import io.github.zerchicken.lightlock.R
+import io.github.zerchicken.lightlock.engine.App
 import io.github.zerchicken.lightlock.recorder.EngineLog
 import io.github.zerchicken.lightlock.recorder.KeyCommand
 import io.github.zerchicken.lightlock.recorder.Recorder
@@ -27,19 +28,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Accessibility service restricted to Instagram (see res/xml/accessibility_service_config.xml).
+ * Accessibility service restricted to Instagram and YouTube (see res/xml/accessibility_service_config.xml).
  *
  * Three states, which exclude one another:
  * - recording (a session or an automatic test): every event type, key filter on, no blocking, so the
  *   recording shows what Instagram does on its own (except in an engine test, see [setEngineTest]);
  * - blocking (the default, while the master switch is on, see [RulesStore.enabled]): the five event
- *   types the engine needs, no key filter, same engine as the normal edition;
+ *   types the engines need, no key filter, the packages of the apps that are on, same engines as the normal edition;
  * - neither: no event type, no key filter, no work at all.
  */
 class RecorderService : AccessibilityService() {
     private val keys = VolumeKeyMapper()
     private val handler = Handler(Looper.getMainLooper())
-    private var host: EngineHost? = null
+    private var host: BlockingHosts? = null
     private var recording = false
     private var autoRun = false
     private var engineTest = false
@@ -59,6 +60,7 @@ class RecorderService : AccessibilityService() {
         ActiveNotice.attach(this)
         // The master switch: refresh() applies it now and at every change.
         scope.launch { RulesStore.enabled.collect { refresh() } }
+        scope.launch { RulesStore.disabledApps.collect { refresh() } }
         mutableConnected.value = true
     }
 
@@ -81,13 +83,13 @@ class RecorderService : AccessibilityService() {
     }
 
     /**
-     * Volume down = marker, Volume up = snapshot, only while recording and only when Instagram is in
-     * the foreground. The system gives a service about half a second to answer, so the snapshot
+     * Volume down = marker, Volume up = snapshot, only while recording and only when an app that LightLock
+     * limits is in the foreground. The system gives a service about half a second to answer, so the snapshot
      * itself (slow: one IPC call per node) is posted and never run inside this callback.
      */
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (!Recorder.isRecording) return false
-        val decision = keys.onKey(event.keyCode, event.action, event.repeatCount) { instagramInForeground() }
+        val decision = keys.onKey(event.keyCode, event.action, event.repeatCount) { limitedAppInForeground() }
         when (decision.command) {
             KeyCommand.MARKER -> Recorder.onMarker(event.eventTime)
             KeyCommand.SNAPSHOT -> handler.post { Recorder.snapshot() }
@@ -135,7 +137,7 @@ class RecorderService : AccessibilityService() {
         val blocking = RulesStore.enabled.value && !recording && !autoRun
         val engine = blocking || engineTest
         if (engine && host == null) {
-            host = EngineHost(this, diagnostics = ::announce, trace = EngineTrace { what, detail -> traceToSession(what, detail) })
+            host = BlockingHosts(this, diagnostics = ::announce, trace = EngineTrace { what, detail -> traceToSession(what, detail) })
         }
         if (!engine) {
             host?.stop()
@@ -156,11 +158,11 @@ class RecorderService : AccessibilityService() {
         Toast.makeText(this, getString(R.string.diagnostic_notice, code), Toast.LENGTH_LONG).show()
     }
 
-    /** Captures the active window if it belongs to Instagram; null otherwise. */
+    /** Captures the active window if it belongs to one of the apps LightLock limits; null otherwise. */
     fun captureSnapshot(startUptime: Long): SnapshotCapture.Result? {
         val root = rootInActiveWindow ?: return null
         return try {
-            if (root.packageName?.toString() == Recorder.INSTAGRAM_PACKAGE) {
+            if (App.fromPackage(root.packageName?.toString()) != null) {
                 SnapshotCapture.capture(root, startUptime)
             } else {
                 null
@@ -170,9 +172,9 @@ class RecorderService : AccessibilityService() {
         }
     }
 
-    private fun instagramInForeground(): Boolean {
+    private fun limitedAppInForeground(): Boolean {
         val root = rootInActiveWindow ?: return false
-        val inForeground = root.packageName?.toString() == Recorder.INSTAGRAM_PACKAGE
+        val inForeground = App.fromPackage(root.packageName?.toString()) != null
         NodeSupport.recycle(root)
         return inForeground
     }
@@ -181,9 +183,11 @@ class RecorderService : AccessibilityService() {
         val info = serviceInfo ?: return
         info.eventTypes = when {
             recording -> AccessibilityEvent.TYPES_ALL_MASK
-            engine -> ENGINE_EVENT_TYPES
+            engine && anyAppOn() -> ENGINE_EVENT_TYPES
             else -> 0
         }
+        // A session records every app it can be started for; blocking listens to the apps that are on.
+        info.packageNames = if (recording || autoRun) App.entries.map { it.packageName }.toTypedArray() else watchedPackages()
         val settings = SettingsStore.current
         info.notificationTimeout = if (recording) settings.timeoutMs else 0L
         var flags = info.flags

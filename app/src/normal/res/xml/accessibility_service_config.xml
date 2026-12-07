@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Restricted to Instagram: the system delivers nothing from any other app.
-    Five event types, the minimum the blocking engine needs: a tab selected, a click (looked at
-    only in the Search tab and just after a tap on Home), a window change, a scroll (only view
-    pagers are looked at: a new page of the reel viewer) and a selection change in a text field
-    (looked at only in the Search tab: the focus leaving the search field). No gesture, no key
-    filtering, no text.
+    Restricted to Instagram and YouTube: the system delivers nothing from any other app. The service narrows
+    the list at run time to the apps whose switch is on (see watchedPackages).
+    Five event types, the minimum the blocking engines need: a tab selected, a click (Instagram: looked at
+    only in the Search tab and just after a tap on Home; YouTube: whether it is on the bottom bar), a window
+    change, a scroll (Instagram: only view pagers are looked at, a new page of the reel viewer; YouTube: only
+    once a Shorts player is open) and a selection change in a text field (Instagram, in the Search tab only:
+    the focus leaving the search field). No gesture, no key filtering, no text.
     notificationTimeout stays at 0 so that no tab event is thinned out.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
@@ -15,4 +16,4 @@
     android:canRetrieveWindowContent="true"
     android:description="@string/service_description"
     android:notificationTimeout="0"
-    android:packageNames="com.instagram.android" />
+    android:packageNames="com.instagram.android,com.google.android.youtube" />

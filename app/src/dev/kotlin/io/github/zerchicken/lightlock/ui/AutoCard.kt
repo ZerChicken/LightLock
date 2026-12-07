@@ -27,38 +27,46 @@ import io.github.zerchicken.lightlock.auto.AutoReport
 import io.github.zerchicken.lightlock.auto.AutoRoute
 import io.github.zerchicken.lightlock.auto.AutoRun
 import io.github.zerchicken.lightlock.auto.AutoScripts
+import io.github.zerchicken.lightlock.engine.App
 import io.github.zerchicken.lightlock.export.SessionExport
 
 private const val MAX_FAILURES_SHOWN = 8
 
-/** The one-button run: start, progress, and the report with the zip. */
+/**
+ * The one-button run of one app, shown at the top of the app's open menu: start, progress, and the report with
+ * the zip. Only one run goes at a time, whichever app it is for.
+ */
 @Composable
 fun AutoCard(
+    app: App,
     autoRoutes: List<AutoRoute>,
     connected: Boolean,
     recordingId: String?,
     modifier: Modifier = Modifier,
 ) {
     val state by AutoRun.state.collectAsState()
+    val routes = autoRoutes.filter { it.app == app }
+    if (routes.isEmpty()) return
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = stringResource(R.string.auto_title),
+                text = stringResource(R.string.auto_title_app, stringResource(app.titleRes())),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             val current = state
-            when (current) {
-                is AutoRun.State.Running -> AutoRunning(current)
-                is AutoRun.State.Finished -> AutoReportView(current.report)
-                AutoRun.State.Idle -> AutoIdle(autoRoutes, connected, recordingId)
+            when {
+                current is AutoRun.State.Running && current.app == app -> AutoRunning(current)
+                current is AutoRun.State.Running -> Muted(text = stringResource(R.string.auto_other_running))
+                current is AutoRun.State.Finished && current.report.app == app -> AutoReportView(current.report)
+                else -> AutoIdle(app, routes, connected, recordingId)
             }
         }
     }
 }
 
 @Composable
-private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingId: String?) {
+private fun AutoIdle(app: App, autoRoutes: List<AutoRoute>, connected: Boolean, recordingId: String?) {
     val context = LocalContext.current
     val canGestures = RecorderService.instance?.automation?.canPerformGestures() == true
     val steps = autoRoutes.flatMap { it.steps }.map { it.caseId }
@@ -76,7 +84,7 @@ private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingI
         }
     }
     Button(
-        onClick = { AutoRun.start(context, autoRoutes) },
+        onClick = { AutoRun.start(context, app, autoRoutes) },
         enabled = connected && canGestures && recordingId == null,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -87,7 +95,7 @@ private fun AutoIdle(autoRoutes: List<AutoRoute>, connected: Boolean, recordingI
 @Composable
 private fun AutoRunning(running: AutoRun.State.Running) {
     val label = if (running.stepNumber == 0) {
-        stringResource(R.string.auto_launching)
+        stringResource(R.string.auto_launching, stringResource(running.app.titleRes()))
     } else {
         stringResource(R.string.auto_progress, running.stepNumber, running.stepCount, running.caseId)
     }
@@ -151,14 +159,14 @@ private fun AutoReportView(report: AutoReport) {
 private fun outcomeText(report: AutoReport): String = when (report.outcome) {
     AutoOutcome.COMPLETED -> stringResource(R.string.auto_outcome_completed)
     AutoOutcome.CANCELLED -> stringResource(R.string.auto_outcome_cancelled)
-    AutoOutcome.INSTAGRAM_LOST -> stringResource(R.string.auto_outcome_lost, report.lostAt.orEmpty())
+    AutoOutcome.APP_LOST -> stringResource(R.string.auto_outcome_lost, report.lostAt.orEmpty(), stringResource(report.app.titleRes()))
     AutoOutcome.NO_SERVICE -> stringResource(R.string.auto_outcome_no_service)
     AutoOutcome.NO_GESTURES -> stringResource(R.string.auto_outcome_no_gestures)
-    AutoOutcome.NO_INSTAGRAM -> stringResource(R.string.auto_outcome_no_instagram)
+    AutoOutcome.NO_APP -> stringResource(R.string.auto_outcome_no_app, stringResource(report.app.titleRes()))
     AutoOutcome.LAUNCH_TIMEOUT ->
         if (report.lostAt != null) {
-            stringResource(R.string.auto_outcome_launch_case, report.lostAt)
+            stringResource(R.string.auto_outcome_launch_case, report.lostAt, stringResource(report.app.titleRes()))
         } else {
-            stringResource(R.string.auto_outcome_launch)
+            stringResource(R.string.auto_outcome_launch, stringResource(report.app.titleRes()))
         }
 }

@@ -1,5 +1,6 @@
 package io.github.zerchicken.lightlock.auto
 
+import io.github.zerchicken.lightlock.engine.App
 import io.github.zerchicken.lightlock.engine.Rule
 import io.github.zerchicken.lightlock.engine.Tab
 import io.github.zerchicken.lightlock.routes.Route
@@ -15,26 +16,34 @@ import kotlinx.serialization.json.jsonPrimitive
 data class AutoStep(val caseId: String, val actions: List<AutoAction>)
 
 /**
- * A chain of scripted cases, recorded as one session named after [id]. With [engine] the blocking engine works
- * during the route, and its decisions are written into the session (an engine test).
+ * A chain of scripted cases, recorded as one session named after [id], played in [app]. With [engine] the blocking
+ * engine works during the route, and its decisions are written into the session (an engine test).
  */
-data class AutoRoute(val id: String, val title: String, val steps: List<AutoStep>, val engine: Boolean = false) {
+data class AutoRoute(
+    val id: String,
+    val title: String,
+    val steps: List<AutoStep>,
+    val engine: Boolean = false,
+    val app: App = App.INSTAGRAM,
+) {
     /** The same chain as a [Route], so the recorder writes one marker per case. */
     fun toRoute(): Route = Route(id, title, "", steps.map { RouteStep(it.caseId, "") })
 }
 
 /**
  * Parses assets/auto.json. Actions are strings: `toMain`, `back`, `snapshot`, `click:<view id>`,
- * `wait:<ms>`, `tap:<x>,<y>` (fractions), `swipe:<up|down|left|right>`, `setText:<view id>=<value>`, and for
+ * `wait:<ms>`, `tap:<x>,<y>` (fractions), `bar:<n>` (the n-th item of the bottom bar, YouTube), `swipe:<up|down|left|right>`, `setText:<view id>=<value>`, and for
  * the engine tests `await`, `launch`, `home`, `expect:<check>[@<ms>]` (checks: `tab=<TAB>`, `view=<id>`,
  * `noview=<id>`, `focus=<id>`, `out`) and `rules:<default,master=on|off,RULE=on|off,...>`.
  * `loop:<n>` ... `end` repeats the actions in between.
- * A view id without a package prefix is an Instagram id. Throws [IllegalArgumentException] on bad input.
+ * A route names its app with `"app": "youtube"` (Instagram when it does not). A view id without a package prefix
+ * is an id of the route's app. Throws [IllegalArgumentException] on bad input.
  */
 object AutoScripts {
     const val MAX_WAIT_MS = 15_000L
     const val MAX_TEXT_LENGTH = 40
     const val MAX_LOOP = 100
+    const val MAX_BAR_INDEX = 6
     const val DEFAULT_EXPECT_MS = 3_000L
     const val MAX_EXPECT_MS = 20_000L
 
@@ -55,7 +64,14 @@ object AutoScripts {
                 AutoStep(caseId, actions)
             } ?: emptyList()
             require(steps.isNotEmpty()) { "auto route $id has no steps" }
-            AutoRoute(id, o.string("title"), steps, engine = o["engine"]?.jsonPrimitive?.contentOrNull == "true")
+            val appName = o["app"]?.jsonPrimitive?.contentOrNull
+            val app = if (appName == null) {
+                App.INSTAGRAM
+            } else {
+                App.entries.firstOrNull { it.name.equals(appName, ignoreCase = true) }
+                    ?: throw IllegalArgumentException("unknown app '$appName' in $id")
+            }
+            AutoRoute(id, o.string("title"), steps, engine = o["engine"]?.jsonPrimitive?.contentOrNull == "true", app = app)
         }
 
     /**
@@ -104,6 +120,11 @@ object AutoScripts {
                 val ms = arg.toLongOrNull()
                 require(ms != null && ms in 1..MAX_WAIT_MS) { "wait must be 1..$MAX_WAIT_MS ms ($at)" }
                 AutoAction.Wait(ms)
+            }
+            "bar" -> {
+                val index = arg.toIntOrNull()
+                require(index != null && index in 0..MAX_BAR_INDEX) { "bar needs an item from 0 to $MAX_BAR_INDEX ($at)" }
+                AutoAction.BarItem(index)
             }
             "tap" -> {
                 val parts = arg.split(',')

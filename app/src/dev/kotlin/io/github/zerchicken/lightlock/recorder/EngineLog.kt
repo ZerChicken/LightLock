@@ -53,6 +53,7 @@ object EngineLog {
             .str("app", device.appVersionName).long("appCode", device.appVersionCode)
             .bool("engineLog", true)
         device.instagramCode?.let { code -> header.str("igName", device.instagramName).long("igCode", code) }
+        device.youtubeCode?.let { code -> header.str("ytName", device.youtubeName).long("ytCode", code) }
         return try {
             file.bufferedWriter(Charsets.UTF_8).use { out ->
                 out.write(header.toString())

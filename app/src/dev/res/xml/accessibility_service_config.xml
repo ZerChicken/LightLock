@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Restricted to Instagram: the system delivers nothing from any other app.
+    Restricted to Instagram and YouTube: the system delivers nothing from any other app. The service narrows
+    the list at run time to the apps whose switch is on (see watchedPackages).
     No accessibilityEventTypes here on purpose: the service chooses them at run time
     (see RecorderService.refresh): the four types the blocking engine needs while it blocks
     (the default), every type while a test session records, none when blocking is switched off.
@@ -16,4 +17,4 @@
     android:canRetrieveWindowContent="true"
     android:description="@string/service_description"
     android:notificationTimeout="0"
-    android:packageNames="com.instagram.android" />
+    android:packageNames="com.instagram.android,com.google.android.youtube" />

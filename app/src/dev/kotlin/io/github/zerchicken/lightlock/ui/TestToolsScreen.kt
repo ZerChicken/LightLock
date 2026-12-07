@@ -152,7 +152,6 @@ fun TestToolsScreen(onClose: () -> Unit) {
             )
             else -> RoutesScreen(
                 routes = routes,
-                autoRoutes = autoRoutes,
                 sessionCounts = sessionCounts,
                 connected = connected,
                 recordingId = recording?.caseId,

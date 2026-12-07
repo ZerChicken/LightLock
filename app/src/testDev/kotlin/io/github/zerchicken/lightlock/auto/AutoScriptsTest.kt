@@ -1,6 +1,7 @@
 package io.github.zerchicken.lightlock.auto
 
 import io.github.zerchicken.lightlock.cases.CaseLoader
+import io.github.zerchicken.lightlock.engine.App
 import io.github.zerchicken.lightlock.engine.Rule
 import io.github.zerchicken.lightlock.engine.Tab
 import java.io.File
@@ -104,6 +105,34 @@ class AutoScriptsTest {
     }
 
     @Test
+    fun parsesTheBarItemAndTheAppOfARoute() {
+        assertEquals(AutoAction.BarItem(1), AutoScripts.action("bar:1"))
+        assertEquals("bar", AutoScripts.action("bar:0").kind)
+        bad("bar")
+        bad("bar:x")
+        bad("bar:-1")
+        bad("bar:7")
+        val routes = AutoScripts.parse(
+            """[{"id":"A","app":"youtube","steps":[{"case":"SCAN-X","actions":["launch","bar:1"]}]},
+                {"id":"B","steps":[{"case":"SCAN-Y","actions":["toMain"]}]}]""",
+        )
+        assertEquals(App.YOUTUBE, routes[0].app)
+        assertEquals(App.INSTAGRAM, routes[1].app)
+        try {
+            AutoScripts.parse("""[{"id":"A","app":"tiktok","steps":[{"case":"SCAN-X","actions":["launch"]}]}]""")
+            fail("accepted an unknown app")
+        } catch (expected: IllegalArgumentException) {
+            // ok
+        }
+    }
+
+    @Test
+    fun theYouTubeRulesCanBeSetByAScript() {
+        val set = AutoScripts.action("rules:default,SHORTS_TAB=off,one_short=on") as AutoAction.Rules
+        assertEquals(listOf(Rule.SHORTS_TAB to false, Rule.ONE_SHORT to true), set.changes)
+    }
+
+    @Test
     fun rejectsMalformedActions() {
         bad("")
         bad("fly")
@@ -176,8 +205,11 @@ class AutoScriptsTest {
         for (route in routes) {
             for (step in route.steps) {
                 // Every case starts from a known place; an engine test may start by opening Instagram or setting rules.
+                // Outside Instagram there is no tab bar to go back to: the app is simply brought to the screen.
                 val first = step.actions.first()
-                val ok = first == AutoAction.ToMain || (route.engine && (first == AutoAction.Await || first is AutoAction.Rules))
+                val ok = first == AutoAction.ToMain ||
+                    (route.app != App.INSTAGRAM && first == AutoAction.Launch) ||
+                    (route.engine && (first == AutoAction.Await || first is AutoAction.Rules))
                 assertTrue("${step.caseId} must start with toMain", ok)
                 val waits = step.actions.filterIsInstance<AutoAction.Wait>().sumOf { it.ms }
                 assertTrue("${step.caseId} waits too long", waits <= 90_000)
@@ -185,9 +217,16 @@ class AutoScriptsTest {
                 step.actions.filterIsInstance<AutoAction.SetText>().forEach { assertTrue(it.value.length <= 5) }
             }
         }
-        // The engine tests come first (the run opens Instagram into the first one), then the observation routes.
+        // The engine tests come first (the run opens the app into the first one), then the observation routes,
+        // for the file and for each app, whose run plays only its own routes.
         assertTrue(routes.first().engine)
         assertEquals(routes.filter { it.engine }, routes.takeWhile { it.engine })
+        for (app in App.entries) {
+            val own = routes.filter { it.app == app }
+            assertTrue("$app has no routes", own.isNotEmpty())
+            assertTrue("$app must start with an engine test", own.first().engine)
+            assertEquals(own.filter { it.engine }, own.takeWhile { it.engine })
+        }
         // Every route that sets the rules gives them back before its end, as the shipped engine tests do.
         for (route in routes.filter { it.engine }) {
             val rules = route.steps.flatMap { it.actions }.filterIsInstance<AutoAction.Rules>()
@@ -196,9 +235,14 @@ class AutoScriptsTest {
                 assertTrue("${route.id} must end with rules:default", last.reset && last.changes.isEmpty() && last.master != false)
             }
         }
-        // Back from the messaging root may leave Instagram, so that case ends the whole run.
-        assertEquals("NAV-03", steps.last().caseId)
-        val minutes = AutoScripts.estimatedMs(steps) / 60_000.0
-        assertTrue("the whole run should stay under 20 minutes, got $minutes", minutes < 20)
+        // Back from the messaging root may leave Instagram, so that case ends the whole run of Instagram.
+        assertEquals("NAV-03", routes.filter { it.app == App.INSTAGRAM }.flatMap { it.steps }.last().caseId)
+        for (app in App.entries) {
+            val minutes = AutoScripts.estimatedMs(routes.filter { it.app == app }.flatMap { it.steps }) / 60_000.0
+            assertTrue("the run of $app should stay under 20 minutes, got $minutes", minutes < 20)
+        }
+        // A YouTube script leaves the app only through Back, and only in a step that cannot be followed by another.
+        val youtube = routes.filter { it.app == App.YOUTUBE }.flatMap { it.steps }
+        assertTrue(youtube.flatMap { it.actions }.none { it == AutoAction.Home })
     }
 }

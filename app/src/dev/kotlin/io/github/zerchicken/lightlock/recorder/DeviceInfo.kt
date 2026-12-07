@@ -3,9 +3,10 @@ package io.github.zerchicken.lightlock.recorder
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import io.github.zerchicken.lightlock.engine.App
 import java.util.Locale
 
-/** What the session header and the settings screen say about the phone and the Instagram build. */
+/** What the session header and the settings screen say about the phone and the builds of the apps LightLock limits. */
 data class DeviceInfo(
     val manufacturer: String,
     val model: String,
@@ -19,11 +20,14 @@ data class DeviceInfo(
     val appVersionCode: Long,
     val instagramName: String?,
     val instagramCode: Long?,
+    val youtubeName: String? = null,
+    val youtubeCode: Long? = null,
 ) {
     companion object {
         fun collect(context: Context): DeviceInfo {
             val resources = context.resources
             val instagram = versionOf(context, Recorder.INSTAGRAM_PACKAGE)
+            val youtube = versionOf(context, App.YOUTUBE.packageName)
             val own = versionOf(context, context.packageName)
             return DeviceInfo(
                 manufacturer = Build.MANUFACTURER,
@@ -37,6 +41,8 @@ data class DeviceInfo(
                 appVersionCode = own?.second ?: 0L,
                 instagramName = instagram?.first,
                 instagramCode = instagram?.second,
+                youtubeName = youtube?.first,
+                youtubeCode = youtube?.second,
             )
         }
 

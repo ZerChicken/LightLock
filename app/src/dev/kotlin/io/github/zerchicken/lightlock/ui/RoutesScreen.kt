@@ -19,17 +19,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.zerchicken.lightlock.R
-import io.github.zerchicken.lightlock.auto.AutoRoute
 import io.github.zerchicken.lightlock.cases.CaseState
 import io.github.zerchicken.lightlock.cases.CaseStatus
 import io.github.zerchicken.lightlock.cases.CaseStore
 import io.github.zerchicken.lightlock.routes.Route
 
-/** First tab of the test tools: the one-button automatic run, then the manual routes. */
+/** First tab of the test tools: the manual routes (the automatic run of each app is in the app's menu on the home screen). */
 @Composable
 fun RoutesScreen(
     routes: List<Route>,
-    autoRoutes: List<AutoRoute>,
     sessionCounts: Map<String, Int>,
     connected: Boolean,
     recordingId: String?,
@@ -40,7 +38,6 @@ fun RoutesScreen(
 
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item { ScreenHeader(title = stringResource(R.string.tools_title), modifier = Modifier.padding(bottom = 16.dp)) }
-        item { AutoCard(autoRoutes, connected, recordingId, Modifier.padding(bottom = 20.dp)) }
         item {
             Muted(
                 text = stringResource(R.string.routes_manual),

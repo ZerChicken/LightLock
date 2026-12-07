@@ -23,6 +23,7 @@ object ActionFormat {
             is AutoAction.Click -> o.str("id", a.id)
             is AutoAction.SetText -> o.str("id", a.id).int("len", a.value.length)
             is AutoAction.Tap -> o.raw("x", fraction(a.x)).raw("y", fraction(a.y))
+            is AutoAction.BarItem -> o.int("item", a.index)
             is AutoAction.Swipe -> o.str("dir", a.direction.name.lowercase(Locale.ROOT))
             is AutoAction.Wait -> o.long("wait", a.ms)
             is AutoAction.Expect -> o.str("exp", a.check.spec).long("to", a.timeoutMs)

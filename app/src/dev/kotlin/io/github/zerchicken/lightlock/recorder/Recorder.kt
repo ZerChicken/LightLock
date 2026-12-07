@@ -316,6 +316,7 @@ object Recorder : RecorderController {
         if (auto) o.bool("auto", true)
         o.str("app", device.appVersionName).long("appCode", device.appVersionCode)
         device.instagramCode?.let { code -> o.str("igName", device.instagramName).long("igCode", code) }
+        device.youtubeCode?.let { code -> o.str("ytName", device.youtubeName).long("ytCode", code) }
         service.serviceInfo?.let { info ->
             o.int("evMask", info.eventTypes)
                 .long("timeoutMs", info.notificationTimeout)

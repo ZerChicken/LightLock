@@ -57,6 +57,15 @@ sealed interface AutoAction {
         override val kind get() = "click"
     }
 
+    /**
+     * Taps the item of the app's bottom bar at this position, counted from the left (YouTube: 0 Home, 1 Shorts,
+     * 2 Create, 3 Subscriptions, 4 You). The item is found by the bar's own view id; if the bar is not found, the tap
+     * goes where the item would be in a bar of five.
+     */
+    data class BarItem(val index: Int) : AutoAction {
+        override val kind get() = "bar"
+    }
+
     /** Taps at a position given as fractions of the screen width and height. */
     data class Tap(val x: Float, val y: Float) : AutoAction {
         override val kind get() = "tap"

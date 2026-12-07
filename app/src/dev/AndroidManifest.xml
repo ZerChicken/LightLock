@@ -8,9 +8,10 @@
     <!-- Keeps the screen on during the automatic test run (the phone is not touched for a few minutes). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Lets the recorder read Instagram's version name for the session header (no permission needed). -->
+    <!-- Lets the recorder read the version names of the apps for the session header, and the automatic test open them (no permission needed). -->
     <queries>
         <package android:name="com.instagram.android" />
+        <package android:name="com.google.android.youtube" />
     </queries>
 
     <application>

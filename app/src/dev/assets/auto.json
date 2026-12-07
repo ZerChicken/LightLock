@@ -275,6 +275,50 @@
   ]
  },
  {
+  "id": "AUTO-YT-ENG-SHORTS",
+  "title": "Moteur actif : Shorts YouTube",
+  "app": "youtube",
+  "engine": true,
+  "steps": [
+   {
+    "case": "ENG-YT-01",
+    "actions": [
+     "await",
+     "wait:3000",
+     "snapshot"
+    ]
+   },
+   {
+    "case": "ENG-YT-02",
+    "actions": [
+     "rules:default",
+     "bar:1",
+     "wait:1800",
+     "snapshot",
+     "expect:view=pivot_bar@3000",
+     "expect:noview=reel_player_page_container@3000"
+    ]
+   },
+   {
+    "case": "ENG-YT-03",
+    "actions": [
+     "rules:default,SHORTS_TAB=off",
+     "bar:1",
+     "wait:2500",
+     "snapshot",
+     "swipe:up",
+     "wait:2000",
+     "snapshot",
+     "expect:view=pivot_bar@3000",
+     "expect:noview=reel_player_page_container@3000",
+     "bar:0",
+     "wait:1500",
+     "rules:default"
+    ]
+   }
+  ]
+ },
+ {
   "id": "AUTO-NAV",
   "title": "Navigation et onglets",
   "steps": [
@@ -636,6 +680,48 @@
      "wait:1500",
      "back",
      "wait:2500",
+     "snapshot"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AUTO-YT-SCAN",
+  "title": "YouTube : accueil et onglet Shorts (moteur en pause)",
+  "app": "youtube",
+  "steps": [
+   {
+    "case": "SCAN-YT-HOME",
+    "actions": [
+     "launch",
+     "wait:2000",
+     "snapshot",
+     "swipe:up",
+     "wait:1500",
+     "snapshot",
+     "swipe:up",
+     "wait:1500",
+     "snapshot",
+     "swipe:down",
+     "swipe:down",
+     "wait:1000"
+    ]
+   },
+   {
+    "case": "SCAN-YT-SHORTS",
+    "actions": [
+     "launch",
+     "bar:1",
+     "wait:2500",
+     "snapshot",
+     "swipe:up",
+     "wait:2000",
+     "snapshot",
+     "swipe:up",
+     "wait:2000",
+     "snapshot",
+     "bar:0",
+     "wait:2000",
      "snapshot"
     ]
    }

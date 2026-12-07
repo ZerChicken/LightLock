@@ -15,9 +15,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -35,15 +39,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.zerchicken.lightlock.R
+import io.github.zerchicken.lightlock.engine.App
 import io.github.zerchicken.lightlock.engine.Group
 import io.github.zerchicken.lightlock.engine.GroupMode
 import io.github.zerchicken.lightlock.engine.Rule
 import io.github.zerchicken.lightlock.notice.ActiveNotice
 import io.github.zerchicken.lightlock.rules.RulesStore
 
+/** The name of the app as the screens say it. */
+fun App.titleRes(): Int = when (this) {
+    App.INSTAGRAM -> R.string.app_instagram
+    App.YOUTUBE -> R.string.app_youtube
+}
+
 /**
- * Home of both editions: the master switch, whether the service is on, then the rules in four groups.
- * [controls] is the place for edition-specific buttons.
+ * Home of both editions: the master switch, whether the service is on, then one menu per app, closed at first
+ * (« Voir plus » opens it, « Voir moins » closes it). A menu holds the app's rules in groups; an app is added by
+ * adding a section here. [controls] is the place for edition-specific buttons, and [appTop] what goes at the very
+ * top of an app's open menu (the development edition puts the app's test there).
  *
  * A group has a three-position switch of its own: all rules off, each rule as its own switch says
  * (the neutral position), all rules on. Off or on, the group's switches are greyed out and keep the
@@ -55,6 +68,7 @@ fun BlockingScreen(
     connected: Boolean,
     modifier: Modifier = Modifier,
     controls: @Composable () -> Unit = {},
+    appTop: @Composable (App) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -66,24 +80,70 @@ fun BlockingScreen(
         MasterHeader(version)
         ServiceBanner(connected)
         controls()
-        GroupBlock(Group.MESSAGES, R.string.group_messages, 0) { enabled ->
-            RuleRow(Rule.LAUNCH, R.string.rule_launch_title, enabled)
-            RuleRow(Rule.BACK_EXIT, R.string.rule_back_title, enabled)
+        AppSection(App.INSTAGRAM, appTop) {
+            GroupBlock(Group.MESSAGES, R.string.group_messages, 0) { enabled ->
+                RuleRow(Rule.LAUNCH, R.string.rule_launch_title, enabled)
+                RuleRow(Rule.BACK_EXIT, R.string.rule_back_title, enabled)
+            }
+            GroupBlock(Group.HOME, R.string.group_home, 1) { enabled ->
+                val rules by RulesStore.rules.collectAsState()
+                RuleRow(Rule.HOME, R.string.rule_home_title, enabled)
+                // The limit means something only while Home can be consulted.
+                RuleRow(Rule.HOME_LIMIT, R.string.rule_home_limit_title, enabled && !rules.ownSwitch(Rule.HOME), indent = true)
+            }
+            GroupBlock(Group.REELS, R.string.group_reels, 2) { enabled ->
+                RuleRow(Rule.REELS, R.string.rule_reels_title, enabled)
+                RuleRow(Rule.ONE_REEL, R.string.rule_one_title, enabled)
+                RuleRow(Rule.EXPLORER, R.string.rule_explorer_title, enabled)
+            }
+            GroupBlock(Group.SEARCH, R.string.group_search, 3) { enabled ->
+                RuleRow(Rule.SEARCH_FIELD, R.string.rule_search_title, enabled)
+                RuleRow(Rule.SEARCH_BACK, R.string.rule_search_back_title, enabled)
+            }
         }
-        GroupBlock(Group.HOME, R.string.group_home, 1) { enabled ->
-            val rules by RulesStore.rules.collectAsState()
-            RuleRow(Rule.HOME, R.string.rule_home_title, enabled)
-            // The limit means something only while Home can be consulted.
-            RuleRow(Rule.HOME_LIMIT, R.string.rule_home_limit_title, enabled && !rules.ownSwitch(Rule.HOME), indent = true)
+        AppSection(App.YOUTUBE, appTop) {
+            GroupBlock(Group.SHORTS, R.string.group_shorts, 1) { enabled ->
+                RuleRow(Rule.SHORTS_TAB, R.string.rule_shorts_tab_title, enabled)
+                RuleRow(Rule.ONE_SHORT, R.string.rule_one_short_title, enabled)
+            }
         }
-        GroupBlock(Group.REELS, R.string.group_reels, 2) { enabled ->
-            RuleRow(Rule.REELS, R.string.rule_reels_title, enabled)
-            RuleRow(Rule.ONE_REEL, R.string.rule_one_title, enabled)
-            RuleRow(Rule.EXPLORER, R.string.rule_explorer_title, enabled)
+    }
+}
+
+/**
+ * One app: its name with its own switch and « Voir plus » / « Voir moins », and, when open, [top] (extras of the
+ * edition) then its groups. The switch greys the groups out and stops the service listening to the app.
+ */
+@Composable
+private fun AppSection(app: App, top: @Composable (App) -> Unit, groups: @Composable ColumnScope.() -> Unit) {
+    var open by rememberSaveable(app.name) { mutableStateOf(false) }
+    val master by RulesStore.enabled.collectAsState()
+    val off by RulesStore.disabledApps.collectAsState()
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(app.titleRes()),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .weight(1f)
+                    .alpha(if (master) 1f else 0.4f),
+            )
+            TextButton(onClick = { open = !open }) {
+                Text(stringResource(if (open) R.string.section_less else R.string.section_more))
+            }
+            Switch(
+                checked = app !in off,
+                enabled = master,
+                onCheckedChange = { RulesStore.setApp(app, it) },
+            )
         }
-        GroupBlock(Group.SEARCH, R.string.group_search, 3) { enabled ->
-            RuleRow(Rule.SEARCH_FIELD, R.string.rule_search_title, enabled)
-            RuleRow(Rule.SEARCH_BACK, R.string.rule_search_back_title, enabled)
+        if (open) {
+            top(app)
+            groups()
         }
     }
 }
@@ -129,7 +189,8 @@ private fun MasterHeader(version: String) {
 
 /**
  * A group: its title and three-position switch, then its rules. [content] is told whether the rules'
- * own switches can be used, that is whether LightLock is on and the group is in the neutral position.
+ * own switches can be used, that is whether LightLock and the group's app are on and the group is in the
+ * neutral position.
  */
 @Composable
 private fun GroupBlock(
@@ -140,6 +201,8 @@ private fun GroupBlock(
 ) {
     val rules by RulesStore.rules.collectAsState()
     val master by RulesStore.enabled.collectAsState()
+    val off by RulesStore.disabledApps.collectAsState()
+    val usable = master && group.app !in off
     val mode = rules.mode(group)
     SnowBlock(shape) {
         Row(
@@ -152,9 +215,9 @@ private fun GroupBlock(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            ModeSwitch(mode = mode, enabled = master, onMode = { RulesStore.setMode(group, it) })
+            ModeSwitch(mode = mode, enabled = usable, onMode = { RulesStore.setMode(group, it) })
         }
-        content(master && mode == GroupMode.CUSTOM)
+        content(usable && mode == GroupMode.CUSTOM)
     }
 }
 

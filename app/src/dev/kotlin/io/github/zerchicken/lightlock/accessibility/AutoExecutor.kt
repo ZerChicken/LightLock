@@ -11,17 +11,24 @@ import android.view.accessibility.AccessibilityNodeInfo
 import io.github.zerchicken.lightlock.auto.AutoAction
 import io.github.zerchicken.lightlock.auto.Check
 import io.github.zerchicken.lightlock.auto.Direction
+import io.github.zerchicken.lightlock.engine.App
 import io.github.zerchicken.lightlock.engine.Tab
 import kotlin.coroutines.resume
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * Plays scripted actions inside Instagram for the automatic test run (see AutoRun). Only an
- * explicit run uses it. Targets are found by view id with a targeted lookup, never by walking
- * the whole tree, and nothing Instagram displays is read.
+ * Plays scripted actions inside an app (Instagram or YouTube, see [app]) for the automatic test run (see AutoRun).
+ * Only an explicit run uses it. Targets are found by view id with a targeted lookup, never by walking
+ * the whole tree, and nothing the app displays is read.
  */
 class AutoExecutor internal constructor(private val service: AccessibilityService) {
+    /** The app the run plays in; set by the run before it opens the app. */
+    @Volatile
+    var app: App = App.INSTAGRAM
+
+    private val pkg: String get() = app.packageName
+
     /** [via] says how it was done, [why] why it failed (both end up in the session's `a` line). */
     data class Outcome(val ok: Boolean, val via: String? = null, val why: String? = null)
 
@@ -29,9 +36,9 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
     fun canPerformGestures(): Boolean =
         (service.serviceInfo?.capabilities ?: 0) and AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES != 0
 
-    fun instagramInForeground(): Boolean {
+    fun appInForeground(): Boolean {
         val root = service.rootInActiveWindow ?: return false
-        val inFront = root.packageName?.toString() == PACKAGE
+        val inFront = root.packageName?.toString() == pkg
         NodeSupport.recycle(root)
         return inFront
     }
@@ -41,10 +48,11 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
         AutoAction.ToMain -> toMain()
         is AutoAction.Click -> click(action.id)
         is AutoAction.Tap -> tapPx(action.x * width(), action.y * height(), "tap")
+        is AutoAction.BarItem -> barItem(action.index)
         is AutoAction.Swipe -> swipe(action.direction)
         AutoAction.Back -> back()
         is AutoAction.SetText -> setText(action.id, action.value)
-        AutoAction.Await -> awaitInstagram()
+        AutoAction.Await -> awaitApp()
         AutoAction.Launch -> launch()
         AutoAction.Home -> home()
         is AutoAction.Expect -> expect(action.check, action.timeoutMs)
@@ -58,38 +66,38 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
             Outcome(false, why = "rejected")
         }
 
-    /** Waits for Instagram to come to the front, for as long as [timeoutMs]. */
-    private suspend fun awaitInstagram(timeoutMs: Long = LAUNCH_WAIT_MS): Outcome {
+    /** Waits for the app to come to the front, for as long as [timeoutMs]. */
+    private suspend fun awaitApp(timeoutMs: Long = LAUNCH_WAIT_MS): Outcome {
         val begin = SystemClock.uptimeMillis()
         while (SystemClock.uptimeMillis() - begin < timeoutMs) {
-            if (instagramInForeground()) return Outcome(true, via = "front")
+            if (appInForeground()) return Outcome(true, via = "front")
             delay(POLL_MS)
         }
         return Outcome(false, why = "timeout")
     }
 
     /**
-     * Makes sure Instagram is on screen. If it is not, the service opens it (an accessibility service may start
+     * Makes sure the app is on screen. If it is not, the service opens it (an accessibility service may start
      * an activity from the background, but not every Android version lets it): the launcher intent first and, if
-     * Instagram has not come after a few seconds, the list of recent apps, where the card of the app just left is
+     * the app has not come after a few seconds, the list of recent apps, where the card of the app just left is
      * the one in the middle.
      */
     private suspend fun launch(): Outcome {
-        if (instagramInForeground()) return Outcome(true, via = "already")
-        val intent = service.packageManager.getLaunchIntentForPackage(PACKAGE)
+        if (appInForeground()) return Outcome(true, via = "already")
+        val intent = service.packageManager.getLaunchIntentForPackage(pkg)
             ?: return Outcome(false, why = "noLaunchIntent")
         try {
             service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: RuntimeException) {
             return Outcome(false, why = "refused")
         }
-        if (awaitInstagram(LAUNCH_FALLBACK_MS).ok) return Outcome(true, via = "intent")
+        if (awaitApp(LAUNCH_FALLBACK_MS).ok) return Outcome(true, via = "intent")
         if (!service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)) {
             return Outcome(false, why = "intentIgnored")
         }
         delay(RECENTS_SETTLE_MS)
         tapPx(width() * 0.5f, height() * 0.45f, "tap")
-        val result = awaitInstagram()
+        val result = awaitApp()
         return if (result.ok) Outcome(true, via = "recents") else Outcome(false, why = "timeout")
     }
 
@@ -115,10 +123,10 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
 
     private fun read(check: Check): Reading {
         if (check == Check.Out) {
-            val inFront = instagramInForeground()
-            return Reading(!inFront, if (inFront) "instagram" else "out")
+            val inFront = appInForeground()
+            return Reading(!inFront, if (inFront) "app" else "out")
         }
-        val root = instagramRoot() ?: return Reading(false, "notInstagram")
+        val root = appRoot() ?: return Reading(false, "notInstagram")
         try {
             return when (check) {
                 is Check.TabIs -> {
@@ -151,7 +159,7 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
     /** The tab whose bar item is selected, or null when no tab bar is showing. */
     private fun selectedTab(root: AccessibilityNodeInfo): Tab? {
         for (tab in Tab.entries) {
-            val nodes = root.findAccessibilityNodeInfosByViewId("$PACKAGE:id/${tab.viewId}")
+            val nodes = root.findAccessibilityNodeInfosByViewId("$pkg:id/${tab.viewId}")
             if (nodes.isNullOrEmpty()) continue
             var selected = false
             for (node in nodes) {
@@ -187,9 +195,9 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
     private enum class Bar { VISIBLE, MISSING, NOT_INSTAGRAM }
 
     private fun tabBar(): Bar {
-        val root = instagramRoot() ?: return Bar.NOT_INSTAGRAM
+        val root = appRoot() ?: return Bar.NOT_INSTAGRAM
         try {
-            for (id in TAB_IDS) {
+            for (id in tabIds()) {
                 val node = find(root, id) ?: continue
                 NodeSupport.recycle(node)
                 return Bar.VISIBLE
@@ -209,7 +217,7 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
 
     /** Clicks a clickable node with ACTION_CLICK; otherwise reports where to tap. */
     private fun clickNow(id: String): Located {
-        val root = instagramRoot() ?: return Located.NotInstagram
+        val root = appRoot() ?: return Located.NotInstagram
         try {
             val node = find(root, id) ?: return Located.NotFound
             try {
@@ -224,6 +232,45 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
         }
     }
 
+    /**
+     * Taps the item of the bottom bar. YouTube's bar is found by its view id and its child at [index] is tapped at the
+     * centre; if the bar or the child cannot be found the tap goes where that item would be in a bar of five items,
+     * which the `via` of the action line says (`barGuess`).
+     */
+    private suspend fun barItem(index: Int): Outcome {
+        if (app != App.YOUTUBE) return Outcome(false, why = "noBar")
+        val root = appRoot() ?: return Outcome(false, why = "notInstagram")
+        var x: Float? = null
+        var y: Float? = null
+        try {
+            val bar = tabIds().firstNotNullOfOrNull { find(root, it) }
+            if (bar != null) {
+                try {
+                    val child = if (index < bar.childCount) bar.getChild(index) else null
+                    if (child != null) {
+                        try {
+                            val b = NodeSupport.bounds(child)
+                            if (!b.isEmpty) {
+                                x = b.exactCenterX()
+                                y = b.exactCenterY()
+                            }
+                        } finally {
+                            NodeSupport.recycle(child)
+                        }
+                    }
+                } finally {
+                    NodeSupport.recycle(bar)
+                }
+            }
+        } finally {
+            NodeSupport.recycle(root)
+        }
+        val px = x
+        val py = y
+        if (px != null && py != null) return tapPx(px, py, "bar")
+        return tapPx(width() * (index + 0.5f) / BAR_ITEMS, height() * BAR_GUESS_Y, "barGuess")
+    }
+
     private suspend fun click(id: String): Outcome = when (val located = clickNow(id)) {
         Located.NotInstagram -> Outcome(false, why = "notInstagram")
         Located.NotFound -> Outcome(false, why = "notFound")
@@ -232,7 +279,7 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
     }
 
     private fun setText(id: String, value: String): Outcome {
-        val root = instagramRoot() ?: return Outcome(false, why = "notInstagram")
+        val root = appRoot() ?: return Outcome(false, why = "notInstagram")
         try {
             val node = find(root, id) ?: return Outcome(false, why = "notFound")
             try {
@@ -293,20 +340,20 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
         }
     }
 
-    /** The root of the active window if it is Instagram's; the caller recycles it. */
-    private fun instagramRoot(): AccessibilityNodeInfo? {
+    /** The root of the active window if it is the app's; the caller recycles it. */
+    private fun appRoot(): AccessibilityNodeInfo? {
         val root = service.rootInActiveWindow ?: return null
-        if (root.packageName?.toString() == PACKAGE) return root
+        if (root.packageName?.toString() == pkg) return root
         NodeSupport.recycle(root)
         return null
     }
 
     /**
-     * First visible node with this view id. An id without ':' is tried as an Instagram resource
-     * id first, then as is (Compose screens expose bare ids without a package prefix).
+     * First visible node with this view id. An id without ':' is tried as a resource id of the app
+     * first, then as is (Compose screens expose bare ids without a package prefix).
      */
     private fun find(root: AccessibilityNodeInfo, id: String): AccessibilityNodeInfo? {
-        val candidates = if (id.contains(':')) listOf(id) else listOf("$PACKAGE:id/$id", id)
+        val candidates = if (id.contains(':')) listOf(id) else listOf("$pkg:id/$id", id)
         for (candidate in candidates) {
             val nodes = root.findAccessibilityNodeInfosByViewId(candidate)
             if (nodes.isNullOrEmpty()) continue
@@ -327,9 +374,16 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
 
     private fun height(): Int = service.resources.displayMetrics.heightPixels
 
+    /** The views whose presence says that the app shows its main screen (its bottom bar). */
+    private fun tabIds(): List<String> = when (app) {
+        App.INSTAGRAM -> INSTAGRAM_TAB_IDS
+        App.YOUTUBE -> YOUTUBE_BAR_IDS
+    }
+
     private companion object {
-        const val PACKAGE = "com.instagram.android"
         const val MAX_BACKS = 6
+        const val BAR_ITEMS = 5
+        const val BAR_GUESS_Y = 0.93f
         const val POLL_MS = 100L
         const val OUT_STREAK = 5
         const val LAUNCH_WAIT_MS = 20_000L
@@ -338,6 +392,7 @@ class AutoExecutor internal constructor(private val service: AccessibilityServic
         const val BACK_SETTLE_MS = 700L
         const val TAP_MS = 50L
         const val SWIPE_MS = 350L
-        val TAB_IDS = listOf("direct_tab", "feed_tab", "search_tab", "clips_tab", "profile_tab")
+        val INSTAGRAM_TAB_IDS = listOf("direct_tab", "feed_tab", "search_tab", "clips_tab", "profile_tab")
+        val YOUTUBE_BAR_IDS = listOf("pivot_bar")
     }
 }

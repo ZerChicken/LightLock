@@ -1,8 +1,9 @@
 package io.github.zerchicken.lightlock.auto
 
+import io.github.zerchicken.lightlock.engine.App
 import java.io.File
 
-enum class AutoOutcome { COMPLETED, CANCELLED, INSTAGRAM_LOST, NO_SERVICE, NO_GESTURES, NO_INSTAGRAM, LAUNCH_TIMEOUT }
+enum class AutoOutcome { COMPLETED, CANCELLED, APP_LOST, NO_SERVICE, NO_GESTURES, NO_APP, LAUNCH_TIMEOUT }
 
 /** One scripted action that did not work. */
 data class AutoFailure(val caseId: String, val action: String, val why: String)
@@ -50,9 +51,11 @@ data class AutoReport(
     val checksOk: Int = 0,
     val checksFailed: Int = 0,
     val failures: List<AutoFailure>,
-    /** Case being played when Instagram left the screen (outcome INSTAGRAM_LOST). */
+    /** Case being played when the app left the screen (outcome APP_LOST). */
     val lostAt: String?,
     val sessionNames: List<String>,
     val zip: File?,
     val savedToDownloads: Boolean,
+    /** The app the run played in. */
+    val app: App = App.INSTAGRAM,
 )

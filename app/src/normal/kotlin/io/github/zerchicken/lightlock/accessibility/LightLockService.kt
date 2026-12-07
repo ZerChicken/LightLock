@@ -16,22 +16,25 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Accessibility service of the normal edition, restricted to Instagram (see
- * res/xml/accessibility_service_config.xml). It listens to five kinds of event, which it hands to
- * the blocking engine (see [EngineHost]); outside Instagram the system delivers nothing. While
- * LightLock is switched off (the master switch) it listens to nothing at all.
+ * Accessibility service of the normal edition, restricted to the apps it limits (see
+ * res/xml/accessibility_service_config.xml: Instagram and YouTube). It listens to five kinds of event, which it
+ * hands to the host of the app they come from (see [BlockingHosts]); outside those apps the system delivers
+ * nothing, and an app whose switch is off is dropped from the packages it listens to. While LightLock is switched
+ * off (the master switch) it listens to nothing at all.
  */
 class LightLockService : AccessibilityService() {
-    private var host: EngineHost? = null
+    private var host: BlockingHosts? = null
     private var scope: CoroutineScope? = null
     private var watching: Job? = null
+    private var watchingApps: Job? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         this.scope = scope
         ActiveNotice.attach(this)
-        watching = scope.launch { RulesStore.enabled.collect { apply(it) } }
+        watching = scope.launch { RulesStore.enabled.collect { apply() } }
+        watchingApps = scope.launch { RulesStore.disabledApps.collect { apply() } }
         mutableConnected.value = true
     }
 
@@ -51,15 +54,20 @@ class LightLockService : AccessibilityService() {
         super.onDestroy()
     }
 
-    /** The master switch changed (or the service just connected): start or stop listening, and show or hide the notice. */
-    private fun apply(enabled: Boolean) {
-        if (enabled && host == null) host = EngineHost(this)
+    /**
+     * A switch changed (or the service just connected): start or stop listening, listen to the packages of the apps
+     * that are on, and show or hide the notice.
+     */
+    private fun apply() {
+        val enabled = RulesStore.enabled.value
+        if (enabled && host == null) host = BlockingHosts(this)
         if (!enabled) {
             host?.stop()
             host = null
         }
         serviceInfo?.let {
-            it.eventTypes = if (enabled) ENGINE_EVENT_TYPES else 0
+            it.eventTypes = if (enabled && anyAppOn()) ENGINE_EVENT_TYPES else 0
+            it.packageNames = watchedPackages()
             serviceInfo = it
         }
         ActiveNotice.sync()
@@ -67,6 +75,7 @@ class LightLockService : AccessibilityService() {
 
     private fun release() {
         watching?.cancel()
+        watchingApps?.cancel()
         scope?.cancel()
         scope = null
         host?.stop()

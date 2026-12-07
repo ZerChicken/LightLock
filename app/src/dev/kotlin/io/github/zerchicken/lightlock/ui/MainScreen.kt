@@ -20,14 +20,23 @@ import androidx.compose.ui.unit.dp
 import io.github.zerchicken.lightlock.AppVersion
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.RecorderService
+import io.github.zerchicken.lightlock.auto.AutoCatalog
 import io.github.zerchicken.lightlock.recorder.DeviceInfo
+import io.github.zerchicken.lightlock.recorder.Recorder
+import io.github.zerchicken.lightlock.recorder.RecorderState
 
-/** Development edition: the blocking first, the test tooling one button away. */
+/**
+ * Development edition: the blocking first, the test tooling one button away, and each app's automatic test at
+ * the very top of the app's open menu.
+ */
 @Composable
 fun MainScreen() {
     val context = LocalContext.current
     val version = remember { AppVersion.short(DeviceInfo.collect(context).appVersionName) }
     val connected by RecorderService.connected.collectAsState()
+    val autoRoutes = remember { AutoCatalog.load(context) }
+    val recorderState by Recorder.state.collectAsState()
+    val recording = recorderState as? RecorderState.Recording
     var tools by rememberSaveable { mutableStateOf(false) }
 
     if (tools) {
@@ -35,10 +44,16 @@ fun MainScreen() {
         return
     }
     Scaffold { padding ->
-        BlockingScreen(version = version, connected = connected, modifier = Modifier.padding(padding)) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedButton(onClick = { tools = true }) { Text(stringResource(R.string.open_test_tools)) }
-            }
-        }
+        BlockingScreen(
+            version = version,
+            connected = connected,
+            modifier = Modifier.padding(padding),
+            controls = {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    OutlinedButton(onClick = { tools = true }) { Text(stringResource(R.string.open_test_tools)) }
+                }
+            },
+            appTop = { app -> AutoCard(app, autoRoutes, connected, recording?.caseId) },
+        )
     }
 }

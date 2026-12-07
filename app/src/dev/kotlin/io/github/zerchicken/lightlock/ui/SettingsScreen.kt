@@ -113,6 +113,14 @@ fun SettingsScreen(connected: Boolean, recording: Boolean, modifier: Modifier = 
                         stringResource(R.string.device_instagram_missing)
                     },
                 )
+                val youtubeCode = device.youtubeCode
+                Muted(
+                    text = if (youtubeCode != null) {
+                        stringResource(R.string.device_youtube, device.youtubeName ?: "?", youtubeCode)
+                    } else {
+                        stringResource(R.string.device_youtube_missing)
+                    },
+                )
             }
         }
     }

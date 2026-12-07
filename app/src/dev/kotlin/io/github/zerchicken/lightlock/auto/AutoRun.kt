@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.accessibility.RecorderService
+import io.github.zerchicken.lightlock.engine.App
 import io.github.zerchicken.lightlock.engine.BlockingRules
 import io.github.zerchicken.lightlock.export.SessionExport
 import io.github.zerchicken.lightlock.recorder.Haptics
@@ -28,9 +29,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The one-button test run: opens Instagram, plays every scripted route (one session per route,
- * named like the route, e.g. `AUTO-NAV_...jsonl`), then zips the sessions into Downloads.
- * It runs only when the user presses the button. Everything happens on the main thread.
+ * The one-button test run of an app (Instagram or YouTube, each with its own routes and its own button): opens
+ * the app, plays every scripted route (one session per route, named like the route, e.g. `AUTO-NAV_...jsonl`),
+ * then zips the sessions into Downloads. It runs only when the user presses the button. Everything happens on the
+ * main thread.
  *
  * A route marked `engine` is an engine test: the blocking engine works for real while the session records
  * (its decisions are written as `eng` lines) and the route's `expect` actions check the outcome. The other
@@ -41,8 +43,9 @@ object AutoRun {
     sealed interface State {
         data object Idle : State
 
-        /** [stepNumber] is 0 while Instagram is opening. */
+        /** [stepNumber] is 0 while the app is opening. */
         data class Running(
+            val app: App,
             val stepNumber: Int,
             val stepCount: Int,
             val caseId: String,
@@ -68,40 +71,44 @@ object AutoRun {
     val running: Boolean get() = job?.isActive == true
 
     /** What the run changes of the user's settings, and gives back at its end. */
-    private class Saved(val rules: BlockingRules, val enabled: Boolean)
+    private class Saved(val rules: BlockingRules, val enabled: Boolean, val appsOff: Set<App>)
 
     /**
-     * Starts the run. Call it from a button press while LightLock is in front: Instagram can only
+     * Starts the run of [app]. Call it from a button press while LightLock is in front: the app can only
      * be opened from here, not later from the background (the service opens it again after that, which
      * Android may refuse: the run says so). A first route that is an engine test is recording before
-     * Instagram opens, so that its session shows the opening itself.
+     * the app opens, so that its session shows the opening itself.
      */
-    fun start(context: Context, routes: List<AutoRoute>) {
+    fun start(context: Context, app: App, routes: List<AutoRoute>) {
         if (running || Recorder.isRecording || routes.isEmpty()) return
-        val app = context.applicationContext
+        val appContext = context.applicationContext
         val service = RecorderService.instance
-        val instagram = app.packageManager.getLaunchIntentForPackage(Recorder.INSTAGRAM_PACKAGE)
+        val launchIntent = appContext.packageManager.getLaunchIntentForPackage(app.packageName)
         val refusal = when {
             service == null -> AutoOutcome.NO_SERVICE
             !service.automation.canPerformGestures() -> AutoOutcome.NO_GESTURES
-            instagram == null -> AutoOutcome.NO_INSTAGRAM
+            launchIntent == null -> AutoOutcome.NO_APP
             else -> null
         }
-        if (refusal != null || service == null || instagram == null) {
-            mutableState.value = State.Finished(emptyReport(refusal ?: AutoOutcome.NO_SERVICE, routes))
+        if (refusal != null || service == null || launchIntent == null) {
+            mutableState.value = State.Finished(emptyReport(app, refusal ?: AutoOutcome.NO_SERVICE, routes))
             return
         }
-        val saved = Saved(RulesStore.current, RulesStore.enabled.value)
+        val saved = Saved(RulesStore.current, RulesStore.enabled.value, RulesStore.disabledApps.value)
         val first = routes.first()
+        service.automation.app = app
         service.setAutoRun(true)
-        if (routes.any { it.engine }) RulesStore.setEnabled(true)
+        if (routes.any { it.engine }) {
+            RulesStore.setEnabled(true)
+            RulesStore.setApp(app, true)
+        }
         if (first.engine) {
             // The engine listens from now on, so that the first thing it hears is Instagram opening.
             RulesStore.replace(BlockingRules())
             service.setEngineTest(true)
             if (!Recorder.startAutoRoute(first.toRoute())) {
                 restore(service, saved)
-                mutableState.value = State.Finished(emptyReport(AutoOutcome.NO_SERVICE, routes))
+                mutableState.value = State.Finished(emptyReport(app, AutoOutcome.NO_SERVICE, routes))
                 return
             }
             Recorder.onTrace("rules", describe(RulesStore.current, RulesStore.enabled.value))
@@ -109,11 +116,11 @@ object AutoRun {
             // The service must listen before Instagram opens, or the system does not report the active window.
             service.setRecording(true)
         }
-        instagram.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(instagram)
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(launchIntent)
         if (first.engine) Recorder.logAction(ActionRecord(AutoAction.Launch, true, via = "button"))
-        mutableState.value = State.Running(0, stepCount(routes), "", 0, actionCount(routes))
-        job = scope.launch { play(app, service, routes, saved) }
+        mutableState.value = State.Running(app, 0, stepCount(routes), "", 0, actionCount(routes))
+        job = scope.launch { play(appContext, app, service, routes, saved) }
     }
 
     fun cancel() {
@@ -125,7 +132,7 @@ object AutoRun {
         if (!running) mutableState.value = State.Idle
     }
 
-    private suspend fun play(app: Context, service: RecorderService, routes: List<AutoRoute>, saved: Saved) {
+    private suspend fun play(context: Context, app: App, service: RecorderService, routes: List<AutoRoute>, saved: Saved) {
         val startedAt = SystemClock.uptimeMillis()
         val tally = AutoTally()
         val sessions = ArrayList<String>()
@@ -136,10 +143,10 @@ object AutoRun {
         var outcome = AutoOutcome.COMPLETED
         var lostAt: String? = null
         var engineOn = routes.first().engine
-        val wake = acquireWakeLock(app, routes)
+        val wake = acquireWakeLock(context, routes)
         try {
             if (!routes.first().engine) {
-                if (!awaitInstagram(service)) {
+                if (!awaitApp(service)) {
                     outcome = AutoOutcome.LAUNCH_TIMEOUT
                     return
                 }
@@ -156,7 +163,7 @@ object AutoRun {
                         outcome = AutoOutcome.NO_SERVICE
                         break
                     }
-                    if (routeIndex > 0 && !ensureInstagram(service, route.steps.first().caseId, tally)) {
+                    if (routeIndex > 0 && !ensureApp(service, route.steps.first().caseId, tally)) {
                         outcome = AutoOutcome.LAUNCH_TIMEOUT
                         lostAt = route.steps.first().caseId
                         endSession("auto_abort", sessions)
@@ -168,13 +175,13 @@ object AutoRun {
                     if (stepIndex > 0) Recorder.nextStep()
                     stepsPlayed++
                     // An engine test may have left Instagram on purpose (Back from Messages): bring it back.
-                    if (route.engine && stepIndex > 0 && !ensureInstagram(service, step.caseId, tally)) {
+                    if (route.engine && stepIndex > 0 && !ensureApp(service, step.caseId, tally)) {
                         outcome = AutoOutcome.LAUNCH_TIMEOUT
                         lostAt = step.caseId
                         break@routes
                     }
                     actions@ for (action in step.actions) {
-                        mutableState.value = State.Running(stepsPlayed, stepsTotal, step.caseId, actionsDone, actionsTotal)
+                        mutableState.value = State.Running(app, stepsPlayed, stepsTotal, step.caseId, actionsDone, actionsTotal)
                         if (!Recorder.isRecording) {
                             outcome = AutoOutcome.NO_SERVICE
                             break@routes
@@ -187,10 +194,10 @@ object AutoRun {
                         if (record.why == "notInstagram" && confirmLost(service)) {
                             // The engine may have sent the user away: the failure is reported, the next case starts afresh.
                             if (route.engine) break@actions
-                            // Leaving Instagram in the very last case is expected (Back from the root).
+                            // Leaving the app in the very last case is expected (Back from the root).
                             val last = routeIndex == routes.lastIndex && stepIndex == route.steps.lastIndex
                             if (!last) {
-                                outcome = AutoOutcome.INSTAGRAM_LOST
+                                outcome = AutoOutcome.APP_LOST
                                 lostAt = step.caseId
                             }
                             break@routes
@@ -213,10 +220,10 @@ object AutoRun {
                 endSession(reason, sessions)
                 restore(service, saved)
                 wake?.let { if (it.isHeld) it.release() }
-                val report = finish(app, outcome, lostAt, tally, sessions, startedAt, stepsPlayed, stepsTotal)
+                val report = finish(context, app, outcome, lostAt, tally, sessions, startedAt, stepsPlayed, stepsTotal)
                 mutableState.value = State.Finished(report)
-                Haptics.confirm(app, pulses = 3)
-                Toast.makeText(app, R.string.auto_toast_done, Toast.LENGTH_LONG).show()
+                Haptics.confirm(context, pulses = 3)
+                Toast.makeText(context, R.string.auto_toast_done, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -226,14 +233,15 @@ object AutoRun {
         service.setEngineTest(false)
         service.setAutoRun(false)
         RulesStore.replace(saved.rules)
+        RulesStore.replaceApps(saved.appsOff)
         RulesStore.setEnabled(saved.enabled)
     }
 
     /**
-     * Brings Instagram to the screen if it is not there. Silent when it already is; an opening is written
+     * Brings the app to the screen if it is not there. Silent when it already is; an opening is written
      * into the session like any action. False when it did not come.
      */
-    private suspend fun ensureInstagram(service: RecorderService, caseId: String, tally: AutoTally): Boolean {
+    private suspend fun ensureApp(service: RecorderService, caseId: String, tally: AutoTally): Boolean {
         val record = playAction(service, AutoAction.Launch) ?: return true
         if (record.via != "already") {
             Recorder.logAction(record)
@@ -259,7 +267,7 @@ object AutoRun {
             }
             AutoAction.Snapshot -> {
                 val ok = Recorder.takeSnapshot(force = true)
-                val why = if (ok) null else if (service.automation.instagramInForeground()) "noSnapshot" else "notInstagram"
+                val why = if (ok) null else if (service.automation.appInForeground()) "noSnapshot" else "notInstagram"
                 ActionRecord(action, ok, why = why, ms = SystemClock.uptimeMillis() - begin)
             }
             is AutoAction.Rules -> {
@@ -288,10 +296,10 @@ object AutoRun {
         return "master=${if (master) "on" else "off"} off=$off on=$on modes=$modes"
     }
 
-    private suspend fun awaitInstagram(service: RecorderService): Boolean {
+    private suspend fun awaitApp(service: RecorderService): Boolean {
         val deadline = SystemClock.uptimeMillis() + LAUNCH_TIMEOUT_MS
         while (SystemClock.uptimeMillis() < deadline) {
-            if (service.automation.instagramInForeground()) return true
+            if (service.automation.appInForeground()) return true
             delay(POLL_MS)
         }
         return false
@@ -301,13 +309,14 @@ object AutoRun {
     private suspend fun confirmLost(service: RecorderService): Boolean {
         repeat(LOST_RECHECKS) {
             delay(1_000)
-            if (service.automation.instagramInForeground()) return false
+            if (service.automation.appInForeground()) return false
         }
         return true
     }
 
     private suspend fun finish(
-        app: Context,
+        context: Context,
+        app: App,
         outcome: AutoOutcome,
         lostAt: String?,
         tally: AutoTally,
@@ -319,7 +328,7 @@ object AutoRun {
         val (zip, saved) = if (sessions.isEmpty()) {
             Pair<File?, Boolean>(null, false)
         } else {
-            withContext(Dispatchers.IO) { zipSessions(app, sessions) }
+            withContext(Dispatchers.IO) { zipSessions(context, sessions) }
         }
         return AutoReport(
             outcome = outcome,
@@ -335,6 +344,7 @@ object AutoRun {
             sessionNames = sessions,
             zip = zip,
             savedToDownloads = saved,
+            app = app,
         )
     }
 
@@ -348,7 +358,7 @@ object AutoRun {
         }
     }
 
-    private fun emptyReport(outcome: AutoOutcome, routes: List<AutoRoute>) = AutoReport(
+    private fun emptyReport(app: App, outcome: AutoOutcome, routes: List<AutoRoute>) = AutoReport(
         outcome = outcome,
         durationMs = 0,
         stepsPlayed = 0,
@@ -360,6 +370,7 @@ object AutoRun {
         sessionNames = emptyList(),
         zip = null,
         savedToDownloads = false,
+        app = app,
     )
 
     /** Keeps the screen on while nobody touches the phone. Released when the run ends. */
