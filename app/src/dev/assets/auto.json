@@ -235,7 +235,7 @@
  },
  {
   "id": "AUTO-ENG-HOME",
-  "title": "Moteur actif : Accueil consultable",
+  "title": "Moteur actif : Accueil consultable, suggestions et Reels du fil",
   "engine": true,
   "steps": [
    {
@@ -269,6 +269,66 @@
      "wait:1500",
      "snapshot",
      "expect:tab=HOME@2000",
+     "rules:default"
+    ]
+   },
+   {
+    "case": "ENG-ACC-03",
+    "actions": [
+     "toMain",
+     "rules:default,HOME_LIMIT=off,HOME_SUGGESTIONS=on",
+     "click:direct_tab",
+     "wait:1000",
+     "click:feed_tab",
+     "wait:2500",
+     "expect:tab=HOME@3000",
+     "snapshot",
+     "loop:50",
+     "swipe:up",
+     "wait:500",
+     "swipe:up",
+     "wait:500",
+     "snapshot",
+     "end",
+     "wait:3000",
+     "expect:tab=HOME@2000",
+     "expect:noview=inline_follow_button@1500",
+     "expect:noview=clips_items_view@1500",
+     "snapshot",
+     "rules:default"
+    ]
+   },
+   {
+    "case": "ENG-ACC-04",
+    "actions": [
+     "toMain",
+     "rules:default,HOME_LIMIT=off",
+     "click:direct_tab",
+     "wait:1000",
+     "click:feed_tab",
+     "wait:2500",
+     "expect:tab=HOME@3000",
+     "loop:45",
+     "swipe:up",
+     "wait:500",
+     "end",
+     "wait:1000",
+     "snapshot",
+     "rules:default,HOME_SUGGESTIONS=on",
+     "home",
+     "wait:7000",
+     "launch",
+     "expect:tab=MESSAGES@10000",
+     "wait:1000",
+     "click:feed_tab",
+     "wait:2500",
+     "expect:tab=HOME@3000",
+     "snapshot",
+     "swipe:up",
+     "wait:2500",
+     "expect:noview=inline_follow_button@1500",
+     "expect:noview=clips_items_view@1500",
+     "snapshot",
      "rules:default"
     ]
    }
@@ -588,6 +648,28 @@
      "snapshot",
      "back",
      "wait:1500"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "AUTO-HOME-SUGG",
+  "title": "Accueil : suggestions et Reels du fil (moteur en pause)",
+  "steps": [
+   {
+    "case": "SCAN-HOME-SUGG",
+    "actions": [
+     "toMain",
+     "click:direct_tab",
+     "wait:1000",
+     "click:feed_tab",
+     "wait:2500",
+     "snapshot",
+     "loop:60",
+     "swipe:up",
+     "wait:600",
+     "snapshot",
+     "end"
     ]
    }
   ]

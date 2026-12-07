@@ -979,5 +979,23 @@
   "toValidate": "Délai du retour en arrière, nombre de tentatives avant que Instagram ne rende la main",
   "category": "Accueil",
   "observed": "Mesuré (build 28) : chaque dépassement donne une actualisation, deux clics sur l'onglet Accueil à 0,9 s d'écart ; le blocage ne s'arrête pas. Ressenti à voir sur le téléphone"
+ },
+ {
+  "id": "ACC-03",
+  "scenario": "Accueil consultable : défiler au-delà de l'encart jusqu'aux publications suggérées, aux publicités et au bandeau de Reels du fil",
+  "expected": "Dès qu'une suggestion s'affiche (bouton « Suivre » dans l'en-tête d'un post, bandeau de Reels), le fil revient en haut et se recharge, sans quitter l'Accueil ni arrêter le moteur",
+  "priority": "P1",
+  "toValidate": "`inline_follow_button` et `clips_items_view` sont-ils vus par une recherche ciblée ? Un post d'un compte suivi porte-t-il un « Suivre » (publication en collaboration) ? Combien de temps la suggestion reste-t-elle à l'écran avant le retour en haut ?",
+  "category": "Accueil",
+  "observed": "Vu hors ligne dans les snapshots du fil (371, builds 15 à 40, Instagram 457.0.0.55.73) : après l'encart, un en-tête de section (`icon_wrapper`), des posts dont l'en-tête porte `inline_follow_button` (63 snapshots), puis un bandeau de Reels (`clips_items_view`, `clips_header_title`, `clips_dismiss_button`, `preview_container`, `three_dot_menu`). Les publicités portent `larger_cta_top_buffer` et `cta_container` (19 snapshots avant l'encart). `inline_follow_button` est avant l'encart dans 3 snapshots (une publicité) ; on ne sait pas encore s'il porte aussi un post en collaboration d'un compte suivi. Règle « Retour en haut devant les suggestions » (0.20), coupée par défaut : à valider avec `ENG-ACC-03`"
+ },
+ {
+  "id": "ACC-04",
+  "scenario": "Accueil resté sous l'encart : quitter Instagram, le rouvrir, aller sur l'Accueil et défiler",
+  "expected": "Au premier défilement le fil revient en haut ; aucune suggestion ne reste à l'écran",
+  "priority": "P1",
+  "toValidate": "Instagram garde-t-il la position du fil à la reprise ? L'encart n'est alors plus dans l'arbre (jamais vu depuis l'actualisation) : seule la règle des suggestions voit-elle encore le fil ?",
+  "category": "Accueil",
+  "observed": "Limite connue de 0.16 : un encart jamais vu depuis la dernière actualisation n'est pas détecté. 40 snapshots du fil montrent `inline_follow_button` sans encart dans l'arbre. À valider avec `ENG-ACC-04`"
  }
 ]
