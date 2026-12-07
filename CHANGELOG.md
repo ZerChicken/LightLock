@@ -2,6 +2,16 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.21
+
+Garde-fous contre les boucles d'actualisation de l'Accueil.
+
+- **Signal rémanent** : si le signal qui a causé une actualisation (suggestion, bandeau de Reels, pub) est encore là entre 2 et 3 s après elle, ce n'est pas l'utilisateur : il est ignoré pendant 15 s. Il redevient actif dès qu'il a disparu d'un regard puis réapparaît (l'utilisateur a défilé), ou après les 15 s. Un signal d'un autre type n'est jamais rémanent.
+- **Attente qui double** : une actualisation qui suit la précédente à moins de 10 s double l'attente avant la suivante (2 s, 4, 8, 16… jusqu'à 60 s) ; un écart d'au moins 10 s la ramène à 2 s. Vaut pour l'encart, le filet d'index, les suggestions et les pubs.
+- **Journal** (édition dev, sessions de test seulement) : lignes `breaker` (`linger`, `linger-ignored`, `linger-cleared`, `backoff`, `backoff-reset`). Rien dans l'édition normale, aucune notification.
+- **ENG-ACC-03** ne vérifie plus l'absence de « Suivre » à la fin : l'attente peut avoir doublé ; le journal dit ce qui s'est passé.
+- **Tests** : 7 nouveaux pour le moteur ; les tests de cadence espacent leurs actualisations de 12 s.
+
 ## 0.20
 
 Le fil de l'Accueil d'Instagram revient en haut devant les suggestions.

@@ -56,6 +56,7 @@ Une décision du moteur ou de son hôte : `t` (ms depuis le début de la session
 | `move` | mouvement demandé (`ClickTab MESSAGES`, `Back`, `Leave`, `FocusSearch`, `RefreshFeed`) avec `tab=` l'onglet que le moteur croit affiché |
 | `click` | issue du clic sur un onglet : `MESSAGES DONE`, `ABSENT` (vue introuvable), `REFUSED` (clic refusé), `NO_WINDOW` (fenêtre d'Instagram absente) |
 | `focus` | issue d'un essai de clic sur le champ de la Recherche, avec `left=` les essais restants |
+| `breaker` | garde-fou de boucle de l'Accueil (0.21, dev seulement) : `linger <signal> for 15000ms` (signal rémanent), `linger-ignored`, `linger-cleared`, `backoff gap= wait=` (l'attente avant la prochaine actualisation double), `backoff-reset gap=` |
 | `feed` | recherche de l'encart « Vous êtes à jour » : `top=` bord haut ou `none`, `limit=` la ligne à ne pas dépasser, `sugg=` la suggestion vue (`REELS_SHELF`, `SUGGESTED_POST`) ou `none` (0.20, seulement avec la règle « Retour en haut devant les suggestions »), puis `fi=`, `ti=`, `ic=` (premier et dernier éléments affichés, nombre d'éléments, d'après le dernier défilement vertical du fil) et `max=` (index maximal de l'encart appris quand il a été vu, -1 si inconnu). Ligne `past fi= ti= ic= max=` : le fil a dépassé l'encart sans qu'on le voie, actualisation demandée |
 | `pause` | le disjoncteur a arrêté le moteur |
 | `yclk` | YouTube : clic reçu, `bar=` s'il est sur la barre du bas, `open=` si un lecteur de Shorts est connu ouvert |

@@ -121,6 +121,10 @@ class Engine(
     private val verifyMs: Long = 2_500,
     private val feedCheckMs: Long = 300,
     private val feedRefreshCooldownMs: Long = 2_000,
+    private val feedLoopWindowMs: Long = 10_000,
+    private val feedCooldownMaxMs: Long = 60_000,
+    private val lingerWindowMs: Long = 3_000,
+    private val lingerIgnoreMs: Long = 15_000,
     private val markerMemoryMs: Long = 30 * 60_000,
     private val settleMs: Long = 800,
     private val unknownFeedCheckMs: Long = 1_000,
@@ -168,6 +172,19 @@ class Engine(
     private var settleAgreed = 0
     private var lastFeedCheckAt = Long.MIN_VALUE / 2
     private var lastFeedRefreshAt = Long.MIN_VALUE / 2
+
+    /** The wait between two refreshes now: [feedRefreshCooldownMs], doubled at each refresh that comes too soon. */
+    private var feedCooldownMs = feedRefreshCooldownMs
+
+    /** What made the last refresh, null for the marker. */
+    private var lastRefreshSignal: FeedSuggestion? = null
+
+    /** A signal still in sight right after the refresh it caused: ignored until it leaves or [lingeringUntil]. */
+    private var lingering: FeedSuggestion? = null
+    private var lingeringUntil = 0L
+
+    /** Where the loop guards say what they did (development edition's journal only; null elsewhere). */
+    var onBreaker: ((String) -> Unit)? = null
 
     // What the index fields of the Home feed's scroll events say (no call into Instagram): the first and
     // last items showing and the number of items; -1 before the first such event.
@@ -623,8 +640,27 @@ class Engine(
             if (now - lastFeedRefreshAt >= feedRefreshCooldownMs) noteMarkerSeen(now)
             if (markerTop < limit) return refreshFeed(now)
         }
-        if (suggestion != null && watches(suggestion) && currentTab == Tab.HOME) return refreshFeed(now)
-        return Move.None
+        val seen = suggestion?.takeIf { watches(it) && currentTab == Tab.HOME }
+        if (seen == null) {
+            // The signal left the screen: whatever shows next is a new one.
+            if (lingering != null) onBreaker?.invoke("linger-cleared")
+            lingering = null
+            return Move.None
+        }
+        if (lingering == seen && now < lingeringUntil) {
+            onBreaker?.invoke("linger-ignored $seen")
+            return Move.None
+        }
+        val since = now - lastFeedRefreshAt
+        if (seen == lastRefreshSignal && since >= feedCooldownMs && since < lingerWindowMs) {
+            // Still there just after the refresh it asked for: the refresh did not remove it (or the feed
+            // was not reloaded). Not the user's doing: leave it alone until it goes away or time runs out.
+            lingering = seen
+            lingeringUntil = now + lingerIgnoreMs
+            onBreaker?.invoke("linger $seen for ${lingerIgnoreMs}ms")
+            return Move.None
+        }
+        return refreshFeed(now, seen)
     }
 
     /** Whether the host should pass on the index fields of the Home feed's vertical scrolls: free to read. */
@@ -665,10 +701,22 @@ class Engine(
         if (feedLast >= 0 && (markerAtMost < 0 || feedLast < markerAtMost)) markerAtMost = feedLast
     }
 
-    /** At most one refresh every [feedRefreshCooldownMs]: it needs time to bring the feed up. */
-    private fun refreshFeed(now: Long): Move {
-        if (now - lastFeedRefreshAt < feedRefreshCooldownMs) return Move.None
+    /** At most one refresh every [feedCooldownMs]: it needs time to bring the feed up. */
+    private fun refreshFeed(now: Long, signal: FeedSuggestion? = null): Move {
+        val gap = now - lastFeedRefreshAt
+        if (gap < feedCooldownMs) return Move.None
+        // A refresh that follows the previous one within [feedLoopWindowMs] is part of a loop: the wait
+        // before the next one doubles, up to [feedCooldownMaxMs]. A calm spell puts it back.
+        if (gap < feedLoopWindowMs) {
+            feedCooldownMs = minOf(feedCooldownMs * 2, feedCooldownMaxMs)
+            onBreaker?.invoke("backoff gap=$gap wait=$feedCooldownMs")
+        } else if (feedCooldownMs != feedRefreshCooldownMs) {
+            feedCooldownMs = feedRefreshCooldownMs
+            onBreaker?.invoke("backoff-reset gap=$gap")
+        }
         lastFeedRefreshAt = now
+        lastRefreshSignal = signal
+        lingering = null
         markerAtMost = -1
         return Move.RefreshFeed
     }

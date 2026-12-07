@@ -292,7 +292,6 @@
      "end",
      "wait:3000",
      "expect:tab=HOME@2000",
-     "expect:noview=inline_follow_button@1500",
      "expect:noview=clips_items_view@1500",
      "snapshot",
      "rules:default"

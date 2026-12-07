@@ -1330,7 +1330,7 @@ class EngineTest {
             engine.onFeedMoved(4, 8, 37, at)
             engine.onFeedScrolled(2_050, 1_150, at + 10)
             assertEquals(Move.RefreshFeed, engine.onFeedMoved(9, 13, 37, at + 20))
-            at += 2_100
+            at += 12_000
         }
         assertFalse(engine.isPaused(at))
     }
@@ -1343,7 +1343,7 @@ class EngineTest {
         var at = 1_000L
         repeat(8) {
             assertEquals(Move.RefreshFeed, engine.onFeedScrolled(100, 1_200, at))
-            at += 2_100
+            at += 12_000
         }
         assertFalse(engine.isPaused(at))
     }
@@ -1455,7 +1455,7 @@ class EngineTest {
         // The refresh is bringing the feed up: what the next looks see is the old feed on its way out.
         assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 1_300, FeedSuggestion.SUGGESTED_POST))
         assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 2_900, FeedSuggestion.SUGGESTED_POST))
-        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 3_100, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 3_100, FeedSuggestion.REELS_SHELF))
     }
 
     @Test
@@ -1492,7 +1492,7 @@ class EngineTest {
         var at = 1_000L
         repeat(8) {
             assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_204, at, FeedSuggestion.SUGGESTED_POST))
-            at += 2_100
+            at += 12_000
         }
         assertFalse(engine.isPaused(at))
         // And the tabs still answer: a tap on Reels is redirected.
@@ -1528,5 +1528,96 @@ class EngineTest {
         val engine = engineOnGuardedHome()
         assertFalse(engine.watches(FeedSuggestion.AD))
         assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.AD))
+    }
+
+    // --- Loop guards of the feed refresh: lingering signal, doubling wait, journal ---
+
+    @Test
+    fun aSignalStillThereRightAfterItsRefreshIsIgnoredFor15Seconds() {
+        val engine = engineOnGuardedHome()
+        val notes = mutableListOf<String>()
+        engine.onBreaker = { notes += it }
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 1_000, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_100, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 10_000, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 18_000, FeedSuggestion.SUGGESTED_POST))
+        // 15 s after it was flagged lingering, it counts again.
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 18_200, FeedSuggestion.SUGGESTED_POST))
+        assertEquals("linger SUGGESTED_POST for 15000ms", notes.first())
+    }
+
+    @Test
+    fun aLingeringSignalThatLeavesAndComesBackIsANewOneAndRefreshes() {
+        val engine = engineOnGuardedHome()
+        engine.onFeedScrolled(null, 1_150, 1_000, FeedSuggestion.SUGGESTED_POST)
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 3_100, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 4_000, null))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 6_000, FeedSuggestion.SUGGESTED_POST))
+    }
+
+    @Test
+    fun anotherKindOfSignalIsNeverLingering() {
+        val engine = engineOnGuardedHome()
+        engine.onFeedScrolled(null, 1_150, 1_000, FeedSuggestion.SUGGESTED_POST)
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 3_100, FeedSuggestion.REELS_SHELF))
+    }
+
+    @Test
+    fun aSignalSeenLongAfterTheRefreshIsNotLingering() {
+        val engine = engineOnGuardedHome()
+        engine.onFeedScrolled(null, 1_150, 1_000, FeedSuggestion.SUGGESTED_POST)
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 4_500, FeedSuggestion.SUGGESTED_POST))
+    }
+
+    @Test
+    fun eachRefreshThatComesTooSoonDoublesTheWaitUpToAMinute() {
+        val engine = engineOnGuardedHome()
+        val notes = mutableListOf<String>()
+        engine.onBreaker = { notes += it }
+        var at = 1_000L
+        // Alternating kinds so that nothing is taken for a lingering signal.
+        val kinds = listOf(FeedSuggestion.REELS_SHELF, FeedSuggestion.SUGGESTED_POST)
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, at, kinds[0]))
+        var wait = 2_000L
+        for (i in 1..7) {
+            // Too early for the current wait: nothing.
+            assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, at + wait - 1, kinds[i % 2]))
+            at += wait
+            assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, at, kinds[i % 2]))
+            wait = minOf(wait * 2, 60_000L)
+            // Back to a gap of 10 s or more would reset; here the gaps stay under it until 16 s.
+            if (wait > 8_000) break
+        }
+        assertTrue(notes.any { it.startsWith("backoff gap=2000 wait=4000") })
+        assertTrue(notes.any { it.startsWith("backoff gap=4000 wait=8000") })
+    }
+
+    @Test
+    fun aCalmSpellPutsTheWaitBackToTwoSeconds() {
+        val engine = engineOnGuardedHome()
+        val notes = mutableListOf<String>()
+        engine.onBreaker = { notes += it }
+        engine.onFeedScrolled(null, 1_150, 1_000, FeedSuggestion.REELS_SHELF)
+        engine.onFeedScrolled(null, 1_150, 3_000, FeedSuggestion.SUGGESTED_POST)
+        // The wait is 4 s now: 3.9 s later nothing, 4 s later yes (gap < 10 s: wait 8 s).
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 6_900, FeedSuggestion.REELS_SHELF))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 7_000, FeedSuggestion.REELS_SHELF))
+        // A refresh 30 s later: the loop is over, the wait goes back to 2 s.
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 37_000, FeedSuggestion.SUGGESTED_POST))
+        assertEquals(Move.None, engine.onFeedScrolled(null, 1_150, 38_900, FeedSuggestion.REELS_SHELF))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(null, 1_150, 39_100, FeedSuggestion.REELS_SHELF))
+        assertTrue(notes.any { it.startsWith("backoff-reset") })
+    }
+
+    @Test
+    fun theMarkerRefreshesFollowTheSameDoublingWait() {
+        val engine = newEngine()
+        engine.rules = BlockingRules()
+        engine.onTabSelected(home, 0, 0)
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(900, 1_150, 1_000))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(900, 1_150, 3_100))
+        // Wait is 4 s now.
+        assertEquals(Move.None, engine.onFeedScrolled(900, 1_150, 6_000))
+        assertEquals(Move.RefreshFeed, engine.onFeedScrolled(900, 1_150, 7_200))
     }
 }

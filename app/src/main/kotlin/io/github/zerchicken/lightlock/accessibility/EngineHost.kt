@@ -76,6 +76,11 @@ internal class EngineHost(
     private val focus = Runnable { onFocusSearch() }
     private val refreshAgain = Runnable { onRefreshAgain() }
 
+    init {
+        // The loop guards report to the development journal only.
+        trace?.let { sink -> engine.onBreaker = { sink.note("breaker", it) } }
+    }
+
     private inline fun note(what: String, detail: () -> String) {
         val sink = trace ?: return
         sink.note(what, detail())
