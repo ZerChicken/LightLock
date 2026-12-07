@@ -708,7 +708,7 @@
  },
  {
   "id": "AUTO-YT-SCAN",
-  "title": "YouTube : accueil et onglet Shorts (moteur en pause)",
+  "title": "YouTube : accueil, fil et onglet Shorts (moteur en pause)",
   "app": "youtube",
   "steps": [
    {
@@ -755,6 +755,25 @@
      "bar:0",
      "wait:2000",
      "snapshot"
+    ]
+   },
+   {
+    "case": "SCAN-YT-FEED",
+    "actions": [
+     "launch",
+     "toMain",
+     "bar:0",
+     "wait:2500",
+     "snapshot",
+     "loop:20",
+     "swipe:up",
+     "wait:1000",
+     "snapshot",
+     "end",
+     "loop:20",
+     "swipe:down",
+     "end",
+     "wait:1000"
     ]
    }
   ]
