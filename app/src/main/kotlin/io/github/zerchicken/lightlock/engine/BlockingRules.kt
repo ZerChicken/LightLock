@@ -12,16 +12,15 @@ enum class GroupMode { OFF, CUSTOM, ON }
 
 /**
  * The rules the user can switch one by one. "On" always means that LightLock acts: a rule that
- * blocks, redirects or limits. A rule is on until the user says otherwise, except those whose
- * [defaultOn] is false. The defaults are data (`rules` of `assets/config.json`); [builtInDefault] is
- * what the code falls back on.
+ * blocks, redirects or limits. A rule is on until the user says otherwise, except those that say
+ * [defaultOn] = false.
  */
-enum class Rule(val group: Group, val builtInDefault: Boolean = true) {
+enum class Rule(val group: Group, val defaultOn: Boolean = true) {
     /**
      * The Home tab sends the user to Messages. Off (the default), Home can be consulted, within the
      * limit of [HOME_LIMIT].
      */
-    HOME(Group.HOME, builtInDefault = false),
+    HOME(Group.HOME, defaultOn = false),
 
     /**
      * With Home consultable, the feed stops at « Vous êtes à jour »: scrolling on past it is undone.
@@ -49,10 +48,6 @@ enum class Rule(val group: Group, val builtInDefault: Boolean = true) {
 
     /** Opening Instagram lands on Messages, whichever tab it was left on. */
     LAUNCH(Group.MESSAGES),
-    ;
-
-    /** Whether the rule is on until the user says otherwise, by the configuration in force. */
-    val defaultOn: Boolean get() = Config.current.ruleDefaults[this] ?: builtInDefault
 }
 
 /**
@@ -63,12 +58,7 @@ enum class Rule(val group: Group, val builtInDefault: Boolean = true) {
 data class BlockingRules(
     private val overrides: Map<Rule, Boolean> = emptyMap(),
     val modes: Map<Group, GroupMode> = emptyMap(),
-    /** Changes when the defaults changed under the same switches, so that what shows them is drawn again. */
-    private val generation: Int = 0,
 ) {
-    /** The same rules, told apart from them by what shows them, after the defaults changed under the switches. */
-    fun withGeneration(generation: Int): BlockingRules = copy(generation = generation)
-
     fun mode(group: Group): GroupMode = modes[group] ?: GroupMode.CUSTOM
 
     /** Whether the rule is in force: its group's override if it has one, otherwise its own switch. */

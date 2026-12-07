@@ -2,21 +2,6 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
-## 0.19
-
-LightLock peut se mettre à jour sans réinstaller l'APK, et seul le propriétaire du dépôt peut lui dire quoi.
-
-- **Config pilotée par des données** : les identifiants de vues d'Instagram (onglets, champ de recherche, pagers, cases de l'Explorer, encart « Vous êtes à jour »), toutes les durées du moteur et du disjoncteur, les réglages de l'hôte et la position par défaut de chaque règle sont dans `assets/config.json` (`EngineConfig`, `ConfigParser`). Ce que fait une règle reste dans le code. Lecteur JSON maison (`config/MiniJson`, strict) : pas de dépendance de plus.
-- **Vérification au lancement** : à l'ouverture de l'écran principal (au plus une fois tous les 15 minutes), une requête en lecture seule demande à GitHub un manifeste signé de la dernière release. Un état s'affiche sous « Service actif » (à jour, configuration mise à jour, version disponible, erreur), sans bouton. Un interrupteur en bas de l'accueil coupe les vérifications.
-- **Configuration : automatique** : si le manifeste liste des fichiers que l'app connaît tous et qui lui conviennent (`minApp`), ils sont téléchargés, vérifiés (signature du manifeste, hash, bornes du lecteur) et appliqués sans rien demander ; l'`Engine` est reconstruit à l'événement suivant, les interrupteurs que l'utilisateur n'a pas touchés suivent les nouveaux défauts.
-- **APK : sur confirmation** : un fichier inconnu (ou qui demande une app plus récente) signifie qu'il faut l'APK entière : une fenêtre propose de la télécharger et de l'installer (session `PackageInstaller`, Android redemande sa confirmation). Une version plus récente qu'aucun fichier n'exige est seulement signalée dans l'état. Permissions : `INTERNET`, `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION`.
-- **Sécurité** : manifeste signé en ECDSA P-256 (clé publique épinglée dans l'APK, privée dans les secrets de la CI), numéro de série croissant (pas de retour en arrière), hôtes `github.com` et `*.githubusercontent.com` seulement, redirections revérifiées, tailles bornées, durées bornées (le disjoncteur garde des planchers, rien ne sonde plus vite que 100 ms). Une configuration téléchargée qui fait sauter 3 fois le disjoncteur en 10 minutes est abandonnée : la configuration intégrée reprend, et cette version n'est plus reprise.
-- **Politique réseau** : le seul code réseau est `update/GitHubClient.kt` (GET, sans corps ni cookie). `scripts/check-no-network-permission.sh` devient `scripts/check-network-policy.sh` (sources et APK) et échoue si du code réseau apparaît ailleurs, si la classe fait autre chose que lire, ou si une permission réseau autre que `INTERNET` est déclarée. Les contraintes 1 et 2 de `CLAUDE.md` et le README sont réécrits en conséquence.
-- **CI** : chaque build de `main` publie `config.json`, `manifest.json` et `manifest.sig` (si le secret `LIGHTLOCK_UPDATE_KEY` existe) ; la signature est revérifiée contre la clé publique de l'app avant publication ; modifier `config.json` sans augmenter sa `version` fait échouer la CI. Les APK sont signées par la clé privée (`LIGHTLOCK_KEYSTORE_B64`) quand elle existe, sinon par la clé de debug publique.
-- **À faire une fois** : la première APK signée par la clé privée ne s'installe pas par-dessus une APK signée par la clé de debug : désinstaller puis réinstaller chaque édition (les sessions et notes de la version de développement sont perdues : les exporter avant). Voir `docs/UPDATES.md`.
-- **Tests** : 60 nouveaux (lecteur JSON, bornes de la config, couverture du `config.json` intégré, signature vérifiée contre une fixture `openssl`, manifeste produit par `make-update-manifest.py`, hôtes autorisés, planificateur, garde du disjoncteur).
-- **Toujours pas fait** : le « Voir plus » du fil (aucun identifiant connu, le texte ne se lit pas).
-
 ## 0.18
 
 Les vérifications de l'Accueil ne se perdent plus au retour d'une conversation.

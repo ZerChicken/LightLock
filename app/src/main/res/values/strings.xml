@@ -26,24 +26,4 @@
     <string name="rule_search_back_title">Retour vers Messages</string>
     <string name="engine_paused_notice">LightLock : trop d\'actions de suite sans rien toucher, blocage en pause quelques secondes.</string>
     <string name="restricted_hint">Sur Android 13 et plus, si l\'activation est grisée : infos de l\'appli LightLock, menu ⋮, « Autoriser les paramètres restreints ». Puis Accessibilité, Applications téléchargées, LightLock.</string>
-
-    <!-- Mises à jour (voir docs/UPDATES.md) -->
-    <string name="update_checking">Recherche de mises à jour…</string>
-    <string name="update_current">À jour · configuration %1$d</string>
-    <string name="update_config_updated">Configuration mise à jour (v%1$d)</string>
-    <string name="update_given_up">Configuration v%1$d abandonnée (trop de blocages) : configuration d\'origine rétablie</string>
-    <string name="update_app_required">Mise à jour de l\'application nécessaire (%1$s) · toucher pour l\'installer</string>
-    <string name="update_app_optional">Version %1$s disponible · toucher pour l\'installer</string>
-    <string name="update_downloading">Téléchargement de la mise à jour…</string>
-    <string name="update_needs_permission">Autorisez LightLock à installer des applications, puis réessayez</string>
-    <string name="update_installing">Installation…</string>
-    <string name="update_nothing_published">Aucune mise à jour publiée</string>
-    <string name="update_failed">Mise à jour impossible (%1$s)</string>
-    <string name="update_disabled">Vérification des mises à jour désactivée</string>
-    <string name="update_switch">Vérifier les mises à jour</string>
-    <string name="update_dialog_title">Mise à jour de LightLock</string>
-    <string name="update_dialog_required">La version %1$s est nécessaire pour la suite (%2$s Mo, depuis GitHub). L\'installer maintenant ?</string>
-    <string name="update_dialog_optional">La version %1$s est disponible (%2$s Mo, depuis GitHub). L\'installer ?</string>
-    <string name="update_install">Installer</string>
-    <string name="update_later">Plus tard</string>
 </resources>

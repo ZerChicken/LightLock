@@ -15,6 +15,6 @@ En plus : les cas de test, les parcours, les tests automatiques et l'enregistreu
 
 **Les deux versions bloquent Instagram.** N'active qu'un seul service à la fois : pour enregistrer des tests avec la version de développement, désactive d'abord celui de la version normale (Accessibilité > Applications téléchargées > LightLock > désactiver).
 
-**Mise à jour :** la configuration (identifiants Instagram, durées) se met à jour seule à l'ouverture de l'appli ; une nouvelle version de l'appli est proposée dans une fenêtre (Android demande aussi sa confirmation). À défaut, refais l'étape 1, par-dessus l'ancienne version. Détails : [`docs/UPDATES.md`](docs/UPDATES.md).
+**Mise à jour :** refais l'étape 1, par-dessus l'ancienne version.
 
 **Toujours bloqué ?** Installe depuis un ordinateur, débogage USB activé : `scripts/install-android.sh --enable-service` (développement) ou `scripts/install-android.sh --normal --enable-service` (normale).

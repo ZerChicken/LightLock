@@ -10,15 +10,12 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import io.github.zerchicken.lightlock.R
-import io.github.zerchicken.lightlock.engine.Config
 import io.github.zerchicken.lightlock.engine.Engine
-import io.github.zerchicken.lightlock.engine.EngineConfig
 import io.github.zerchicken.lightlock.engine.LaunchOutcome
 import io.github.zerchicken.lightlock.engine.Move
 import io.github.zerchicken.lightlock.engine.Tab
 import io.github.zerchicken.lightlock.engine.ViewIds
 import io.github.zerchicken.lightlock.rules.RulesStore
-import io.github.zerchicken.lightlock.update.ConfigStore
 
 /**
  * The five kinds of event the engine needs, and nothing else (the fifth tells that the focus left the
@@ -55,14 +52,12 @@ internal fun interface EngineTrace {
  */
 internal class EngineHost(
     private val service: AccessibilityService,
+    private val engine: Engine = Engine(),
     /** Told, by a short code and never with anything Instagram shows, why a click found no target. */
     private val diagnostics: ((String) -> Unit)? = null,
     /** Told every decision, for the test sessions of the development edition. */
     private val trace: EngineTrace? = null,
 ) {
-    /** The configuration this host and its engine were built from; a newer one in force rebuilds both ([adoptConfig]). */
-    private var cfg: EngineConfig = Config.current
-    private var engine: Engine = Engine.create(cfg)
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { onTick() }
     private val probe = Runnable { onProbe() }
@@ -88,10 +83,9 @@ internal class EngineHost(
     /** The service delivers every event of its three subscribed types here. */
     fun onEvent(event: AccessibilityEvent) {
         if (!RulesStore.enabled.value) return
-        if (Config.current !== cfg) adoptConfig()
         val now = SystemClock.uptimeMillis()
         val gap = lastEventAt?.let { now - it }
-        val quiet = gap == null || gap >= cfg.host.quietMs
+        val quiet = gap == null || gap >= QUIET_MS
         lastEventAt = now
         val rules = RulesStore.current
         if (engine.rules !== rules) engine.rules = rules
@@ -166,7 +160,7 @@ internal class EngineHost(
                 if (!engine.wantsSearchFieldEvents()) return
                 val source = event.source ?: return
                 try {
-                    if (ViewIds.bare(source.viewIdResourceName) == cfg.views.searchField) {
+                    if (ViewIds.bare(source.viewIdResourceName) == SEARCH_FIELD_ID) {
                         perform(engine.onSearchField(source.isFocused, now))
                     }
                 } finally {
@@ -191,21 +185,6 @@ internal class EngineHost(
         reportLaunch()
         schedule()
         scheduleProbe()
-    }
-
-    /**
-     * A new configuration came into force: the engine and what depends on the durations are rebuilt from
-     * it, and what was pending is dropped (the engine relearns the tab from the next look). Happens at an
-     * event, on the main thread, never in the middle of one.
-     */
-    private fun adoptConfig() {
-        handler.removeCallbacksAndMessages(null)
-        probeScheduled = false
-        tickDue = NO_TICK
-        focusTriesLeft = 0
-        cfg = Config.current
-        engine = Engine.create(cfg).also { it.rules = RulesStore.current }
-        note("config") { "v=${cfg.version} download=${cfg.fromDownload}" }
     }
 
     /** Cancels what is pending; the service is going away. */
@@ -309,7 +288,6 @@ internal class EngineHost(
         }
         if (engine.takePauseNotice()) {
             note("pause") { "breaker" }
-            ConfigStore.onBreakerTrip(SystemClock.uptimeMillis())
             Toast.makeText(service, R.string.engine_paused_notice, Toast.LENGTH_LONG).show()
         }
     }
@@ -325,14 +303,14 @@ internal class EngineHost(
 
     /** The field is not always ready when the tab is selected: wait a little, and try once more. */
     private fun startFocusSearch() {
-        focusTriesLeft = cfg.host.focusDelaysMs.size
+        focusTriesLeft = FOCUS_DELAYS_MS.size
         scheduleFocus()
     }
 
     private fun scheduleFocus() {
         handler.removeCallbacks(focus)
         if (focusTriesLeft <= 0) return
-        handler.postDelayed(focus, cfg.host.focusDelaysMs[cfg.host.focusDelaysMs.size - focusTriesLeft])
+        handler.postDelayed(focus, FOCUS_DELAYS_MS[FOCUS_DELAYS_MS.size - focusTriesLeft])
     }
 
     private fun onFocusSearch() {
@@ -363,7 +341,7 @@ internal class EngineHost(
     private fun clickSearchField(): FocusOutcome {
         val root = instagramRoot() ?: return FocusOutcome.NO_WINDOW
         try {
-            val node = findVisible(root, cfg.views.searchFieldResource) ?: return FocusOutcome.ABSENT
+            val node = findVisible(root, SEARCH_FIELD_RESOURCE) ?: return FocusOutcome.ABSENT
             try {
                 if (node.isFocused) return FocusOutcome.DONE
                 return if (clickWithAncestors(node)) FocusOutcome.DONE else FocusOutcome.REFUSED
@@ -387,7 +365,7 @@ internal class EngineHost(
             }
             val parent = current.parent
             if (owned) recycle(current)
-            if (parent == null || ++depth > cfg.host.maxClickAncestors) {
+            if (parent == null || ++depth > MAX_CLICK_ANCESTORS) {
                 if (parent != null) recycle(parent)
                 return false
             }
@@ -431,7 +409,7 @@ internal class EngineHost(
 
     /** The node of a tab, visible if possible: while Instagram opens, the bar may not count as visible yet. */
     private fun findTabNode(root: AccessibilityNodeInfo, tab: Tab): AccessibilityNodeInfo? {
-        val nodes = root.findAccessibilityNodeInfosByViewId(cfg.views.tabResources[tab.ordinal])
+        val nodes = root.findAccessibilityNodeInfosByViewId(TAB_RESOURCES[tab.ordinal])
         if (nodes.isNullOrEmpty()) return null
         var best: AccessibilityNodeInfo? = null
         for (node in nodes) {
@@ -449,7 +427,7 @@ internal class EngineHost(
     private fun feedMarkerTop(): Int? {
         val root = instagramRoot() ?: return null
         try {
-            for (resource in cfg.views.feedEndResources) {
+            for (resource in FEED_END_RESOURCES) {
                 val node = findVisible(root, resource) ?: continue
                 try {
                     node.getBoundsInScreen(bounds)
@@ -470,7 +448,7 @@ internal class EngineHost(
     }
 
     /** The line the marker may not rise above: half way up the screen. */
-    private fun feedLimit(): Int = (service.resources.displayMetrics.heightPixels * cfg.host.feedLimitFraction).toInt()
+    private fun feedLimit(): Int = (service.resources.displayMetrics.heightPixels * FEED_LIMIT_FRACTION).toInt()
 
     /**
      * Taps the Home tab, which brings the feed back to its top, then once more a moment later, at the top,
@@ -479,7 +457,7 @@ internal class EngineHost(
     private fun refreshFeed() {
         clickTab(Tab.HOME)
         handler.removeCallbacks(refreshAgain)
-        handler.postDelayed(refreshAgain, cfg.host.refreshGapMs)
+        handler.postDelayed(refreshAgain, REFRESH_GAP_MS)
     }
 
     private fun onRefreshAgain() {
@@ -503,12 +481,12 @@ internal class EngineHost(
         try {
             // Home first: with no item for it the bar is not there at all, which saves four more searches;
             // with one, the same answer tells whether Home is the selected tab.
-            val home = root.findAccessibilityNodeInfosByViewId(cfg.views.tabResources[Tab.HOME.ordinal])
+            val home = root.findAccessibilityNodeInfosByViewId(TAB_RESOURCES[Tab.HOME.ordinal])
             if (home.isNullOrEmpty()) return TabLook(null, false)
             if (anySelected(home)) return TabLook(Tab.HOME, true)
             for (tab in Tab.entries) {
                 if (tab == Tab.HOME) continue
-                val nodes = root.findAccessibilityNodeInfosByViewId(cfg.views.tabResources[tab.ordinal])
+                val nodes = root.findAccessibilityNodeInfosByViewId(TAB_RESOURCES[tab.ordinal])
                 if (!nodes.isNullOrEmpty() && anySelected(nodes)) return TabLook(tab, true)
             }
             return TabLook(null, true)
@@ -591,10 +569,47 @@ internal class EngineHost(
         const val PACKAGE = "com.instagram.android"
         const val MAIN_ACTIVITY = "com.instagram.mainactivity.InstagramMainActivity"
 
+        /**
+         * Instagram sends nothing while it is off screen, and every navigation inside it starts with a
+         * click or a scroll: a window event after this long a silence is Instagram being opened (or
+         * brought back: leaving it and coming back takes a few seconds at the least).
+         */
+        const val QUIET_MS = 5_000L
+
+        /** Views up the tree that may carry the click when the field itself is not clickable. */
+        const val MAX_CLICK_ANCESTORS = 3
+
+        /** Time between the two taps of a refresh: long enough for the feed to have reached its top. */
+        const val REFRESH_GAP_MS = 900L
+
         /** Least time between two reports of a failed tab click, in the development edition. */
         const val CLICK_REPORT_GAP_MS = 3_000L
 
+        /**
+         * Views of the « Vous êtes à jour » unit of the Home feed. The container is the one seen in the
+         * snapshots of ENG-ACC-01 on the A23 (Instagram 457); the title was not seen and is only a spare.
+         * The unit stays in the tree, off screen, while another tab is shown, which is why only a visible
+         * one counts ([findVisible]).
+         */
+        val FEED_END_RESOURCES = arrayOf(
+            "$PACKAGE:id/end_of_feed_demarcator_container",
+            "$PACKAGE:id/end_of_feed_demarcator_title",
+        )
+
+        /** Full resource names of the tab bar items, built once: a look at the bar asks for several. */
+        val TAB_RESOURCES = Array(Tab.entries.size) { "$PACKAGE:id/${Tab.entries[it].viewId}" }
+
         /** [tickDue] when no tick is posted. */
         const val NO_TICK = Long.MIN_VALUE
+
+        /** The marker may rise to this fraction of the screen height from the top, and no higher. */
+        const val FEED_LIMIT_FRACTION = 0.5
+
+        /** The search field of the Search tab, a button until clicked (A23, Instagram 457). */
+        const val SEARCH_FIELD_ID = "action_bar_search_edit_text"
+        const val SEARCH_FIELD_RESOURCE = "$PACKAGE:id/$SEARCH_FIELD_ID"
+
+        /** Waits before clicking the search field, then between the tries: about three seconds at most. */
+        val FOCUS_DELAYS_MS = longArrayOf(250L, 400L, 600L, 900L, 1_300L)
     }
 }

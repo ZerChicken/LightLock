@@ -16,25 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # needed only to publish releases
-    # The owner's private keys (see docs/UPDATES.md). Pull requests and forks do not get them: such builds are
-    # signed with the public debug key and publish no manifest.
-    env:
-      LIGHTLOCK_KEYSTORE_B64: ${{ secrets.LIGHTLOCK_KEYSTORE_B64 }}
-      LIGHTLOCK_KEYSTORE_PASSWORD: ${{ secrets.LIGHTLOCK_KEYSTORE_PASSWORD }}
-      LIGHTLOCK_UPDATE_KEY: ${{ secrets.LIGHTLOCK_UPDATE_KEY }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
 
       - name: Policy check, source (no text access outside TabLabelCapture)
         run: bash scripts/check-no-text-access.sh
-
-      - name: Policy check, source (network - INTERNET only, one class, read-only)
-        run: bash scripts/check-network-policy.sh source
-
-      - name: Policy check, a changed configuration raises its version
-        run: bash scripts/check-config-version.sh
 
       - name: Policy check, cases.json is in sync with docs/cases.csv
         run: bash scripts/check-cases-json.sh
@@ -49,14 +35,6 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-daemon testDevDebugUnitTest testNormalDebugUnitTest
 
-      # With the private keystore the builds are signed by the owner's key, the one the apps in the field trust.
-      - name: Prepare the release signing key
-        if: env.LIGHTLOCK_KEYSTORE_B64 != ''
-        run: |
-          umask 077
-          echo "$LIGHTLOCK_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lightlock.p12"
-          echo "LIGHTLOCK_KEYSTORE=$RUNNER_TEMP/lightlock.p12" >> "$GITHUB_ENV"
-
       # Two editions: normal (the real app) and dev (with the test tooling).
       - name: Build debug APKs (normal and dev)
         run: ./gradlew --no-daemon assembleDebug
@@ -67,38 +45,13 @@ jobs:
           cp app/build/outputs/apk/normal/debug/app-normal-debug.apk dist/LightLock.apk
           cp app/build/outputs/apk/dev/debug/app-dev-debug.apk dist/LightLock-dev.apk
 
-      - name: Policy check, APKs (INTERNET is the only network permission)
+      - name: Policy check, APKs (no network permission)
         run: |
-          bash scripts/check-network-policy.sh apk dist/LightLock.apk
-          bash scripts/check-network-policy.sh apk dist/LightLock-dev.apk
+          bash scripts/check-no-network-permission.sh dist/LightLock.apk
+          bash scripts/check-no-network-permission.sh dist/LightLock-dev.apk
 
       - name: Policy check, normal APK (no test tooling)
         run: bash scripts/check-normal-edition.sh dist/LightLock.apk
-
-      # The signed manifest of this build: hashes of the APKs and of the configuration, signed with the owner's
-      # update key. Without the key (forks, pull requests, secrets not set up yet) nothing is published, and the
-      # apps in the field keep what they have.
-      - name: Sign the update manifest
-        if: env.LIGHTLOCK_UPDATE_KEY != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          version="$(sed -n 's/^ *versionName = "\([0-9]*\.[0-9]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
-          python3 scripts/make-update-manifest.py \
-            --repo "$GITHUB_REPOSITORY" --tag "build-${GITHUB_RUN_NUMBER}" --serial "$GITHUB_RUN_NUMBER" \
-            --version "$version" --version-code "$GITHUB_RUN_NUMBER" \
-            --apk normal=dist/LightLock.apk --apk dev=dist/LightLock-dev.apk \
-            --file app/src/main/assets/config.json --out dist/manifest.json
-          cp app/src/main/assets/config.json dist/config.json
-          umask 077
-          printf '%s\n' "$LIGHTLOCK_UPDATE_KEY" > "$RUNNER_TEMP/update-key.pem"
-          openssl dgst -sha256 -sign "$RUNNER_TEMP/update-key.pem" -out "$RUNNER_TEMP/manifest.der" dist/manifest.json
-          base64 -w0 "$RUNNER_TEMP/manifest.der" > dist/manifest.sig
-          # The key in the secret must be the one the app trusts: check the signature against the public key
-          # written in UpdateKey.kt, as the app will. A mismatch fails the build rather than ship updates no
-          # app would accept.
-          sed -n 's/.*PUBLIC_KEY_BASE64 = "\(.*\)".*/\1/p' app/src/main/kotlin/io/github/zerchicken/lightlock/update/UpdateKey.kt |
-            base64 -d | openssl ec -pubin -inform DER -out "$RUNNER_TEMP/update-pub.pem"
-          openssl dgst -sha256 -verify "$RUNNER_TEMP/update-pub.pem" -signature "$RUNNER_TEMP/manifest.der" dist/manifest.json
-          rm -f "$RUNNER_TEMP/update-key.pem"
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
@@ -115,18 +68,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          assets=(dist/LightLock.apk dist/LightLock-dev.apk)
-          signed="clé de debug publique du dépôt"
-          if [ -f dist/manifest.json ]; then
-            assets+=(dist/manifest.json dist/manifest.sig dist/config.json)
-          fi
-          if [ -n "${LIGHTLOCK_KEYSTORE:-}" ]; then signed="clé privée du propriétaire"; fi
-          # A re-run of the same run number replaces its release.
-          gh release delete "build-${GITHUB_RUN_NUMBER}" --cleanup-tag --yes || true
-          gh release create "build-${GITHUB_RUN_NUMBER}" "${assets[@]}" \
+          gh release create "build-${GITHUB_RUN_NUMBER}" dist/LightLock.apk dist/LightLock-dev.apk \
             --target "$GITHUB_SHA" --latest \
             --title "Build ${GITHUB_RUN_NUMBER}" \
-            --notes "Commit ${GITHUB_SHA::7}. LightLock-dev.apk : version de développement (outils de test). LightLock.apk : version normale. Signés avec la ${signed}. manifest.json et manifest.sig : manifeste signé des mises à jour (docs/UPDATES.md)."
+            --notes "Commit ${GITHUB_SHA::7}. LightLock-dev.apk : version de développement (outils de test). LightLock.apk : version normale. Signés avec la clé de debug publique du dépôt."
           # Keep only the 10 most recent build releases.
           gh release list --limit 100 --json tagName \
             --jq '[.[] | select(.tagName | startswith("build-"))] | .[10:] | .[].tagName' |
