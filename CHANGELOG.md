@@ -2,6 +2,13 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.23
+
+Préparation à Google Play : identifiants et langues.
+
+- **Identifiants** : l'édition normale devient `zerchicken.lightlock` (celui du Play Store, définitif une fois publiée), la dev devient `zerchicken.lightlock.dev`. Le paquet du code ne change pas. Conséquence : la dev installée jusqu'en 0.22 (`io.github.zerchicken.lightlock`) est une autre appli, à retirer après avoir exporté ses sessions ; la nouvelle dev demande de redonner l'autorisation d'accessibilité. `scripts/install-android.sh` suit.
+- **Langues** : anglais par défaut (`res/values`), français dans `res/values-fr` pour l'édition normale et les écrans partagés (règles, groupes, notification, divulgation, description du service). L'outillage de la dev reste en français. Seules ces deux langues sont embarquées (`localeFilters`).
+
 ## 0.22
 
 Écran de divulgation et de consentement (normale seulement), pour Google Play.

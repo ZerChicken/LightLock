@@ -1,38 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_active">Service actif</string>
-    <string name="service_inactive">Service inactif</string>
-    <string name="service_enable">Activer</string>
-    <string name="notice_channel">Service actif</string>
-    <string name="notice_title">LightLock est actif</string>
-    <string name="notice_detail">Instagram et YouTube sont limités.</string>
-    <string name="notice_off">Désactiver</string>
+    <string name="service_active">Service active</string>
+    <string name="service_inactive">Service inactive</string>
+    <string name="service_enable">Enable</string>
+    <string name="notice_channel">Service active</string>
+    <string name="notice_title">LightLock is active</string>
+    <string name="notice_detail">Instagram and YouTube are restricted.</string>
+    <string name="notice_off">Turn off</string>
     <string name="group_messages">Messages</string>
-    <string name="group_home">Accueil</string>
+    <string name="group_home">Home</string>
     <string name="group_reels">Reels</string>
-    <string name="group_search">Recherche</string>
+    <string name="group_search">Search</string>
     <string name="group_shorts">Shorts</string>
-    <string name="app_instagram">Instagram</string>
-    <string name="app_youtube">YouTube</string>
-    <string name="section_more">Voir plus</string>
-    <string name="section_less">Voir moins</string>
-    <string name="mode_off">aucun</string>
-    <string name="mode_custom">|</string>
-    <string name="mode_custom_description">Au choix</string>
-    <string name="mode_on">tous</string>
-    <string name="rule_launch_title">Ouverture sur Messages</string>
-    <string name="rule_back_title">Retour quitte Instagram</string>
-    <string name="rule_home_title">Accueil bloqué</string>
-    <string name="rule_home_limit_title">Arrêt à « Vous êtes à jour »</string>
-    <string name="rule_home_suggestions_title">Retour en haut devant les suggestions</string>
-    <string name="rule_home_ads_title">Retour en haut devant les pubs</string>
-    <string name="rule_reels_title">Onglet Reels bloqué</string>
-    <string name="rule_one_title">Un seul reel</string>
-    <string name="rule_explorer_title">Explorer bloqué</string>
-    <string name="rule_search_title">Champ de saisie ouvert</string>
-    <string name="rule_search_back_title">Retour vers Messages</string>
-    <string name="rule_shorts_tab_title">Onglet Shorts bloqué</string>
-    <string name="rule_one_short_title">Un seul short</string>
-    <string name="engine_paused_notice">LightLock : trop d\'actions de suite sans rien toucher, blocage en pause quelques secondes.</string>
-    <string name="restricted_hint">Sur Android 13 et plus, si l\'activation est grisée : infos de l\'appli LightLock, menu ⋮, « Autoriser les paramètres restreints ». Puis Accessibilité, Applications téléchargées, LightLock.</string>
+    <string name="app_instagram" translatable="false">Instagram</string>
+    <string name="app_youtube" translatable="false">YouTube</string>
+    <string name="section_more">Show more</string>
+    <string name="section_less">Show less</string>
+    <string name="mode_off">none</string>
+    <string name="mode_custom" translatable="false">|</string>
+    <string name="mode_custom_description">Custom</string>
+    <string name="mode_on">all</string>
+    <string name="rule_launch_title">Open on Messages</string>
+    <string name="rule_back_title">Back leaves Instagram</string>
+    <string name="rule_home_title">Home blocked</string>
+    <string name="rule_home_limit_title">Stop at “You\'re all caught up”</string>
+    <string name="rule_home_suggestions_title">Back to top on suggestions</string>
+    <string name="rule_home_ads_title">Back to top on ads</string>
+    <string name="rule_reels_title">Reels tab blocked</string>
+    <string name="rule_one_title">One reel only</string>
+    <string name="rule_explorer_title">Explore blocked</string>
+    <string name="rule_search_title">Search field opened</string>
+    <string name="rule_search_back_title">Back to Messages</string>
+    <string name="rule_shorts_tab_title">Shorts tab blocked</string>
+    <string name="rule_one_short_title">One Short only</string>
+    <string name="engine_paused_notice">LightLock: too many actions in a row without any touch, blocking paused for a few seconds.</string>
+    <string name="restricted_hint">On Android 13 and later, if the switch is greyed out: LightLock app info, ⋮ menu, “Allow restricted settings”. Then Accessibility, Downloaded apps, LightLock.</string>
 </resources>

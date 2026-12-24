@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_active">Service actif</string>
+    <string name="service_inactive">Service inactif</string>
+    <string name="service_enable">Activer</string>
+    <string name="notice_channel">Service actif</string>
+    <string name="notice_title">LightLock est actif</string>
+    <string name="notice_detail">Instagram et YouTube sont limités.</string>
+    <string name="notice_off">Désactiver</string>
+    <string name="group_messages">Messages</string>
+    <string name="group_home">Accueil</string>
+    <string name="group_reels">Reels</string>
+    <string name="group_search">Recherche</string>
+    <string name="group_shorts">Shorts</string>
+    <string name="section_more">Voir plus</string>
+    <string name="section_less">Voir moins</string>
+    <string name="mode_off">aucun</string>
+    <string name="mode_custom_description">Au choix</string>
+    <string name="mode_on">tous</string>
+    <string name="rule_launch_title">Ouverture sur Messages</string>
+    <string name="rule_back_title">Retour quitte Instagram</string>
+    <string name="rule_home_title">Accueil bloqué</string>
+    <string name="rule_home_limit_title">Arrêt à « Vous êtes à jour »</string>
+    <string name="rule_home_suggestions_title">Retour en haut devant les suggestions</string>
+    <string name="rule_home_ads_title">Retour en haut devant les pubs</string>
+    <string name="rule_reels_title">Onglet Reels bloqué</string>
+    <string name="rule_one_title">Un seul reel</string>
+    <string name="rule_explorer_title">Explorer bloqué</string>
+    <string name="rule_search_title">Champ de saisie ouvert</string>
+    <string name="rule_search_back_title">Retour vers Messages</string>
+    <string name="rule_shorts_tab_title">Onglet Shorts bloqué</string>
+    <string name="rule_one_short_title">Un seul short</string>
+    <string name="engine_paused_notice">LightLock : trop d\'actions de suite sans rien toucher, blocage en pause quelques secondes.</string>
+    <string name="restricted_hint">Sur Android 13 et plus, si l\'activation est grisée : infos de l\'appli LightLock, menu ⋮, « Autoriser les paramètres restreints ». Puis Accessibilité, Applications téléchargées, LightLock.</string>
+</resources>

@@ -11,13 +11,14 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.zerchicken.lightlock"
+        // Play Store id of the real app. Fixed for good once published. The code package (namespace) stays as is.
+        applicationId = "zerchicken.lightlock"
         minSdk = 26
         targetSdk = 36
         // CI builds number themselves so that each one is an update of the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         // Shown in the app and written in every session header. Bumped by hand, see CHANGELOG.md.
-        versionName = "0.22"
+        versionName = "0.23"
     }
 
     // Public debug key, committed on purpose: every CI build gets the same signature, so
@@ -30,6 +31,11 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+    }
+
+    // English is the base language, French is the only translation: the libraries' other languages are left out.
+    androidResources {
+        localeFilters += listOf("en", "fr")
     }
 
     compileOptions {
@@ -51,18 +57,18 @@ android {
     }
 
     // Two editions of the same app (src/main is shared by both):
-    //  - normal: the real app, only what users get. It has its own application id, so it can sit next to dev.
+    //  - normal: the real app, only what users get (the Play Store id, no suffix).
     //  - dev: everything in normal plus the test tooling (recorder, cases, routes, automatic run).
-    //    It keeps the original application id and service name, so a phone that already runs the
-    //    test build updates in place and keeps its sessions, case notes and accessibility authorization.
+    //    Its id ends in ".dev", so it sits next to the real app. (Before 0.23 it kept the original id
+    //    "io.github.zerchicken.lightlock": that old install is a separate app and can be removed.)
     flavorDimensions += "edition"
     productFlavors {
         create("normal") {
             dimension = "edition"
-            applicationIdSuffix = ".normal"
         }
         create("dev") {
             dimension = "edition"
+            applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
         }
     }

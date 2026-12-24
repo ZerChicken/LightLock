@@ -11,7 +11,8 @@
 #   that are already enabled.
 set -euo pipefail
 
-NS="io.github.zerchicken.lightlock"
+NS="io.github.zerchicken.lightlock"   # code package: the service class names
+APP="zerchicken.lightlock"             # application id of the real app (the dev one adds ".dev")
 BASE="https://github.com/ZerChicken/LightLock/releases/latest/download"
 
 enable_service=0
@@ -27,11 +28,11 @@ for arg in "$@"; do
 done
 
 if [ "$normal" -eq 1 ]; then
-  PKG="$NS.normal"
+  PKG="$APP"
   SERVICE="$PKG/$NS.accessibility.LightLockService"
   URL="$BASE/LightLock.apk"
 else
-  PKG="$NS"
+  PKG="$APP.dev"
   SERVICE="$PKG/$NS.accessibility.RecorderService"
   URL="$BASE/LightLock-dev.apk"
 fi
