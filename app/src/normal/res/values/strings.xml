@@ -2,5 +2,23 @@
 <resources>
     <string name="app_name">LightLock</string>
     <string name="service_label">LightLock</string>
-    <string name="service_description">Surveille Instagram sur ce téléphone pour n\'en garder que la messagerie, le profil et la recherche. Aucune donnée ne quitte le téléphone et aucun texte affiché n\'est lu.</string>
+    <string name="service_description">Observe Instagram et YouTube sur ce téléphone pour n\'en garder que ce que vous avez choisi (messagerie, profil, recherche ; sans reels ni Shorts). Il agit dans ces deux applis à votre place (retour, changement d\'onglet, actualisation). Aucun texte affiché n\'est lu, aucune donnée ne quitte le téléphone.</string>
+
+    <!-- Disclosure and consent screen (Google Play: prominent disclosure for the accessibility service) -->
+    <string name="disclosure_title">Avant d\'activer LightLock</string>
+    <string name="disclosure_intro">LightLock a besoin du service d\'accessibilité d\'Android pour fonctionner. Voici ce que cela veut dire, en clair.</string>
+    <string name="disclosure_sees_title">Ce que LightLock observe</string>
+    <string name="disclosure_sees_body">Seulement Instagram et YouTube, et seulement la structure de l\'écran : quel onglet est ouvert, si un reel ou un Short s\'affiche, si vous faites défiler. Aucune autre appli n\'est observée.</string>
+    <string name="disclosure_does_title">Ce que LightLock fait</string>
+    <string name="disclosure_does_body">Dans ces deux applis, il agit à votre place pour appliquer les règles que vous avez choisies : il revient en arrière, change d\'onglet ou actualise l\'Accueil pour bloquer les reels et les Shorts.</string>
+    <string name="disclosure_never_title">Ce qu\'il ne fait jamais</string>
+    <string name="disclosure_never_body">Il ne lit aucun texte (messages, noms, publications), ne saisit rien, n\'envoie rien et n\'a aucun accès à internet. Il ne collecte, ne stocke et ne partage aucune donnée : tout reste sur votre téléphone.</string>
+    <string name="disclosure_control_title">Vous gardez la main</string>
+    <string name="disclosure_control_body">Vous pouvez tout couper dans l\'appli (en entier, par appli ou par règle), ou retirer l\'autorisation à tout moment dans Réglages, Accessibilité.</string>
+    <string name="disclosure_next_title">Et maintenant ?</string>
+    <string name="disclosure_step_1">Touchez « J\'accepte » ci-dessous.</string>
+    <string name="disclosure_step_2">Dans les réglages d\'Accessibilité qui s\'ouvrent, choisissez LightLock, puis activez-le.</string>
+    <string name="disclosure_step_3">Revenez dans LightLock : « Service actif » s\'affiche.</string>
+    <string name="disclosure_accept">J\'accepte</string>
+    <string name="disclosure_decline">Refuser et quitter</string>
 </resources>

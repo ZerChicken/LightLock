@@ -2,6 +2,16 @@
 
 `MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 0.22
+
+Écran de divulgation et de consentement (normale seulement), pour Google Play.
+
+- **`DisclosureScreen`** : au premier lancement, avant tout renvoi vers les réglages d'Accessibilité, un écran dit ce que LightLock observe (Instagram et YouTube, la structure de l'écran), ce qu'il fait (retour, changement d'onglet, actualisation), ce qu'il ne fait jamais (lire un texte, saisir, envoyer, accéder à internet, collecter ou partager une donnée), comment tout couper, puis les trois étapes à suivre. « J'accepte » ouvre les réglages d'Accessibilité ; « Refuser et quitter » ferme l'appli. Rien d'autre n'est accessible tant qu'il n'est pas accepté.
+- `DisclosureStore` garde un seul indicateur versionné (`accepted_v1`) : à relever si LightLock fait un jour autre chose avec le service.
+- `ConsentGate` : l'activité n'affiche pas la demande de notifications par-dessus l'écran de divulgation.
+- Description du service (réglages Android) mise à jour : elle nomme YouTube et les actions.
+- L'édition dev n'a pas cet écran.
+
 ## 0.21
 
 Garde-fous contre les boucles d'actualisation de l'Accueil.
