@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "site/**", ".github/workflows/pages.yml"]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -53,6 +52,42 @@ jobs:
       - name: Policy check, normal APK (no test tooling)
         run: bash scripts/check-normal-edition.sh dist/LightLock.apk
 
+      # Google Play bundle (normal edition only). Signed with the upload key when the secrets exist
+      # (LIGHTLOCK_KEYSTORE_BASE64, LIGHTLOCK_KEYSTORE_PASSWORD, LIGHTLOCK_KEY_ALIAS, LIGHTLOCK_KEY_PASSWORD),
+      # unsigned otherwise. The "minified" APK is the same shrunken build signed with the debug key, to try
+      # on a phone before uploading.
+      - name: Decode the upload key (only if the secret exists)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LIGHTLOCK_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "LIGHTLOCK_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "No upload key: the bundle will be unsigned."
+          fi
+
+      - name: Build the Play bundle and the shrunken test APK (normal edition)
+        env:
+          LIGHTLOCK_KEYSTORE_PASSWORD: ${{ secrets.LIGHTLOCK_KEYSTORE_PASSWORD }}
+          LIGHTLOCK_KEY_ALIAS: ${{ secrets.LIGHTLOCK_KEY_ALIAS }}
+          LIGHTLOCK_KEY_PASSWORD: ${{ secrets.LIGHTLOCK_KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon bundleNormalRelease assembleNormalMinified
+          mkdir -p play
+          cp app/build/outputs/bundle/normalRelease/app-normal-release.aab play/LightLock.aab
+          cp app/build/outputs/apk/normal/minified/app-normal-minified.apk play/LightLock-minified-test.apk
+
+      - name: Policy check, shrunken APK (no network permission)
+        run: bash scripts/check-no-network-permission.sh play/LightLock-minified-test.apk
+
+      - name: Upload the Play bundle and the shrunken test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lightlock-play
+          path: play/*
+          if-no-files-found: error
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
@@ -60,31 +95,29 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
 
-      # One release per build on main, newest marked "latest". The install guide links to
+      # One release per version (v1.0, v1.1...), named after versionName in app/build.gradle.kts. Each push on
+      # main replaces the release of the current version, so the newest build of a version is always the
+      # "latest" one. The install guide links to
       # https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk (normal)
       # and .../LightLock-dev.apk (development, with the test tooling).
-      - name: Publish build as a release
+      - name: Publish the build as the release of its version
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${GITHUB_RUN_NUMBER}" dist/LightLock.apk dist/LightLock-dev.apk \
+          VERSION="$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
+          TAG="v${VERSION}"
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" dist/LightLock.apk dist/LightLock-dev.apk \
             --target "$GITHUB_SHA" --latest \
-            --title "Build ${GITHUB_RUN_NUMBER}" \
-            --notes "Commit ${GITHUB_SHA::7}. LightLock-dev.apk : version de développement (outils de test). LightLock.apk : version normale. Signés avec la clé de debug publique du dépôt."
-          # Keep only the 10 most recent build releases.
+            --title "LightLock ${VERSION}" \
+            --notes "Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}. LightLock.apk: the app. LightLock-dev.apk: development edition (test tooling). Signed with the repository's public debug key."
+          # Keep the 10 most recent versions.
           gh release list --limit 100 --json tagName \
-            --jq '[.[] | select(.tagName | startswith("build-"))] | .[10:] | .[].tagName' |
+            --jq '[.[] | select(.tagName | startswith("v"))] | .[10:] | .[].tagName' |
             while read -r tag; do gh release delete "$tag" --cleanup-tag --yes; done
-          # Remove the former rolling release, if it is still there.
+          # Remove the former per-build releases (build-N) and the older rolling release.
+          gh release list --limit 100 --json tagName \
+            --jq '.[] | select(.tagName | startswith("build-")) | .tagName' |
+            while read -r tag; do gh release delete "$tag" --cleanup-tag --yes; done
           gh release delete debug-latest --cleanup-tag --yes || true
-
-      - name: Attach APK to a tagged release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp dist/LightLock.apk "LightLock-${GITHUB_REF_NAME}.apk"
-          cp dist/LightLock-dev.apk "LightLock-dev-${GITHUB_REF_NAME}.apk"
-          gh release create "$GITHUB_REF_NAME" "LightLock-${GITHUB_REF_NAME}.apk" "LightLock-dev-${GITHUB_REF_NAME}.apk" \
-            --title "$GITHUB_REF_NAME" --generate-notes --prerelease

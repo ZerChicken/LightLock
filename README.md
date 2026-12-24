@@ -2,18 +2,59 @@
 
 # LightLock
 
-[![Install on Android](https://img.shields.io/badge/Install%20on%20Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](INSTALL_ANDROID.md)
+**Keep the best of Instagram and YouTube. Lose the endless scroll.**
 
-Android app that turns Instagram into messaging-only and blocks YouTube Shorts. Offline, zero telemetry, very light.
+LightLock is a free, open-source Android app that stops the infinite scrolling of reels and Shorts *inside* the real Instagram and YouTube apps. Your messages, your profile and what you came for keep working.
 
-LightLock ne laisse utilisables dans Instagram que les messages, les profils et la recherche. L'onglet Reels ramène sur Messages, l'Accueil ne se défile pas au-delà de « Vous êtes à jour » (il peut aussi être bloqué), et un reel (envoyé par un ami, ouvert depuis un profil ou un lien) se regarde une fois, sans défilement. Dans YouTube, l'onglet Shorts est refermé et un short (étagère de l'Accueil, lien, ami) se regarde une fois. Chaque appli a son menu et son interrupteur.
+[![Download from GitHub](https://img.shields.io/badge/Download-GitHub-3DDC84?style=for-the-badge&logo=github&logoColor=white)](https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk)
+![Google Play: coming soon](https://img.shields.io/badge/Google%20Play-coming%20soon-lightgrey?style=for-the-badge&logo=googleplay&logoColor=white)
 
-- **Hors ligne** : aucune permission réseau (la CI le vérifie à chaque build), aucune télémétrie, aucun texte d'Instagram lu.
-- **Deux versions** : *normale* (l'application) et *développement* (la normale plus un enregistreur et des tests automatiques, pour mesurer ce qu'Instagram expose). Voir [`INSTALL_ANDROID.md`](INSTALL_ANDROID.md).
-- **Android uniquement** : iOS ne permet pas ce blocage fin. Testé sur un Galaxy A23.
+## What you get
 
-Documentation : [`CHANGELOG.md`](CHANGELOG.md), [`docs/DESIGN.md`](docs/DESIGN.md) (comportement et décisions), [`docs/OBSERVATIONS.md`](docs/OBSERVATIONS.md) (mesures), [`docs/FORMAT.md`](docs/FORMAT.md) (enregistrements), [`CLAUDE.md`](CLAUDE.md) (règles de travail).
+### Instagram becomes a messaging app
 
-Les APK publiés sont signés avec la clé de debug publique du dépôt (`app/debug.keystore`) : les mises à jour s'installent par-dessus, mais n'installe que les fichiers publiés ici. Les versions réelles seront signées avec une clé privée.
+- **Messages first**: Instagram opens on your messages, and Back from there leaves the app.
+- **Reels, one at a time**: a reel a friend sent you, or one opened from a profile, a link or your saved and liked videos, plays once. Then the scrolling is off.
+- **No reels tab**: tapping it takes you back to Messages. The Explore viewer is closed too.
+- **Home, your way**: the feed stops at "You're all caught up" (past that, it goes back to the top), or you can block Home entirely.
+- **Search stays**: the search field opens straight away.
 
-Licence : GPL-3.0-or-later (voir `LICENSE`).
+### YouTube, same idea
+
+- The Shorts tab closes and sends you back to Home.
+- A Short opened from the Home shelf, a link or a friend plays once, with no swiping to the next one.
+- Everything else in YouTube is untouched.
+
+### Yours to tune
+
+Every app has its own switch, and every rule can be turned off or on. Nothing is blocked that you did not choose.
+
+**Coming soon:** TikTok and Snapchat.
+
+## Private by design
+
+- **No internet permission.** LightLock cannot send anything anywhere (checked at every build).
+- **No telemetry, no ads, no account, no tracking.**
+- **It never reads any text** on your screen: no messages, names or captions. It only looks at which screen is open.
+- **Open source**, GPL-3.0-or-later. Read the code yourself.
+
+See the [privacy policy](https://zerchicken.github.io/LightLock/).
+
+## Download
+
+| Where | How |
+| --- | --- |
+| **GitHub** | [Download the latest APK](https://github.com/ZerChicken/LightLock/releases/latest/download/LightLock.apk), then follow the [install guide](INSTALL_ANDROID.md). |
+| **Google Play** | Coming soon. |
+
+Android 8.0 or later. Tested on a Samsung Galaxy A23. Android only: iOS does not allow this kind of control.
+
+## For contributors
+
+A development edition adds a recorder and automatic tests to measure what the apps expose (see the [install guide](INSTALL_ANDROID.md)). Design notes, measurements and working rules (currently in French): [`docs/DESIGN.md`](docs/DESIGN.md), [`docs/OBSERVATIONS.md`](docs/OBSERVATIONS.md), [`docs/FORMAT.md`](docs/FORMAT.md), [`CHANGELOG.md`](CHANGELOG.md), [`CLAUDE.md`](CLAUDE.md).
+
+## Licence
+
+GPL-3.0-or-later, see [`LICENSE`](LICENSE).
+
+LightLock is independent and is not affiliated with Instagram, Meta, YouTube or Google. Their names are used only to say which apps it works with.

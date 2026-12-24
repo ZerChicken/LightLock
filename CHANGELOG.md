@@ -1,17 +1,16 @@
 # Changelog
 
-`MAJEUR.MINEUR`, dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
+`MAJEUR.MINEUR` (0.x jusqu'à 0.23, puis 1.x), dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
-## 0.23
+## 1.0
 
-Préparation à Google Play : identifiants et langues.
+Première version publique, préparée pour Google Play. Numérotation : 1.0, 1.1, 1.2… (pas de 2.0 sans l'accord du propriétaire) ; chaque version a sa release GitHub `v1.x`, remplacée à chaque push tant que le numéro ne change pas (fini les `build-N`).
 
 - **Identifiants** : l'édition normale devient `zerchicken.lightlock` (celui du Play Store, définitif une fois publiée), la dev devient `zerchicken.lightlock.dev`. Le paquet du code ne change pas. Conséquence : la dev installée jusqu'en 0.22 (`io.github.zerchicken.lightlock`) est une autre appli, à retirer après avoir exporté ses sessions ; la nouvelle dev demande de redonner l'autorisation d'accessibilité. `scripts/install-android.sh` suit.
 - **Langues** : anglais par défaut (`res/values`), français dans `res/values-fr` pour l'édition normale et les écrans partagés (règles, groupes, notification, divulgation, description du service). L'outillage de la dev reste en français. Seules ces deux langues sont embarquées (`localeFilters`).
-
-## Hors version : page de confidentialité
-
-- `site/` (anglais et `fr/`) : politique de confidentialité pour Google Play, avec en tête une phrase en grand disant que l'appli ne collecte aucune donnée personnelle (version courante, puis déclaration juridique). Publiée par `.github/workflows/pages.yml` ; à activer une fois par le propriétaire (Settings > Pages > Source : GitHub Actions). La CI de build ignore `site/`.
+- **Page de confidentialité** : `site/` (anglais et `fr/`) : politique de confidentialité pour Google Play, avec en tête une phrase en grand disant que l'appli ne collecte aucune donnée personnelle (version courante, puis déclaration juridique). Publiée par `.github/workflows/pages.yml` ; à activer une fois par le propriétaire (Settings > Pages > Source : GitHub Actions). La CI de build ignore `site/`.
+- **README et guide d'installation** en anglais, plus courts.
+- **Publication Google Play** : signature de publication par secrets (`app/build.gradle.kts`, jamais de repli sur la clé de debug), build `release` réduit par R8, `LightLock.aab` et `LightLock-minified-test.apk` en artefact `lightlock-play`, `scripts/make-upload-key.ps1` pour créer la clé d'envoi.
 
 ## 0.22
 

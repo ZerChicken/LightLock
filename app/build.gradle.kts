@@ -17,8 +17,9 @@ android {
         targetSdk = 36
         // CI builds number themselves so that each one is an update of the previous one.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        // Shown in the app and written in every session header. Bumped by hand, see CHANGELOG.md.
-        versionName = "0.23"
+        // Shown in the app and written in every session header; names the GitHub release. Bumped by hand,
+        // 1.0, 1.1, 1.2... (no 2.0 without the owner's say-so), see CHANGELOG.md.
+        versionName = "1.0"
     }
 
     // Public debug key, committed on purpose: every CI build gets the same signature, so
@@ -30,6 +31,35 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        // The Google Play upload key. It never enters the repository: the CI decodes it from a secret and
+        // points these variables at it. Without them, release builds stay unsigned (never fall back to the
+        // debug key: the first upload to Play would register it as the upload key).
+        val uploadKeystore = System.getenv("LIGHTLOCK_KEYSTORE")
+        if (uploadKeystore != null && file(uploadKeystore).exists()) {
+            create("release") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("LIGHTLOCK_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("LIGHTLOCK_KEY_ALIAS")
+                keyPassword = System.getenv("LIGHTLOCK_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Shrinks code and resources: a lighter app. Play signs and ships the bundle built from this.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+        // The release build (same shrinking) signed with the public debug key: installable over the debug
+        // build, to try what Play will ship before uploading it. Never uploaded to Play.
+        create("minified") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
     }
 

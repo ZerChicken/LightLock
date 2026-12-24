@@ -2,7 +2,7 @@
 
 LightLock est une application Android open source qui transforme Instagram en messagerie seule. Seuls Messages, Profil et Recherche restent utilisables ; les reels sont bloqués, sauf un reel envoyé par un ami, ouvert depuis un profil ou un lien (un seul, pas de défilement ensuite). Depuis 0.19 elle bloque aussi les Shorts de YouTube (onglet Shorts refermé, retour à l'Accueil de YouTube ; un seul short ouvert depuis l'Accueil, un lien ou un ami) ; d'autres applis suivront. L'app est entièrement hors ligne, sans télémétrie, et doit rester extrêmement légère.
 
-Documentation : `README.md`, `CHANGELOG.md`, `docs/DESIGN.md` (comportement, moteur, décisions D1 à D13), `docs/OBSERVATIONS.md` (mesures du A23), `docs/FORMAT.md` (format des sessions), `docs/cases.csv` (111 cas). Ce fichier fixe les règles de travail.
+Documentation : `README.md` (en anglais, court : description, ce qu'on garde, vie privée, téléchargement), `CHANGELOG.md`, `docs/DESIGN.md` (comportement, moteur, décisions D1 à D13), `docs/OBSERVATIONS.md` (mesures du A23), `docs/FORMAT.md` (format des sessions), `docs/cases.csv` (111 cas). Ce fichier fixe les règles de travail.
 
 ## Deux éditions
 
@@ -66,14 +66,14 @@ Les cas viennent de `docs/cases.csv` (colonnes : ID, Scénario, Comportement att
 
 ## Version
 
-`MAJEUR.MINEUR` à partir de 0.1 : `versionName` dans `app/build.gradle.kts` (à la main ; la dev ajoute `-dev`), affiché en tête de l'accueil et dans Réglages > À propos avec le numéro de build (`versionCode` = numéro de run de la CI), écrit dans l'en-tête de chaque session. Chaque changement notable va dans `CHANGELOG.md`. Une version stabilisée reçoit un tag `vX.Y` (poussé par l'utilisateur ; la CI publie une préversion avec l'APK) ; les builds de test restent les releases `build-<run>`.
+`MAJEUR.MINEUR` : 0.1 à 0.23, puis **1.0, 1.1, 1.2… 1.13, 1.14…** (le mineur continue au-delà de 9) ; **jamais de 2.0 sans demander l'accord de l'utilisateur**, qui le donnera lui-même. `versionName` dans `app/build.gradle.kts` (à la main ; la dev ajoute `-dev`), affiché en tête de l'accueil et dans Réglages > À propos avec le numéro de build (`versionCode` = numéro de run de la CI), écrit dans l'en-tête de chaque session. On monte le mineur à chaque changement notable, et il va dans `CHANGELOG.md`. Chaque version a sa release GitHub `vX.Y` (titre « LightLock X.Y »), créée par la CI et remplacée à chaque push tant que le numéro ne change pas ; il n'y a plus de releases `build-<run>` ni de tag poussé à la main.
 
 ## Build et installation
 
-- CI GitHub Actions : à chaque push, JDK 17, `./gradlew assembleDebug`, contrôles (pas d'INTERNET, règle sur le texte, édition normale, cas), APK en artefact ; sur un tag `v*`, release avec l'APK. Un push qui ne touche que des `.md` ne déclenche pas de build. Le bac à sable de Claude n'a pas de réseau pour Gradle : la CI est la référence.
-- Chaque push sur `main` crée une release `build-<run>` « latest » (les 10 plus récentes gardées) avec `LightLock.apk` et `LightLock-dev.apk`. `INSTALL_ANDROID.md` (4 étapes, à garder très court) pointe vers `releases/latest/download/…`. L'utilisateur ne veut dépendre d'aucun outil tiers (ni Obtainium ni F-Droid) pour installer.
+- CI GitHub Actions : à chaque push, JDK 17, `./gradlew assembleDebug`, contrôles (pas d'INTERNET, règle sur le texte, édition normale, cas), APK en artefact . Un push qui ne touche que des `.md` ne déclenche pas de build. Le bac à sable de Claude n'a pas de réseau pour Gradle : la CI est la référence.
+- Chaque push sur `main` publie la release de la version courante (`vX.Y`, « latest » ; les 10 dernières versions gardées) avec `LightLock.apk` et `LightLock-dev.apk`. `INSTALL_ANDROID.md` (en anglais, 4 étapes, à garder très court) pointe vers `releases/latest/download/…`. L'utilisateur ne veut dépendre d'aucun outil tiers (ni Obtainium ni F-Droid) pour installer.
 - Google Play Protect bloque l'installation d'un APK à service d'accessibilité venu d'un navigateur ou d'un gestionnaire de fichiers : ne jamais masquer le service ni déclarer `isAccessibilityTool` pour y échapper.
-- L'APK est signé avec la clé de debug publique `app/debug.keystore` (mot de passe `android`, versionnée exprès) pour que chaque build s'installe par-dessus le précédent. Cette clé ne doit jamais servir à une vraie release.
+- L'APK est signé avec la clé de debug publique `app/debug.keystore` (mot de passe `android`, versionnée exprès) pour que chaque build s'installe par-dessus le précédent. Cette clé ne doit jamais servir à une vraie release. **Google Play** : la CI construit aussi `LightLock.aab` (`bundleNormalRelease`, réduit par R8) et `LightLock-minified-test.apk` (même build réduit, signé avec la clé de debug, à essayer sur le téléphone avant d'envoyer), en artefact `lightlock-play` seulement, jamais dans une release. Le `.aab` est signé avec la clé d'envoi si les secrets `LIGHTLOCK_KEYSTORE_BASE64`, `LIGHTLOCK_KEYSTORE_PASSWORD`, `LIGHTLOCK_KEY_ALIAS` et `LIGHTLOCK_KEY_PASSWORD` existent, sinon il reste non signé (jamais de repli sur la clé de debug). La clé d'envoi est créée par l'utilisateur (`scripts/make-upload-key.ps1`) et ne doit jamais entrer dans le dépôt.
 - Installation sur le A23 : `INSTALL_ANDROID.md`, ou `scripts/install-android.sh` par USB (dev par défaut, `--normal` pour la normale). Android 13+ : « Autoriser les paramètres restreints » (le script le fait), puis activer le service dans Accessibilité.
 
 ## Conventions
