@@ -3,7 +3,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", "site/**", ".github/workflows/pages.yml"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:

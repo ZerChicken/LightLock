@@ -9,6 +9,10 @@ Préparation à Google Play : identifiants et langues.
 - **Identifiants** : l'édition normale devient `zerchicken.lightlock` (celui du Play Store, définitif une fois publiée), la dev devient `zerchicken.lightlock.dev`. Le paquet du code ne change pas. Conséquence : la dev installée jusqu'en 0.22 (`io.github.zerchicken.lightlock`) est une autre appli, à retirer après avoir exporté ses sessions ; la nouvelle dev demande de redonner l'autorisation d'accessibilité. `scripts/install-android.sh` suit.
 - **Langues** : anglais par défaut (`res/values`), français dans `res/values-fr` pour l'édition normale et les écrans partagés (règles, groupes, notification, divulgation, description du service). L'outillage de la dev reste en français. Seules ces deux langues sont embarquées (`localeFilters`).
 
+## Hors version : page de confidentialité
+
+- `site/` (anglais et `fr/`) : politique de confidentialité pour Google Play, avec en tête une phrase en grand disant que l'appli ne collecte aucune donnée personnelle (version courante, puis déclaration juridique). Publiée par `.github/workflows/pages.yml` ; à activer une fois par le propriétaire (Settings > Pages > Source : GitHub Actions). La CI de build ignore `site/`.
+
 ## 0.22
 
 Écran de divulgation et de consentement (normale seulement), pour Google Play.
