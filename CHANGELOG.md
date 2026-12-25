@@ -2,6 +2,14 @@
 
 `MAJEUR.MINEUR` (0.x jusqu'à 0.23, puis 1.x), dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 1.2
+
+Plus aucune notification.
+
+- La notification permanente de la 1.1 (« LightLock est actif », bouton « Désactiver ») est retirée, avec son canal, ses textes, son icône et le récepteur du bouton. L'interrupteur général reste dans l'écran de l'appli.
+- Retirés aussi : la permission `POST_NOTIFICATIONS` et la demande d'autorisation qui s'affichait au lancement (et `ConsentGate`, qui ne servait qu'à la retenir derrière l'écran de divulgation). LightLock ne demande donc plus aucune autorisation système en dehors du service d'accessibilité.
+- La page de confidentialité (EN et FR) ne cite plus les notifications.
+
 ## 1.1
 
 Plus de bouton « Arrêter » qui arrête toute l'appli.

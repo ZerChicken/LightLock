@@ -15,7 +15,6 @@ import io.github.zerchicken.lightlock.recorder.EngineLog
 import io.github.zerchicken.lightlock.recorder.KeyCommand
 import io.github.zerchicken.lightlock.recorder.Recorder
 import io.github.zerchicken.lightlock.recorder.VolumeKeyMapper
-import io.github.zerchicken.lightlock.notice.ActiveNotice
 import io.github.zerchicken.lightlock.rules.RulesStore
 import io.github.zerchicken.lightlock.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -57,7 +56,6 @@ class RecorderService : AccessibilityService() {
         engineTest = false
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         this.scope = scope
-        ActiveNotice.attach(this)
         // The master switch: refresh() applies it now and at every change.
         scope.launch { RulesStore.enabled.collect { refresh() } }
         scope.launch { RulesStore.disabledApps.collect { refresh() } }
@@ -144,7 +142,6 @@ class RecorderService : AccessibilityService() {
             host = null
         }
         applyInfo(recording, engine)
-        ActiveNotice.sync()
     }
 
     /** Every decision of the engine goes into the engine log, and into the session if one is recording. */
@@ -207,7 +204,6 @@ class RecorderService : AccessibilityService() {
     private fun release() {
         scope?.cancel()
         scope = null
-        ActiveNotice.detach(this)
         handler.removeCallbacksAndMessages(null)
         host?.stop()
         host = null

@@ -43,7 +43,6 @@ import io.github.zerchicken.lightlock.engine.App
 import io.github.zerchicken.lightlock.engine.Group
 import io.github.zerchicken.lightlock.engine.GroupMode
 import io.github.zerchicken.lightlock.engine.Rule
-import io.github.zerchicken.lightlock.notice.ActiveNotice
 import io.github.zerchicken.lightlock.rules.RulesStore
 
 /** The name of the app as the screens say it. */
@@ -180,10 +179,7 @@ private fun MasterHeader(version: String) {
             }
             Switch(
                 checked = enabled,
-                onCheckedChange = {
-                    RulesStore.setEnabled(it)
-                    ActiveNotice.sync()
-                },
+                onCheckedChange = { RulesStore.setEnabled(it) },
             )
         }
     }

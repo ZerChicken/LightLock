@@ -3,7 +3,6 @@ package io.github.zerchicken.lightlock.accessibility
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
-import io.github.zerchicken.lightlock.notice.ActiveNotice
 import io.github.zerchicken.lightlock.rules.RulesStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +31,6 @@ class LightLockService : AccessibilityService() {
         super.onServiceConnected()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         this.scope = scope
-        ActiveNotice.attach(this)
         watching = scope.launch { RulesStore.enabled.collect { apply() } }
         watchingApps = scope.launch { RulesStore.disabledApps.collect { apply() } }
         mutableConnected.value = true
@@ -70,7 +68,6 @@ class LightLockService : AccessibilityService() {
             it.packageNames = watchedPackages()
             serviceInfo = it
         }
-        ActiveNotice.sync()
     }
 
     private fun release() {
@@ -80,7 +77,6 @@ class LightLockService : AccessibilityService() {
         scope = null
         host?.stop()
         host = null
-        ActiveNotice.detach(this)
         mutableConnected.value = false
     }
 
