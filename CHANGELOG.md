@@ -2,6 +2,14 @@
 
 `MAJEUR.MINEUR` (0.x jusqu'à 0.23, puis 1.x), dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 1.1
+
+Plus de bouton « Arrêter » qui arrête toute l'appli.
+
+- **Cause** : le service d'accessibilité passait au premier plan pour figurer dans les applis actives. Le bouton « Arrêter » de cette liste (Android 13 et plus) retire toute l'appli de la mémoire, et Android coupe alors le service d'accessibilité dans les réglages ; aucune appli ne peut l'intercepter. Il fallait ensuite le réactiver à la main.
+- **Correction** : la notification reste (permanente, avec « Désactiver »), mais ce n'est plus un service au premier plan. LightLock ne figure plus dans les applis actives, donc plus de bouton « Arrêter ». « Désactiver » coupe l'interrupteur général et laisse le service activé.
+- **Retirés** : permissions `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` et `RECEIVE_BOOT_COMPLETED`, et `BootReceiver` (il ne servait qu'à redemander le premier plan). Aussi plus de déclaration de service au premier plan à faire pour Google Play. La page de confidentialité suit.
+
 ## 1.0
 
 Première version publique, préparée pour Google Play. Numérotation : 1.0, 1.1, 1.2… (pas de 2.0 sans l'accord du propriétaire) ; chaque version a sa release GitHub `v1.x`, remplacée à chaque push tant que le numéro ne change pas (fini les `build-N`).

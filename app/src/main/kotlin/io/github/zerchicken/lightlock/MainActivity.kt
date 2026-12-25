@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // The app is on screen, so a foreground service refused earlier may start now.
+        // The app is on screen: show or hide the notification to match the master switch (it may have been refused earlier).
         ActiveNotice.sync()
         if (!ConsentGate.pending(this) && ActiveNotice.shouldAskPermission(this)) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }

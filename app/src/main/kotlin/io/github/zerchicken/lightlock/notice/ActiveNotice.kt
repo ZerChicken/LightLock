@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import io.github.zerchicken.lightlock.MainActivity
@@ -16,13 +15,17 @@ import io.github.zerchicken.lightlock.R
 import io.github.zerchicken.lightlock.rules.RulesStore
 
 /**
- * Makes LightLock show up among the active apps while it is on: the accessibility service of the
- * edition promotes itself to a foreground service, with one quiet notification. Stopping it from the
- * list of active apps stops the app (Android force-stops it, which also switches the accessibility
- * service off); the notification's own button, like the switch on the home screen, turns LightLock off.
+ * One quiet, ongoing notification while LightLock is on, with a button that turns it off (the same as
+ * the master switch on the home screen: the rules stop, the accessibility service stays on, so there is
+ * nothing to enable again afterwards).
+ *
+ * It is deliberately NOT a foreground service. Android lists every app that runs one under "Active apps",
+ * with a Stop button that removes the whole app from memory; Android then switches the accessibility
+ * service off in the settings, and no app can intercept that Stop. Without a foreground service there is
+ * no such button, and the blocking never depended on one: Android binds the accessibility service itself.
  *
  * Nothing runs here: it is only a notification, shown when the service connects or the screen opens,
- * and removed when LightLock is switched off.
+ * and removed when LightLock is switched off or the service goes away.
  */
 object ActiveNotice {
     private const val CHANNEL = "active"
@@ -39,21 +42,21 @@ object ActiveNotice {
         sync()
     }
 
-    /** Call it when the service goes away. */
+    /** Call it when the service goes away: the notification goes with it. */
     fun detach(service: Service) {
-        if (this.service === service) this.service = null
+        if (this.service === service) {
+            hide(service)
+            this.service = null
+        }
     }
 
-    /**
-     * Shows or removes the notification to match the master switch. Starting a foreground service from
-     * the background is sometimes refused by Android: then it is tried again whenever the screen opens.
-     */
+    /** Shows or removes the notification to match the master switch. */
     fun sync() {
         val service = service ?: return
         try {
             if (RulesStore.enabled.value) show(service) else hide(service)
         } catch (refused: RuntimeException) {
-            // Not allowed right now (for example a start from the background): sync() runs again later.
+            // Notifications refused right now: sync() runs again whenever the screen opens.
         }
     }
 
@@ -99,16 +102,11 @@ object ActiveNotice {
             .setOngoing(true)
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            service.startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            service.startForeground(NOTIFICATION_ID, notification)
-        }
+        manager.notify(NOTIFICATION_ID, notification)
     }
 
     private fun hide(service: Service) {
-        service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        service.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
     }
 }

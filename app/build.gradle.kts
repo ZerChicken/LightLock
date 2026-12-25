@@ -19,7 +19,7 @@ android {
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         // Shown in the app and written in every session header; names the GitHub release. Bumped by hand,
         // 1.0, 1.1, 1.2... (no 2.0 without the owner's say-so), see CHANGELOG.md.
-        versionName = "1.0"
+        versionName = "1.1"
     }
 
     // Public debug key, committed on purpose: every CI build gets the same signature, so

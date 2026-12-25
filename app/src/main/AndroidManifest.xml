@@ -6,13 +6,9 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The accessibility service shows itself among the active apps (a foreground service with one quiet notification). -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- One quiet notification while LightLock is on, with a button that turns it off. Not a foreground service:
+         LightLock then has no Stop button among the active apps, which would end the whole app. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <!-- Asks for the notification again right after the phone starts (not a network permission; nothing else runs at boot). -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".LightLockApp"
@@ -35,14 +31,6 @@
             android:name=".notice.NoticeReceiver"
             android:exported="false" />
 
-        <receiver
-            android:name=".notice.BootReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
     </application>
 
