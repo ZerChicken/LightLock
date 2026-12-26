@@ -2,6 +2,14 @@
 
 `MAJEUR.MINEUR` (0.x jusqu'à 0.23, puis 1.x), dans `versionName` (`app/build.gradle.kts`) ; chaque build de la CI a en plus son numéro (`versionCode`).
 
+## 1.3
+
+Écran de divulgation en cartes, tutoriel d'activation et menus plus clairs.
+
+- **Divulgation** (édition normale) : une seule grande carte au milieu de l'écran, titre sur la glace et texte sur la neige, une information à la fois (présentation, ce qu'il observe, ce qu'il fait, ce qu'il ne fait jamais, vous gardez la main), chacune avec son icône (logo, œil, retour, cercle barré, interrupteur) et des points pour la page. « Suivant » passe à la suivante ; sur la dernière, « J'accepte » prend sa place et « Refuser et quitter » apparaît dans l'espace qui lui était réservé depuis le début. Retour revient à la page précédente. Textes raccourcis, mêmes informations (ce qui est observé, ce qui est fait, aucune donnée lue ni envoyée, contrôle de l'utilisateur).
+- **Tutoriel** : après « J'accepte », trois étapes (ouvrir les réglages d'Accessibilité, choisir LightLock et l'activer, revenir) et un bouton qui ouvre les réglages ; il disparaît dès que le service est actif, ou avec « Plus tard ». L'acceptation n'ouvre plus les réglages toute seule.
+- **Menus des applis** : toute la ligne d'Instagram ou de YouTube ouvre et ferme le menu (sauf l'interrupteur), avec « Voir plus » / « Voir moins » suivi d'une flèche vers le bas ou vers le haut ; replié, trois petits points indiquent qu'il y a une sous-section.
+
 ## 1.2
 
 Plus aucune notification.

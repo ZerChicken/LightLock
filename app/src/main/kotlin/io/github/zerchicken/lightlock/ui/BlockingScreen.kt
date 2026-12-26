@@ -7,15 +7,17 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -121,26 +123,41 @@ private fun AppSection(app: App, top: @Composable (App) -> Unit, groups: @Compos
     val master by RulesStore.enabled.collectAsState()
     val off by RulesStore.disabledApps.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        // The whole header opens and closes the menu; only the switch keeps its own tap.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { open = !open },
         ) {
-            Text(
-                text = stringResource(app.titleRes()),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .alpha(if (master) 1f else 0.4f),
-            )
-            TextButton(onClick = { open = !open }) {
-                Text(stringResource(if (open) R.string.section_less else R.string.section_more))
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(app.titleRes()),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .weight(1f)
+                        .alpha(if (master) 1f else 0.4f),
+                )
+                Text(
+                    text = stringResource(if (open) R.string.section_less else R.string.section_more),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Chevron(up = open, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = app !in off,
+                    enabled = master,
+                    onCheckedChange = { RulesStore.setApp(app, it) },
+                )
             }
-            Switch(
-                checked = app !in off,
-                enabled = master,
-                onCheckedChange = { RulesStore.setApp(app, it) },
-            )
+            // Closed: three dots say that there is a sub-section below.
+            if (!open) MoreDots(modifier = Modifier.align(Alignment.CenterHorizontally))
         }
         if (open) {
             top(app)

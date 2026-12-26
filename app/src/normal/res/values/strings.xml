@@ -6,19 +6,23 @@
 
     <!-- Disclosure and consent screen (Google Play: prominent disclosure for the accessibility service) -->
     <string name="disclosure_title">Before you turn on LightLock</string>
-    <string name="disclosure_intro">LightLock needs Android\'s accessibility service to work. Here is what that means, in plain words.</string>
+    <string name="disclosure_intro">LightLock needs Android\'s accessibility service to work.</string>
     <string name="disclosure_sees_title">What LightLock observes</string>
-    <string name="disclosure_sees_body">Only Instagram and YouTube, and only the structure of the screen: which tab is open, whether a reel or a Short is showing, whether you are scrolling. No other app is observed.</string>
+    <string name="disclosure_sees_body">Only Instagram and YouTube, and only the structure of the screen: which tab is open, whether a reel or a Short is showing. No other app.</string>
     <string name="disclosure_does_title">What LightLock does</string>
-    <string name="disclosure_does_body">In those two apps, it acts for you to apply the rules you chose: it goes back, switches tab or refreshes Home to block reels and Shorts.</string>
+    <string name="disclosure_does_body">In those two apps, it goes back, switches tab or refreshes Home to block reels and Shorts, following the rules you chose.</string>
     <string name="disclosure_never_title">What it never does</string>
-    <string name="disclosure_never_body">It reads no text (messages, names, posts), types nothing, sends nothing and has no internet access. It collects, stores and shares no data: everything stays on your phone.</string>
+    <string name="disclosure_never_body">It reads no text (messages, names, posts), types nothing, sends nothing and has no internet access. It collects, stores and shares no data.</string>
     <string name="disclosure_control_title">You stay in control</string>
-    <string name="disclosure_control_body">You can turn everything off in the app (entirely, per app or per rule), or withdraw the permission at any time in Settings, Accessibility.</string>
-    <string name="disclosure_next_title">What now?</string>
-    <string name="disclosure_step_1">Tap “I agree” below.</string>
-    <string name="disclosure_step_2">In the Accessibility settings that open, pick LightLock, then turn it on.</string>
-    <string name="disclosure_step_3">Come back to LightLock: “Service active” is shown.</string>
+    <string name="disclosure_control_body">Turn everything off in the app, or withdraw the permission at any time in Settings, Accessibility.</string>
+    <string name="disclosure_next">Next</string>
     <string name="disclosure_accept">I agree</string>
     <string name="disclosure_decline">Decline and quit</string>
+    <!-- What comes after accepting: how to turn the service on -->
+    <string name="tutorial_title">Turn LightLock on</string>
+    <string name="tutorial_step_1">Open the Accessibility settings.</string>
+    <string name="tutorial_step_2">Pick LightLock, then turn it on.</string>
+    <string name="tutorial_step_3">Come back here: “Service active” is shown.</string>
+    <string name="tutorial_open">Open Accessibility settings</string>
+    <string name="tutorial_later">Not now</string>
 </resources>

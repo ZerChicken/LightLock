@@ -1,5 +1,6 @@
 package io.github.zerchicken.lightlock.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -9,9 +10,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
@@ -46,6 +54,30 @@ fun ScreenHeader(title: String, modifier: Modifier = Modifier, note: String? = n
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodySmall) {
     Text(text = text, modifier = modifier, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** A small chevron, pointing down (a menu that can be opened) or up (one that can be closed). */
+@Composable
+fun Chevron(up: Boolean, modifier: Modifier = Modifier, color: Color = LocalContentColor.current) {
+    Canvas(modifier.size(20.dp)) {
+        val near = if (up) size.height * 0.65f else size.height * 0.35f
+        val far = if (up) size.height * 0.35f else size.height * 0.65f
+        val path = Path().apply {
+            moveTo(size.width * 0.2f, near)
+            lineTo(size.width * 0.5f, far)
+            lineTo(size.width * 0.8f, near)
+        }
+        drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** Three dots in a row: there is more below. */
+@Composable
+fun MoreDots(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Canvas(modifier.width(30.dp).height(8.dp)) {
+        val radius = size.height / 2
+        for (n in 0..2) drawCircle(color, radius, Offset(radius + n * (size.width - 2 * radius) / 2, radius))
+    }
 }
 
 // The logo's two materials. Ice is angular and tiled; snow is soft, round and uneven.
